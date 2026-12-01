@@ -188,8 +188,14 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     const sectionHeading = (title, actions = '') => `<div class="qt-section"><h2>${escape(title)}</h2>${actions}</div>`;
     function heading(title, subtitle, actions, options = {}) {
         const {crumb = '', badge = ''} = options;
-        const mainCrumb = crumb ? button('报价管理','list',{look:'link'}) : '<span>销售管理</span>';
-        return `<header class="qt-header qt-gutter"><div class="qt-crumb">${mainCrumb}${icon('chevron-right')}<span>${escape(crumb || '报价管理')}</span></div><div class="qt-headline"><div><div class="qt-head-title"><h1>${escape(title)}</h1>${badge}</div>${subtitle ? `<p>${escape(subtitle)}</p>` : ''}</div><div class="qt-row">${actions}</div></div></header>`;
+        const templateView = ['templates','template-detail','template-editor'].includes(state.view);
+        const parent = templateView ? '报价模板' : '报价单列表';
+        const scope = state.view === 'template-editor' ? state.templateDraft.scope : state.view === 'template-detail' ? templateBy(state.template).scope : state.scope;
+        const current = crumb || parent;
+        const items = [{label:'销售管理'}];
+        if (current !== parent) items.push({label:parent,control:button(parent,templateView ? 'template-scope' : 'list',{look:'link',...(templateView ? {id:scope} : {})})});
+        items.push({label:current});
+        return `<header class="qt-header qt-gutter erp-page-header">${window.ERPBreadcrumb(items)}<div class="qt-headline erp-page-headline"><div><div class="qt-head-title"><h1>${escape(title)}</h1>${badge}</div>${subtitle ? `<p class="erp-page-description">${escape(subtitle)}</p>` : ''}</div><div class="qt-row">${actions}</div></div></header>`;
     }
     const work = body => `<div class="qt-work qt-gutter qt-stack">${body}</div>`;
     const table = (header,rows,cls = '') => `<div class="qt-tablewrap"><table class="qt-table ${cls}"><thead><tr>${header}</tr></thead><tbody>${rows}</tbody></table></div>`;
@@ -231,7 +237,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     }
     function renderList() {
         const filters = state.quoteFilters;
-        return heading('报价管理','仅显示由你创建的报价单。',button('新建报价单','new',{look:'primary',glyph:'plus'})) + work(`<section class="qt-panel"><div class="qt-filters">${search('搜索单号、标题或客户名称','quote-query',filters.query)}<select aria-label="转单状态" data-bind="quote-status">${options([['','全部转单状态'],['open','未生成订单'],['generated','已生成订单']],filters.status)}</select><div class="qt-dates"><span>报价日期</span><input type="date" aria-label="报价开始日期" data-bind="quote-start" value="${filters.start}"><span>至</span><input type="date" aria-label="报价结束日期" data-bind="quote-end" value="${filters.end}"></div>${button('重置','reset-quotes',{look:'link'})}</div><div id="qt-quote-results" aria-live="polite">${quoteResults()}</div></section>`);
+        return heading('报价单列表','仅显示由你创建的报价单。',button('新建报价单','new',{look:'primary',glyph:'plus'})) + work(`<section class="qt-panel"><div class="qt-filters">${search('搜索单号、标题或客户名称','quote-query',filters.query)}<select aria-label="转单状态" data-bind="quote-status">${options([['','全部转单状态'],['open','未生成订单'],['generated','已生成订单']],filters.status)}</select><div class="qt-dates"><span>报价日期</span><input type="date" aria-label="报价开始日期" data-bind="quote-start" value="${filters.start}"><span>至</span><input type="date" aria-label="报价结束日期" data-bind="quote-end" value="${filters.end}"></div>${button('重置','reset-quotes',{look:'link'})}</div><div id="qt-quote-results" aria-live="polite">${quoteResults()}</div></section>`);
     }
 
     function makeDraft() {

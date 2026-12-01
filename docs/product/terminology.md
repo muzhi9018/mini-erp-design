@@ -17,6 +17,11 @@
 | 报价模板 | 可复用的有序 SKU、折扣和备注，分个人与公共范围；套用时读取当前价格 |
 | 客户版 | 方便业务人员预览和截图发送的报价长页，不代表公开访问链接 |
 | 转单状态 | 是否已生成订单；已转单报价不可修改或删除 |
+| 销售员档案 / 代理档案 | 独立业务身份，分别拥有档案 ID、资料与状态，不等同于登录账号 |
+| 销售员自身提成比例 | 按利润配置的销售员提成比例，与分给代理的比例分别维护 |
+| 销售员提成分配 / 公司利润分配 | 当前代理在指定销售员配置中取得的两个独立比例，不从代理档案继承 |
+| 所属代理 | 一位销售员最多关联一位代理，一位代理可关联多位销售员 |
+| 关联账号 | 可选的现有登录身份，同一账号可各绑定一份销售员与代理档案 |
 | 原型 / 正式实现 | 原型验证流程与视觉；正式实现负责真实数据、校验、权限及事务 |
 
-字段约束与完整口径以 [商品需求](../requirements/product-management/product-management-design.md) 和 [报价需求](../requirements/sales-management/quotation-implementation-plan.md) 为准。
+字段约束与完整口径以 [商品需求](../requirements/product-management/product-management-design.md) 、[报价需求](../requirements/sales-management/quotation-implementation-plan.md)和[团队与代理方案](../requirements/team-management/salesperson-agent-implementation-plan.md) 为准。

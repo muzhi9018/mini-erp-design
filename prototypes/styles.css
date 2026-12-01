@@ -1,4 +1,4 @@
-:root { --app-header-height:64px; --app-sidebar-collapsed-width:64px; --app-sidebar-width:224px; --app-page:light-dark(#f5f7fb,#101827); --app-selected:light-dark(#eaf1ff,#223a61); }
+:root { --app-header-height:64px; --app-sidebar-collapsed-width:64px; --app-sidebar-width:224px; --app-page:var(--background); --app-selected:light-dark(#eaf1ff,#223a61); }
 body { overflow:hidden; }
 a { text-decoration:none; }
 button { cursor:pointer; }
@@ -9,6 +9,9 @@ button { cursor:pointer; }
 .app-header { position:fixed; inset:0 0 auto 0; height:var(--app-header-height); display:flex; justify-content:space-between; align-items:center; padding:0 28px; gap:20px; border-bottom:1px solid var(--border); background:var(--surface); z-index:2; }
 .app-brand { display:flex; align-items:center; gap:10px; color:var(--text); font-size:20px; font-weight:750; letter-spacing:-.02em; white-space:nowrap; }
 .app-brand .app-icon { width:30px; height:30px; color:var(--brand); }
+.app-theme-toggle { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:36px; padding:6px 10px; border:1px solid var(--border); border-radius:8px; color:var(--text); background:var(--surface); font:13px/20px var(--font-sans); white-space:nowrap; }
+.app-theme-toggle:hover { background:var(--surface-muted); color:var(--action); }
+.app-theme-toggle .app-icon { width:18px; height:18px; }
 .app-header-actions { display:flex; align-items:center; gap:20px; color:var(--text-secondary); }
 .prototype-badge { padding:3px 9px; border:1px solid var(--border); border-radius:6px; font-size:12px; white-space:nowrap; }
 .app-avatar { display:grid; place-items:center; width:30px; height:30px; border-radius:50%; background:var(--surface-muted); color:var(--brand); font-size:13px; font-weight:650; }
@@ -50,7 +53,6 @@ button { cursor:pointer; }
 .app-menu-popover a[aria-current="page"] { color:var(--action); background:var(--app-selected); font-weight:650; }
 .app-page { min-height:100%; }
 .welcome { padding:28px 36px; }
-.app-breadcrumb { color:var(--text-secondary); font-size:12px; margin-bottom:22px; }
 .welcome h1, .resources h1 { font-size:29px; }
 .welcome-intro { color:var(--text-secondary); margin-top:8px; }
 .welcome-card { max-width:1080px; padding:clamp(24px,4vw,52px); margin:30px auto 0; background:var(--surface); border:1px solid var(--border); border-radius:16px; box-shadow:var(--shadow-panel); }
@@ -113,7 +115,9 @@ button { cursor:pointer; }
   .app-brand .app-icon { width:24px; height:24px; }
   .prototype-badge { font-size:11px; padding-inline:6px; }
   .app-user { display:none; }
-  .app-header-actions { gap:0; }
+  .app-header-actions { gap:8px; }
+  .app-theme-toggle { width:36px; padding:0; flex:none; }
+  .app-theme-toggle span { display:none; }
   .welcome-card { padding:22px 18px; margin-top:22px; }
 }
 @media (prefers-contrast:more) { .welcome-card, .welcome-shortcuts a, .resources section { border-color:var(--text); } }

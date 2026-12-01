@@ -1,18 +1,18 @@
 :root {
   color-scheme: light dark;
-  --brand: #1d7559;
-  --action: #2057c9;
-  --background: #f4f4f6;
-  --surface: #ffffff;
-  --surface-muted: #f0f2f4;
-  --text: #1d1d1f;
-  --text-secondary: #59616a;
-  --border: #d9dde2;
-  --success: #17674e;
-  --warning: #885721;
-  --danger: #ac283c;
-  --material: rgb(255 255 255 / 85%);
-  --shadow-panel: 0 8px 32px rgb(29 29 31 / 4%);
+  --brand: light-dark(#1d7559, #78d6af);
+  --action: light-dark(#2057c9, #a6c4ff);
+  --background: light-dark(#f5f7fb, #101827);
+  --surface: light-dark(#ffffff, #172133);
+  --surface-muted: light-dark(#f7f9fd, #1b293d);
+  --text: light-dark(#14243d, #ebf2fd);
+  --text-secondary: light-dark(#53647b, #a8b8cf);
+  --border: light-dark(#dee6f0, #314057);
+  --success: light-dark(#17674e, #8de3bd);
+  --warning: light-dark(#885721, #f8d09a);
+  --danger: light-dark(#ac283c, #ffadba);
+  --material: light-dark(rgb(255 255 255 / 85%), rgb(23 33 51 / 90%));
+  --shadow-panel: 0 8px 32px light-dark(rgb(29 29 31 / 4%), rgb(0 0 0 / 12%));
   --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "PingFang TC", "Microsoft YaHei", sans-serif;
   --radius-control: 8px;
   --radius-panel: 12px;
@@ -24,20 +24,5 @@
   --space-6: 32px;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --brand: #78d6af;
-    --action: #a6c4ff;
-    --background: #151719;
-    --surface: #222528;
-    --surface-muted: #2b2f33;
-    --text: #f1f3f5;
-    --text-secondary: #b6bdc5;
-    --border: #505860;
-    --success: #8de3bd;
-    --warning: #f8d09a;
-    --danger: #ffadba;
-    --material: rgb(34 37 40 / 90%);
-    --shadow-panel: 0 8px 32px rgb(0 0 0 / 12%);
-  }
-}
+:root[data-theme="light"] { color-scheme: light; }
+:root[data-theme="dark"] { color-scheme: dark; }

@@ -10,6 +10,7 @@
 | --- | --- | --- |
 | 商品管理 | 类目、商品档案、结构化规格、SKU、单位、采购价、售价、图片、人工库存与快照 | [需求与 V8 验收](../requirements/product-management/product-management-design.md) |
 | 销售管理 | 报价、个人与公共模板、优惠、客户版、历史快照与转单状态 | [需求与 V14 验收](../requirements/sales-management/quotation-implementation-plan.md) |
+| 团队与代理 | 销售员与代理档案、一对多归属、逐销售员分配配置、可选账号绑定及代理本人查看「我的销售」 | [档案实施方案](../requirements/team-management/salesperson-agent-implementation-plan.md)、[UI 规范](../requirements/team-management/salesperson-agent-ui-spec.md)、[交互原型](../../prototypes/index.html#team/salespeople) |
 | 官网管理 | 独立维护对外展示的商品、多语言内容与图片附件 | 暂无独立设计文档或原型 |
 | 系统管理 | 团队角色权限，以及采用独立认证的密码库 | 暂无独立设计文档或原型 |
 
@@ -20,9 +21,10 @@
 - 采购与销售参考价独立设置 CNY 或 TWD，不自动换汇；每张报价仅使用一种币种。
 - 历史报价通过快照保留商品资料，报价行另存成交相关信息。
 - 订单创建留待后续模块，当前报价仅记录是否已转单，已转单报价锁定修改与删除。
+- 团队与代理目前只设计档案及配置，不扩展其他业务的关联与流程；销售员提成基数统一为利润，最多归属一位代理，两个代理分配比例按销售员分别设置，尚未实现实际计提与发放。
 
 ## 设计交付
 
 先确认业务需求、流程、字段和权限，再验证原型，随后由前后端项目实现并联调。设计交付包括需求与验收口径、交互原型和受影响的设计规范；后端开发与接口文档由 `mini-erp-api` 维护。
 
-当前页面入口见 [原型工作区](../../prototypes/index.html)，页面归属见 [信息架构](information-architecture.md)。入口提供欢迎页与统一业务侧栏，商品、分类、单位、报价及模板在同一页面切换。原型使用演示数据，设计验收口径不等同于正式环境的完成状态。
+当前页面入口见 [原型工作区](../../prototypes/index.html)，页面归属见 [信息架构](information-architecture.md)。入口提供欢迎页与统一业务侧栏，商品、分类、单位、报价、模板、销售员与代理在同一页面切换。原型使用演示数据，设计验收口径不等同于正式环境的完成状态。

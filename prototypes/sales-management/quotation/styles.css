@@ -1,11 +1,11 @@
 #erp-quote-prototype {
-    color-scheme: light dark;
-    --page: light-dark(#f5f7fb, #101827);
-    --paper: light-dark(#fff, #172133);
-    --soft: light-dark(#f7f9fd, #1b293d);
-    --ink: light-dark(#14243d, #ebf2fd);
+    color-scheme: inherit;
+    --page: var(--background);
+    --paper: var(--surface);
+    --soft: var(--surface-muted);
+    --ink: var(--text);
     --muted: light-dark(#53647b, #a8b8cf);
-    --line: light-dark(#dee6f0, #314057);
+    --line: var(--border);
     --blue: light-dark(#2057c9, #a6c4ff);
     --cta: light-dark(#245bd1, #285cc9);
     --blue-soft: light-dark(#eaf1ff, #223a61);
@@ -35,10 +35,6 @@
 #erp-quote-prototype i[data-lucide] { display: inline-grid; place-items: center; font: 15px/1 sans-serif; }
 #erp-quote-prototype .qt-gutter { padding-inline: clamp(14px, 3.2cqw, 36px); }
 #erp-quote-prototype .qt-header { background: var(--paper); border-bottom: 1px solid var(--line); }
-#erp-quote-prototype .qt-crumb { display: flex; align-items: center; gap: 8px; padding-top: 22px; color: var(--muted); font-size: 12px; }
-#erp-quote-prototype .qt-crumb svg { width: 13px; height: 13px; }
-#erp-quote-prototype .qt-headline { display: flex; align-items: flex-end; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding-block: 16px 19px; }
-#erp-quote-prototype .qt-headline p { margin-top: 5px; color: var(--muted); font-size: 13px; }
 #erp-quote-prototype .qt-head-title { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
 #erp-quote-prototype .qt-workspace { min-width: 0; container-type: inline-size; }
 #erp-quote-prototype .qt-work { padding-block: 22px 28px; }
@@ -61,7 +57,6 @@
 #erp-quote-prototype .qt-link { padding: 2px 5px; border: 0; background: transparent; color: var(--blue); font-size: 13px; text-align: left; white-space: nowrap; }
 #erp-quote-prototype .qt-link:hover:not(:disabled) { text-decoration: underline; }
 #erp-quote-prototype .qt-link.qt-danger { color: var(--red); background: transparent; }
-#erp-quote-prototype .qt-crumb .qt-link { padding: 0; font-size: inherit; }
 #erp-quote-prototype .qt-icon-btn { width: 32px; min-height: 32px; padding: 0; }
 #erp-quote-prototype .qt-muted { color: var(--muted); font-size: 12px; }
 #erp-quote-prototype .qt-mono { font: 12px/1.55 ui-monospace, SFMono-Regular, Consolas, monospace; letter-spacing: .012em; }
@@ -220,7 +215,6 @@
 @container (max-width: 680px) {
     #erp-quote-prototype .qt-pad { padding: 14px; }
     #erp-quote-prototype .qt-fields.qt-three, #erp-quote-prototype .qt-facts:not(.qt-customer-grid) { grid-template-columns: repeat(2,minmax(0,1fr)); }
-    #erp-quote-prototype .qt-headline { align-items: flex-start; }
     #erp-quote-prototype h1 { font-size: 24px; }
 }
 @container (max-width: 400px) {

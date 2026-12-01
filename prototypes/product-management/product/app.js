@@ -166,7 +166,7 @@
     let title = '商品档案';
     let subtitle = '维护经营商品、规格组合和 SKU 库存。';
     let tools = action('新增商品','new',{kind:'pd-primary',glyph:'plus'});
-    let trail = `<span>商品管理</span>${icon('chevron-right')}<strong>${navigation.find(([key])=>key===state.page)?.[1]||'商品档案'}</strong>`;
+    let trail = window.ERPBreadcrumb([{label:'商品管理'}, {label:navigation.find(([key])=>key===state.page)?.[1]||'商品档案'}]);
     let tabs = '';
     if(state.page==='categories') {
       title='商品分类'; subtitle='按三级以内的分类树组织商品。';
@@ -177,10 +177,10 @@
       tools=action('新增单位','unit-new',{kind:'pd-primary',glyph:'plus'});
     }
     if(['detail','new','quote'].includes(state.page)) {
-      trail = '<span>商品管理</span>'+icon('chevron-right')+action('商品档案','nav',{kind:'pd-quiet',attrs:data('key','catalog')+' aria-label="返回商品档案"'})+icon('chevron-right')+'<strong>'+({detail:'商品详情',new:'新增商品',quote:'业务演示'})[state.page]+'</strong>';
+      trail = window.ERPBreadcrumb([{label:'商品管理'}, {label:'商品档案',control:action('商品档案','nav',{kind:'pd-quiet',attrs:data('key','catalog')+' aria-label="返回商品档案"'})}, {label:({detail:'商品详情',new:'新增商品',quote:'单据选品演示'})[state.page]}]);
     }
     if(state.page==='detail') {
-      head.innerHTML=`<div class="pd-crumb pd-detail-head" aria-label="当前位置">${trail}</div>`;
+      head.innerHTML=`<div class="pd-detail-head">${trail}</div>`;
       return;
     }
     if(state.page==='new') {
@@ -193,8 +193,8 @@
       title='单据选品演示'; subtitle='用示例报价验证当前 SKU 与历史商品资料的展示。';
       tools=action('选择商品','picker',{kind:'pd-primary',glyph:'plus'});
     }
-    head.innerHTML=`<div class="pd-crumb" aria-label="当前位置">${icon('boxes')}${trail}</div>
-      <div class="pd-headline"><div><div class="pd-headtitle"><div><div class="pd-row"><h1>${title}</h1></div><p class="pd-subtitle">${subtitle}</p></div></div></div><div class="pd-row">${tools}</div></div>${tabs}`;
+    head.innerHTML=`${trail}
+      <div class="pd-headline erp-page-headline"><div><div class="pd-headtitle"><div><div class="pd-row"><h1>${title}</h1></div><p class="pd-subtitle erp-page-description">${subtitle}</p></div></div></div><div class="pd-row">${tools}</div></div>${tabs}`;
   }
   function searchField(name,value,placeholder) {
     return `<label class="pd-search">${icon('search')}<input type="search" class="pd-search-input" name="${name}" value="${safe(value)}" aria-label="${placeholder}" placeholder="${placeholder}" autocomplete="off"></label>`;

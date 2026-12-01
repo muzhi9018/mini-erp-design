@@ -1,5 +1,23 @@
 (() => {
   'use strict';
+  const themeToggle = document.getElementById('theme-toggle');
+  const themeLabel = document.getElementById('theme-label');
+  const systemTheme = matchMedia('(prefers-color-scheme: dark)');
+  function isDark() {
+    return document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : systemTheme.matches;
+  }
+  function syncThemeButton() {
+    const next = isDark() ? '浅色' : '深色';
+    themeLabel.textContent = `${next}模式`;
+    themeToggle.setAttribute('aria-label', `切换到${next}模式`);
+    themeToggle.setAttribute('title', `切换到${next}模式`);
+  }
+  themeToggle.addEventListener('click', () => {
+    document.documentElement.dataset.theme = isDark() ? 'light' : 'dark';
+    syncThemeButton();
+  });
+  systemTheme.addEventListener('change', syncThemeButton);
+  syncThemeButton();
   const routes = {
     welcome: {id:'welcome-page', title:'欢迎'},
     'product/catalog': {id:'erp-product-demo', title:'商品档案', module:'product', page:'catalog'},
@@ -7,6 +25,9 @@
     'product/units': {id:'erp-product-demo', title:'计量单位', module:'product', page:'units'},
     'quotation/list': {id:'erp-quote-prototype', title:'报价单列表', module:'quotation', page:'list'},
     'quotation/templates': {id:'erp-quote-prototype', title:'报价模板', module:'quotation', page:'templates'},
+    'team/salespeople': {id:'erp-team-prototype', title:'销售员档案', module:'team', page:'salespeople'},
+    'team/agents': {id:'erp-team-prototype', title:'代理档案', module:'team', page:'agents'},
+    'team/my-salespeople': {id:'erp-team-prototype', title:'我的销售', module:'team', page:'my-salespeople'},
     resources: {id:'resources-page', title:'设计资料'}
   };
   const workspace = document.getElementById('main-content');
@@ -29,7 +50,7 @@
     toggle.setAttribute('aria-label', expanded ? '收起菜单' : '展开菜单');
     mobileToggle.setAttribute('aria-expanded', String(mobile.matches && expanded));
     mobileToggle.setAttribute('aria-label', mobile.matches && expanded ? '收起菜单' : '展开菜单');
-    workspace.inert = brand.inert = mobile.matches && expanded;
+    workspace.inert = brand.inert = themeToggle.inert = mobile.matches && expanded;
     sidebar.querySelectorAll('details').forEach(group => {
       group.querySelector('summary').removeAttribute('aria-expanded');
       if (isCollapsed()) group.open = false;

@@ -8,10 +8,12 @@ const routeIds = {
   welcome:'welcome-page', 'product/catalog':'erp-product-demo',
   'product/categories':'erp-product-demo', 'product/units':'erp-product-demo',
   'quotation/list':'erp-quote-prototype', 'quotation/templates':'erp-quote-prototype',
+  'team/salespeople':'erp-team-prototype', 'team/agents':'erp-team-prototype',
+  'team/my-salespeople':'erp-team-prototype',
   resources:'resources-page'
 };
 
-function workspace(hash = '') {
+function workspace(hash = '', dark = false) {
   const events = {};
   function node(id) {
     const attributes = {};
@@ -32,9 +34,9 @@ function workspace(hash = '') {
       getBoundingClientRect() { return {right:64, top:120}; }
     };
   }
-  const nodes = Object.fromEntries([...new Set([...Object.values(routeIds), 'main-content', 'menu-toggle', 'mobile-menu-toggle', 'app-sidebar', 'app-menu-popover'])].map(id => [id, node(id)]));
+  const nodes = Object.fromEntries([...new Set([...Object.values(routeIds), 'main-content', 'theme-toggle', 'theme-label', 'menu-toggle', 'mobile-menu-toggle', 'app-sidebar', 'app-menu-popover'])].map(id => [id, node(id)]));
   const links = Object.keys(routeIds).map(route => Object.assign(node(route), {dataset:{route}}));
-  const groups = ['product', 'quotation'].map(name => {
+  const groups = ['product', 'quotation', 'team'].map(name => {
     const summary = Object.assign(node(name), {textContent:name});
     const children = links.filter(link => link.dataset.route.startsWith(`${name}/`));
     const group = {open:true, summary, querySelector:selector => selector === 'summary' ? summary : selector === '.app-submenu' ? {children} : children.find(link => link.attributes['aria-current'])};
@@ -45,6 +47,7 @@ function workspace(hash = '') {
   const classes = new Set();
   const selectors = Object.fromEntries(['.app-brand', '.app-backdrop', '.skip-link'].map(key => [key, node(key)]));
   const document = {
+    documentElement:{dataset:{}},
     body:{classList:{
       contains: key => classes.has(key), remove: key => classes.delete(key),
       toggle(key, force = !classes.has(key)) { if (force) classes.add(key); else classes.delete(key); }
@@ -55,7 +58,7 @@ function workspace(hash = '') {
     addEventListener: (type, handler) => { events[type] = handler; }
   };
   let pending;
-  const modules = Object.fromEntries(['product', 'quotation'].map(name => [name, {
+  const modules = Object.fromEntries(['product', 'quotation', 'team'].map(name => [name, {
     dirty:false, page:null,
     navigate(page) { this.page = page; },
     isDirty() { return this.dirty; },
@@ -64,15 +67,16 @@ function workspace(hash = '') {
   const location = {hash};
   const history = Object.fromEntries(['pushState', 'replaceState'].map(key => [key, (_state, _title, hash) => { location.hash = hash; }]));
   const mobile = {matches:false, addEventListener(type, handler) { this.change = handler; }};
+  const systemTheme = {matches:dark, addEventListener(type, handler) { this.change = handler; }};
   runInNewContext(source, {
-    document, location, history, matchMedia:() => mobile,
+    document, location, history, matchMedia:query => query.includes('prefers-color-scheme') ? systemTheme : mobile,
     window:{ERPModules:modules, innerHeight:1080, addEventListener:(type, handler) => { events[type] = handler; }}
   });
   return {
-    location, nodes, modules, events, mobile, classes, groups, document,
+    location, nodes, modules, events, mobile, systemTheme, classes, groups, document,
     click(route, options = {}) { events.click({target:links.find(link => link.dataset.route === route), button:0, preventDefault() {}, ...options}); },
     hash(route) { location.hash = `#${route}`; events.hashchange(); },
-    confirm() { modules.product.dirty = modules.quotation.dirty = false; const next = pending; pending = null; next(); }
+    confirm() { Object.values(modules).forEach(module => { module.dirty = false; }); const next = pending; pending = null; next(); }
   };
 }
 
@@ -178,4 +182,87 @@ test('保留修饰键打开链接的原生行为，刷新前保护草稿', () =>
   app.events.beforeunload(event);
   assert.equal(event.prevented, true);
   assert.equal(event.returnValue, '');
+});
+
+
+test('团队列表深链接、模块内切换、草稿离开及刷新保护', () => {
+  const app = workspace('#team/agents');
+  assert.equal(app.modules.team.page, 'agents');
+  assert.equal(app.nodes['erp-team-prototype'].hidden, false);
+  app.events['erp:section']({target:app.nodes['erp-team-prototype'], detail:{module:'team',page:'salespeople'}});
+  assert.equal(app.location.hash, '#team/salespeople');
+  app.modules.team.dirty=true;
+  app.click('team/agents');
+  assert.equal(app.location.hash, '#team/salespeople');
+  app.hash('quotation/list');
+  assert.equal(app.location.hash, '#team/salespeople');
+  const event = {preventDefault() { this.prevented = true; }};
+  app.events.beforeunload(event);
+  assert.equal(event.prevented, true);
+  app.confirm();
+  assert.equal(app.location.hash, '#quotation/list');
+  app.click('team/agents');
+  assert.equal(app.modules.team.page, 'agents');
+});
+
+test('团队收起菜单包含三个列表入口，模块切换经过离开确认', () => {
+  const app = workspace('#team/salespeople');
+  app.nodes['menu-toggle'].handlers.click();
+  app.events.click({target:app.groups[2].summary,preventDefault() {}});
+  assert.deepEqual(app.nodes['app-menu-popover'].children.map(link=>link.dataset.route), ['team/salespeople','team/agents','team/my-salespeople']);
+  app.modules.team.dirty = true;
+  app.click('product/catalog');
+  assert.equal(app.location.hash, '#team/salespeople');
+  app.confirm();
+  assert.equal(app.location.hash, '#product/catalog');
+});
+
+test('我的销售深链接、菜单选中、历史切换与进入前的草稿保护', () => {
+  const app=workspace('#team/my-salespeople');
+  assert.equal(app.modules.team.page,'my-salespeople');
+  assert.equal(app.nodes['erp-team-prototype'].hidden,false);
+  assert.equal(app.document.title,'我的销售 · 築綠 MINI ERP');
+  app.click('team/salespeople');
+  app.modules.team.dirty=true;
+  app.hash('team/my-salespeople');
+  assert.equal(app.location.hash,'#team/salespeople');
+  app.confirm();
+  assert.equal(app.location.hash,'#team/my-salespeople');
+  assert.equal(app.modules.team.page,'my-salespeople');
+  app.hash('team/agents');
+  assert.equal(app.modules.team.page,'agents');
+});
+
+
+test('主题默认跟随系统，系统变化更新按钮，手动选择覆盖系统', () => {
+  const app=workspace('#welcome',true);
+  assert.equal(app.document.documentElement.dataset.theme,undefined);
+  assert.equal(app.nodes['theme-toggle'].attributes['aria-label'],'切换到浅色模式');
+  app.systemTheme.matches=false;
+  app.systemTheme.change();
+  assert.equal(app.nodes['theme-label'].textContent,'深色模式');
+  app.nodes['theme-toggle'].handlers.click();
+  assert.equal(app.document.documentElement.dataset.theme,'dark');
+  app.systemTheme.change();
+  assert.equal(app.nodes['theme-label'].textContent,'浅色模式');
+  app.nodes['theme-toggle'].handlers.click();
+  assert.equal(app.document.documentElement.dataset.theme,'light');
+});
+
+test('主题切换保留当前草稿和地址，模块切换沿用主题，移动菜单限制主题按钮交互', () => {
+  const app=workspace('#team/salespeople');
+  app.modules.team.dirty=true;
+  app.nodes['theme-toggle'].handlers.click();
+  assert.equal(app.location.hash,'#team/salespeople');
+  assert.equal(app.modules.team.dirty,true);
+  app.click('product/catalog');
+  app.confirm();
+  assert.equal(app.document.documentElement.dataset.theme,'dark');
+  assert.equal(app.location.hash,'#product/catalog');
+  app.mobile.matches=true;
+  app.mobile.change();
+  app.nodes['mobile-menu-toggle'].handlers.click();
+  assert.equal(app.nodes['theme-toggle'].inert,true);
+  app.events.keydown({key:'Escape'});
+  assert.equal(app.nodes['theme-toggle'].inert,false);
 });
