@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>欢迎 · 築綠 MINI ERP</title>
+  <link rel="stylesheet" href="_shared/styles/tokens.css">
+  <link rel="stylesheet" href="_shared/styles/base.css">
+  <link rel="stylesheet" href="product-management/product/styles.css">
+  <link rel="stylesheet" href="sales-management/quotation/styles.css">
+  <link rel="stylesheet" href="styles.css">
+  <script src="product-management/product/app.js" defer></script>
+  <script src="sales-management/quotation/app.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <svg class="icon-definitions" aria-hidden="true"><symbol id="app-icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="app-icon-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></symbol><symbol id="app-icon-brand" viewBox="0 0 24 24"><path d="M3 21h18M4 20v-7l5-4 5 4v7M14 12V4l5-2v18M7 20v-5h4v5M16 6h1m-1 3h1"/></symbol><symbol id="app-icon-boxes" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol><symbol id="app-icon-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></symbol><symbol id="app-icon-book" viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 3v18M12 7h4M12 11h4"/></symbol><symbol id="app-icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol><symbol id="app-icon-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8 16l-2 2a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m4 4a3 3 0 0 0 4 0l4-4a3 3 0 0 0-4-4l-2 2"/></symbol></svg>
+  <a class="skip-link" href="#main-content">跳到主要内容</a>
+  <header class="app-header">
+    <button class="app-icon-button app-mobile-toggle" id="mobile-menu-toggle" type="button" aria-label="展开菜单" aria-expanded="false" aria-controls="app-sidebar"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-menu"></use></svg></button>
+    <a class="app-brand" href="#welcome" data-route="welcome"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-brand"></use></svg><span>MINI-ERP</span></a>
+    <div class="app-header-actions"><span class="prototype-badge">交互原型 · 演示数据</span><span class="app-user"><span class="app-avatar" aria-hidden="true">設</span><span class="app-user-name">设计工作区</span></span></div>
+  </header>
+  <button class="app-backdrop" type="button" aria-label="关闭菜单" tabindex="-1"></button>
+  <aside class="app-sidebar" id="app-sidebar" aria-label="主导航">
+    <button class="app-sidebar-toggle" id="menu-toggle" type="button" aria-label="收起菜单" aria-expanded="true" aria-controls="app-sidebar"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg></button>
+    <nav class="app-menu" aria-label="业务模块">
+      <a href="#welcome" data-route="welcome" aria-current="page" aria-label="欢迎" title="欢迎"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-home"></use></svg><span>欢迎</span></a>
+      <details open>
+        <summary title="商品管理"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-boxes"></use></svg><span>商品管理</span></summary>
+        <div class="app-submenu">
+          <a href="#product/catalog" data-route="product/catalog">商品档案</a>
+          <a href="#product/categories" data-route="product/categories">商品分类</a>
+          <a href="#product/units" data-route="product/units">计量单位</a>
+        </div>
+      </details>
+      <details open>
+        <summary title="销售管理"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-file"></use></svg><span>销售管理</span></summary>
+        <div class="app-submenu">
+          <a href="#quotation/list" data-route="quotation/list">报价单列表</a>
+          <a href="#quotation/templates" data-route="quotation/templates">报价模板</a>
+        </div>
+      </details>
+      <a href="#resources" data-route="resources" aria-label="设计资料" title="设计资料"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-book"></use></svg><span>设计资料</span></a>
+    </nav>
+    <div class="app-sidebar-footer"><a href="../README.md" aria-label="项目说明" title="项目说明"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-link"></use></svg><span>项目说明</span></a><p>商品 V8 · 报价 V14</p></div>
+  </aside>
+  <nav id="app-menu-popover" class="app-menu-popover" aria-label="模块子菜单" popover></nav>
+  <main class="app-workspace" id="main-content" tabindex="-1" aria-label="原型工作区">
+    <div id="welcome-page" class="app-page welcome">
+      <p class="app-breadcrumb">工作区 / 欢迎</p>
+      <h1 tabindex="-1">欢迎使用 MINI ERP</h1>
+      <p class="welcome-intro">从左侧菜单进入业务模块，开始体验完整的操作流程。</p>
+      <section class="welcome-card" aria-labelledby="welcome-title">
+        <div class="welcome-eyebrow"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-brand"></use></svg>築綠 MINI ERP</div>
+        <h2 id="welcome-title">商品与报价，<br><span>在一个工作区完成。</span></h2>
+        <p>维护商品档案、规格和 SKU，管理分类与计量单位；创建报价、复用常用模板，并预览客户版单据。</p>
+        <div class="welcome-shortcuts">
+          <a href="#product/catalog" data-route="product/catalog"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-boxes"></use></svg><strong>商品管理</strong><span>商品档案、规格、图片与人工库存</span></a>
+          <a href="#quotation/list" data-route="quotation/list"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-file"></use></svg><strong>销售管理</strong><span>报价单、个人与公共模板、客户版预览</span></a>
+        </div>
+      </section>
+      <p class="welcome-note"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-check"></use></svg>页面使用演示数据，刷新后恢复样例。</p>
+      <footer class="app-footer">築綠 MINI ERP · 产品设计中心</footer>
+    </div>
+    <section id="erp-product-demo" lang="zh-Hans" aria-label="商品管理原型" hidden>
+      <div class="pd-main">
+        <header class="pd-header"><div class="pd-container" id="pd-header"></div></header>
+        <div id="pd-toast" class="pd-toast" role="status" hidden></div>
+        <div class="pd-container pd-work" id="pd-work"></div>
+      </div>
+      <dialog id="erp-product-dialog" aria-labelledby="pd-dialog-title"></dialog>
+    </section>
+    <div id="erp-quote-prototype" lang="zh-CN" aria-label="报价管理原型" hidden>
+      <div class="qt-screen"></div>
+      <dialog class="qt-dialog" aria-labelledby="qt-dialog-title"></dialog>
+      <div class="qt-toast" role="status" hidden></div>
+    </div>
+    <div id="resources-page" class="app-page resources" hidden>
+      <p class="app-breadcrumb">工作区 / 设计资料</p>
+      <h1 tabindex="-1">设计资料</h1>
+      <section aria-labelledby="docs-title">
+        <h2 id="docs-title">需求与流程</h2>
+        <div class="reference-links"><a href="../DESIGN.md">设计规范</a><a href="../AGENTS.md">协作约定</a><a href="sales-management/quotation/customer-preview.html" target="_blank" rel="noopener">客户版长页样稿</a></div>
+        <nav class="reference-links" aria-label="需求与流程文档">
+        <a href="../docs/product/overview.md">产品概览</a>
+        <a href="../docs/product/information-architecture.md">信息架构</a>
+        <a href="../docs/requirements/product-management/product-management-design.md">商品需求</a>
+        <a href="../docs/requirements/sales-management/quotation-implementation-plan.md">报价需求</a>
+        <a href="../docs/workflows/product-to-quotation.md">商品到报价流程</a>
+      </nav>
+      </section>
+      <section aria-labelledby="history-title"><h2 id="history-title">历史原型</h2>
+        <details>
+        <summary>查看历史版本</summary>
+        <p class="note">嵌入版保留原始 HTML 片段，没有完整应用外壳。</p>
+        <div class="history-groups">
+          <div>
+            <h3>商品管理</h3>
+            <ul>
+              <li><a href="product-management/product/history/product-management.html">初版 · 嵌入版</a></li>
+              <li><a href="product-management/product/history/product-management-v2.html">V2 · 嵌入版</a></li>
+              <li><a href="product-management/product/history/product-management-v3.html">V3 · 嵌入版</a></li>
+              <li><a href="product-management/product/history/product-management-v3-full.html">V3 · 桌面版</a></li>
+              <li><a href="product-management/product/history/product-management-v4.html">V4 · 嵌入版</a></li>
+              <li><a href="product-management/product/history/product-management-v4-full.html">V4 · 桌面版</a></li>
+              <li><a href="product-management/product/history/product-management-v5.html">V5 · 嵌入版</a></li>
+              <li><a href="product-management/product/history/product-management-v5-full.html">V5 · 桌面版</a></li>
+              <li><a href="product-management/product/history/product-management-v6.html">V6 · 嵌入版</a></li>
+              <li><a href="product-management/product/history/product-management-v6-full.html">V6 · 桌面版</a></li>
+              <li><a href="product-management/product/history/product-management-v7.html">V7 · 嵌入版</a></li>
+              <li><a href="product-management/product/history/product-management-v7-full.html">V7 · 桌面版</a></li>
+              <li><a href="product-management/product/history/product-management-v8.html">V8 · 嵌入版</a></li>
+            </ul>
+          </div>
+          <div>
+            <h3>报价管理</h3>
+            <ul class="quotation-history"><li><a href="sales-management/quotation/history/quotation.html">早期交互原型 · 嵌入版</a></li></ul>
+          </div>
+        </div>
+      </details>
+      </section>
+      <footer class="app-footer">原型用于验证设计；正式业务、权限和数据处理由前后端项目实现。</footer>
+    </div>
+    <noscript>请启用 JavaScript 后体验可交互原型。<a href="../README.md">查看项目说明</a></noscript>
+  </main>
+  <script src="https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js" async onload="lucide.createIcons({attrs:{width:16,height:16}})"></script>
+</body>
+</html>

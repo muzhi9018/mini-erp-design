@@ -1,0 +1,15 @@
+.DS_Store
+Thumbs.db
+
+# Local editor and agent runtime state
+.vscode/
+.idea/
+.dshwolf/
+
+# Temporary files
+*.log
+*.tmp
+
+# Dependencies and build output, if introduced
+node_modules/
+dist/
