@@ -139,10 +139,10 @@
 
 ## 7. 设计验证与交接
 
-自动检查命令：
+自动检查脚本统一放在本地 `tests/`，命名为 `<功能名>.test.cjs`，由 Git 忽略；缺失时需先按验证范围生成。检查命令：
 
 ```bash
-node --test prototypes/navigation.test.cjs prototypes/team-management/people/model.test.cjs
+node --test tests/navigation.test.cjs tests/team-model.test.cjs
 ```
 
 导航检查覆盖团队三个列表、内部菜单同步、折叠子菜单、离开确认、历史切换与刷新保护；模型检查覆盖比例边界、改绑与清空、60% 双比例、停用关系保留、账号占用、授权字段提取和代理本人范围及字段裁剪。浏览器验证结论见本节末尾记录。

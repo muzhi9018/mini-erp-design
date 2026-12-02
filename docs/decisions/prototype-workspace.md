@@ -33,7 +33,7 @@
 
 ## 验收
 
-运行 `node --test prototypes/navigation.test.cjs`，检查深链接、未知路由回退、草稿离开确认、历史切换、内部菜单同步、修饰键和刷新保护。脚本不需要安装依赖。
+按本次改动生成或更新本地 `tests/navigation.test.cjs`，运行 `node --test tests/navigation.test.cjs`，检查深链接、未知路由回退、草稿离开确认、历史切换、内部菜单同步、修饰键和刷新保护。测试统一采用 `<功能名>.test.cjs` 命名并放在根目录 `tests/`，该目录由 Git 忽略，克隆后不自带测试脚本；检查使用 Node.js 自带工具，无需安装依赖。
 
 浏览器使用仓库约定的本地 HTTP 服务检查：
 
@@ -72,10 +72,10 @@
 
 工作区十个入口（欢迎、八个业务列表、设计资料）以及已实现的新增、编辑、详情统一遵循 [DESIGN.md](../../DESIGN.md#32-统一面包屑)。三个业务模块复用同一渲染器和样式，移除商品前缀图标、团队斜线及分散的当前项样式；报价列表名称与侧栏对齐，模板层级与返回目标使用报价模板。客户版和历史独立原型保留独立布局。
 
-本次自动检查命令：
+本次自动检查命令（脚本现统一归入本地 `tests/`，由 Git 忽略，缺失时需先生成）：
 
 ```bash
-node --test prototypes/_shared/scripts/breadcrumb.test.cjs prototypes/navigation.test.cjs prototypes/team-management/people/model.test.cjs
+node --test tests/breadcrumb.test.cjs tests/navigation.test.cjs tests/team-model.test.cjs
 ```
 
 22 项检查通过，包含面包屑文本转义、仅最后一项标为当前页、保留父级原有返回控件，以及既有导航和业务校验。`git diff --check`、文档与资源路径检查通过。

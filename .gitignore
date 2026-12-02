@@ -10,6 +10,9 @@ Thumbs.db
 *.log
 *.tmp
 
+# Locally generated prototype tests
+/tests/
+
 # Dependencies and build output, if introduced
 node_modules/
 dist/

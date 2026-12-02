@@ -24,6 +24,7 @@ mini-erp-design/
 ├── DESIGN.md                            # 统一设计规范
 ├── README.md
 ├── skills-lock.json                     # 已安装技能的来源记录
+├── tests/                              # 本地生成的 *.test.cjs，Git 忽略
 ├── docs/
 │   ├── product/                         # 产品概览、信息架构、术语
 │   ├── requirements/
@@ -36,7 +37,6 @@ mini-erp-design/
     ├── index.html                       # 统一应用外壳、侧栏与模块挂载点
     ├── app.js                           # 菜单、Hash 路由与跨模块离开确认
     ├── styles.css                       # 应用外壳与响应式布局
-    ├── navigation.test.cjs              # 无依赖的导航回归检查
     ├── _shared/styles/                  # Token、基础排版与统一业务页头与面包屑
     ├── product-management/product/
     │   ├── index.html                   # 旧入口，转到统一工作区
@@ -75,7 +75,7 @@ python3 -m http.server 8787 --bind 127.0.0.1
 
 「设计资料」收录需求、客户版长页样稿和全部历史版本。历史文件保持原样。商品与报价的原目录 `index.html` 转到统一入口，已有链接继续可用。业务页图标沿用现有 Lucide CDN；网络不可用时使用原型自带的字符图标，导航图标为本地 SVG。
 
-导航检查：`node --test prototypes/navigation.test.cjs`。结构、路由和交付检查见 [统一原型工作区](docs/decisions/prototype-workspace.md)。
+本地测试脚本统一放在 `tests/`，命名为 `<功能名>.test.cjs`（小写字母与短横线），该目录由 Git 忽略，克隆仓库后需按验证范围生成。导航检查：`node --test tests/navigation.test.cjs`；运行全部本地测试：`node --test tests/*.test.cjs`。结构、路由和交付检查见 [统一原型工作区](docs/decisions/prototype-workspace.md)。
 
 ## 阅读资料
 
