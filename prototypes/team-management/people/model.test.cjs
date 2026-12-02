@@ -42,7 +42,7 @@ test('普通维护只提取授权字段，新增自身提成为0且代理为空'
 
 test('同类账号绑定包含停用档案，异类可使用同一账号；代理不接收比例字段', () => {
   const errors=M.validate('salespeople',{...original,id:'SP-2',agent:'AG-2',account:'U-1'},null,store);
-  assert.match(errors.account,/已关联销售员档案/);
+  assert.match(errors.account,/已关联销售档案/);
   const agent=M.prepare('agents',null,{name:'代理甲',phone:'',note:'',account:'U-2',commission:'80',agent:'AG-2'},M.profiles.full);
   assert.equal(agent.commission,undefined); assert.equal(agent.agent,undefined);
   assert.deepEqual(M.validate('agents',agent,null,{...store,salespeople:[{...original,account:'U-2'}]}),{});

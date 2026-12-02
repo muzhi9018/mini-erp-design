@@ -42,7 +42,7 @@ mini-erp-design/
     │   ├── index.html                   # 旧入口，转到统一工作区
     │   ├── app.js / styles.css          # 商品 V8，含分类和单位
     │   └── history/                     # 原始版本与嵌入式片段
-    ├── team-management/people/          # 团队与代理：样例、校验、页面和样式
+    ├── team-management/people/          # 团队管理：样例、校验、页面和样式
     └── sales-management/quotation/
         ├── index.html                   # 旧入口，转到统一工作区
         ├── app.js / styles.css          # 报价 V14，含报价单和模板
@@ -66,7 +66,7 @@ python3 -m http.server 8787 --bind 127.0.0.1
 | --- | --- | --- |
 | 商品管理 V8 | [商品档案](prototypes/index.html#product/catalog)、[分类](prototypes/index.html#product/categories)、[单位](prototypes/index.html#product/units) | 商品档案、规格组合、SKU、分类、计量单位、图片与人工库存 |
 | 报价管理 V14 | [报价单列表](prototypes/index.html#quotation/list)、[报价模板](prototypes/index.html#quotation/templates) | 报价列表、编辑、模板、客户资料、优惠与客户版预览 |
-| 团队与代理 | [销售员档案](prototypes/index.html#team/salespeople)、[代理档案](prototypes/index.html#team/agents)、[我的销售](prototypes/index.html#team/my-salespeople) | 档案维护、逐人分配与账号关联；代理本人只读查看自己绑定的销售及两个分配比例 |
+| 团队管理 | [销售档案](prototypes/index.html#team/salespeople)、[代理档案](prototypes/index.html#team/agents)、[我的销售](prototypes/index.html#team/my-salespeople) | 档案维护、逐人分配与账号关联；代理本人只读查看自己绑定的销售及两个分配比例 |
 | 客户版长页 | [客户版样稿](prototypes/sales-management/quotation/customer-preview.html) | 客户信息、商品明细、备注与金额汇总 |
 
 商品分类、计量单位、报价模板、销售员与代理档案共用统一侧栏。Hash 地址可用于刷新、收藏和浏览器前进后退，刷新恢复对应列表页。详情及编辑暂不提供独立深链接。模块切换保留已模拟保存的数据与筛选，离开未保存的商品、报价、模板或团队档案草稿时先确认；整页刷新后恢复样例。商品、报价与团队仍使用各自的演示数据，不自动同步。

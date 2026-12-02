@@ -7,7 +7,7 @@
   const M = window.TeamModel;
   const store = M.copy(window.TeamDemoData);
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
-  const titles = {salespeople:'销售员档案', agents:'代理档案'};
+  const titles = {salespeople:'销售档案', agents:'代理档案'};
   const labels = {name:'名称', phone:'联系电话', note:'备注', commission:'销售员自身提成比例', agent:'所属代理', share:'销售员提成分配比例', profit:'公司利润分配比例', account:'关联账号', status:'档案状态'};
   const state = {kind:'salespeople', mode:'list', id:'', draft:null, baseline:null, origin:null, profile:'full', userId:'U-002', scene:'normal', outcome:'success', busy:false, feedback:'', errors:{}, returnTo:null,
     filters:{salespeople:{q:'', status:'', agent:'', account:'', page:1}, agents:{q:'', status:'', account:'', page:1}, own:{q:'',status:'',page:1}}};
@@ -50,12 +50,12 @@
   function focusHeading() { root.closest('.app-workspace').scrollTop=0; view.querySelector('h1')?.focus({preventScroll:true}); }
   function syncSection() { root.dispatchEvent(new CustomEvent('erp:section', {bubbles:true, detail:{module:'team', page:isOwn() ? 'my-salespeople' : state.kind}})); }
   function header() {
-    if (isOwn()) return `<header class="tm-header erp-page-header">${window.ERPBreadcrumb([{label:'团队与代理'},{label:'我的销售'}])}<div class="tm-titlebar erp-page-headline"><div><h1 tabindex="-1">我的销售</h1><p class="erp-page-description">查看当前绑定的销售员，以及对应的两项代理分配比例。</p></div></div></header>`;
+    if (isOwn()) return `<header class="tm-header erp-page-header">${window.ERPBreadcrumb([{label:'团队管理'},{label:'我的销售'}])}<div class="tm-titlebar erp-page-headline"><div><h1 tabindex="-1">我的销售</h1><p class="erp-page-description">查看当前绑定的销售员，以及对应的两项代理分配比例。</p></div></div></header>`;
     const edit = state.mode === 'edit';
     const detail = state.mode === 'detail';
     const item = current();
     const title = edit ? `${state.id ? '编辑' : '新增'}${isSales() ? '销售员' : '代理'}` : detail ? safe(item.name) : titles[state.kind];
-    const crumbs=[{label:'团队与代理'}];
+    const crumbs=[{label:'团队管理'}];
     if (state.mode !== 'list') crumbs.push({label:titles[state.kind],control:button(titles[state.kind],'list','tm-text')});
     crumbs.push({label:edit ? `${state.id ? '编辑' : '新增'}${isSales() ? '销售员' : '代理'}` : detail ? `${isSales() ? '销售员' : '代理'}详情` : titles[state.kind]});
     return `<header class="tm-header erp-page-header">${window.ERPBreadcrumb(crumbs)}
@@ -99,13 +99,13 @@
     let body;
     if (state.scene === 'loading') body = `<div class="tm-empty" role="status" aria-busy="true"><h2>正在加载${titles[state.kind]}…</h2><p>请稍候，档案内容加载后显示。</p>${button('完成加载演示','retry')}</div>`;
     else if (state.scene === 'error') body = empty('档案加载失败','查询未完成，请重试；当前状态不代表没有档案。',button('重新加载','retry'));
-    else if (!items.length) body = empty(hasFilter ? '没有符合条件的档案' : `暂无${isSales() ? '销售员' : '代理'}档案`,hasFilter ? '调整筛选条件后重新查询。' : '建立第一份档案，账号与代理关系可稍后配置。',hasFilter ? button('重置筛选','reset') : canWrite() ? button('新增'+(isSales()?'销售员':'代理'),'new','tm-primary') : '');
+    else if (!items.length) body = empty(hasFilter ? '没有符合条件的档案' : `暂无${isSales() ? '销售' : '代理'}档案`,hasFilter ? '调整筛选条件后重新查询。' : '建立第一份档案，账号与代理关系可稍后配置。',hasFilter ? button('重置筛选','reset') : canWrite() ? button('新增'+(isSales()?'销售员':'代理'),'new','tm-primary') : '');
     else {
       const heads = isSales() ? ['姓名','联系电话','状态',...(permission().rateRead ? [['自身提成','tm-number']] : []),'所属代理',...(permission().rateRead ? [['销售员提成分配','tm-number'],['公司利润分配','tm-number']] : []),'关联账号','更新时间','操作'] : ['名称','联系电话','状态','关联销售员','更新时间','操作'];
       const rows = items.slice((f.page-1)*size, f.page*size).map(item => `<tr><td><div class="tm-person">${avatar(item.name)}<div>${button(safe(item.name),'view','tm-text',`data-id="${item.id}"`)}<small>${item.id}</small></div></div></td><td class="tm-phone">${safe(item.phone)||'—'}</td><td>${badge(item.status)}</td>${isSales() ? `${permission().rateRead ? `<td class="tm-number">${pct(item.commission)}</td>` : ''}<td>${agentText(item.agent)}</td>${permission().rateRead ? `<td class="tm-number">${pct(item.share)}</td><td class="tm-number">${pct(item.profit)}</td>` : ''}<td>${accountText(item.account)}</td>` : `<td>${permission().salesRead ? button(`${related(item.id).length} 位销售员`,'relations','tm-text',`data-id="${item.id}"`) : `${related(item.id).length} 位 <small class="tm-muted">无名单权限</small>`}</td>`}<td class="tm-time">${safe(item.updated)}</td><td><div class="tm-row-actions">${button('查看','view','tm-text',`data-id="${item.id}"`)}${canWrite() ? button('编辑','edit','tm-text',`data-id="${item.id}"`) : ''}${canStatus() ? button(item.status === 'ENABLED' ? '停用' : '启用','status',item.status === 'ENABLED' ? 'tm-text tm-danger' : 'tm-text',`data-id="${item.id}"`) : ''}</div></td></tr>`).join('');
       body = table(heads, rows, titles[state.kind])+`<footer class="tm-pagination"><span>共 ${items.length} 份档案 · 每页 ${size} 条</span><div class="tm-actions">${button('上一页','prev','',f.page === 1 ? 'disabled' : '')}<span aria-live="polite">${f.page} / ${pages}</span>${button('下一页','next','',f.page === pages ? 'disabled' : '')}</div></footer>`;
     }
-    return `${filters()}<section class="tm-panel tm-list-panel"><div class="tm-list-title"><h2>${isSales() ? '销售员' : '代理'}列表</h2><span>${isSales() ? '提成基数：利润' : '关联数量包含停用销售员'}</span></div>${body}</section><p class="tm-footnote">${isSales() ? '三个比例独立配置；未关联代理时，两项分配比例不适用。' : '代理不设统一分配比例，逐人配置在销售员档案中维护。'}</p>`;
+    return `${filters()}<section class="tm-panel tm-list-panel"><div class="tm-list-title"><h2>${isSales() ? '销售员' : '代理'}列表</h2><span>${isSales() ? '提成基数：利润' : '关联数量包含停用销售员'}</span></div>${body}</section><p class="tm-footnote">${isSales() ? '三个比例独立配置；未关联代理时，两项分配比例不适用。' : '代理不设统一分配比例，逐人配置在销售档案中维护。'}</p>`;
   }
   function renderDetail() {
     const item = current();
@@ -120,7 +120,7 @@
     const people = related(item.id);
     const heads = ['姓名 / 档案 ID','联系电话','状态',...(permission().rateRead ? [['自身提成','tm-number'],['销售员提成分配','tm-number'],['公司利润分配','tm-number']] : []),'操作'];
     const rows = people.map(person => `<tr><td><strong>${safe(person.name)}</strong><small class="tm-block">${person.id}</small></td><td>${safe(person.phone)||'—'}</td><td>${badge(person.status)}</td>${permission().rateRead ? `<td class="tm-number">${pct(person.commission)}</td><td class="tm-number">${pct(person.share)}</td><td class="tm-number">${pct(person.profit)}</td>` : ''}<td><div class="tm-row-actions">${button('查看','related-view','tm-text',`data-id="${person.id}"`)}${permission().salesWrite ? button('编辑','related-edit','tm-text',`data-id="${person.id}"`) : ''}</div></td></tr>`).join('');
-    return panel(`当前关联销售员 · ${people.length} 位`,'配置按销售员分别维护；修改一人不会影响其他人。',people.length ? table(heads, rows,'关联销售员') : empty('暂无关联销售员','请从销售员档案设置所属代理。'));
+    return panel(`当前关联销售员 · ${people.length} 位`,'配置按销售员分别维护；修改一人不会影响其他人。',people.length ? table(heads, rows,'关联销售员') : empty('暂无关联销售员','请从销售档案设置所属代理。'));
   }
   function logValue(key,value) {
     if (value === undefined) return '未设置';

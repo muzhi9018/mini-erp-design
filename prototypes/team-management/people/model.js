@@ -67,7 +67,7 @@
       const account = store.accounts.find(item => item.id === next.account);
       if ((!account || account.status !== 'ENABLED') && original?.account !== next.account) errors.account = '所选账号已停用或不可用，请重新选择。';
       const occupied = store[kind].find(item => item.account === next.account && item.id !== original?.id);
-      if (occupied) errors.account = `该账号已关联${kind === 'salespeople' ? '销售员' : '代理'}档案 ${occupied.id}（${occupied.name}），请先解除原绑定。`;
+      if (occupied) errors.account = `该账号已关联${kind === 'salespeople' ? '销售' : '代理'}档案 ${occupied.id}（${occupied.name}），请先解除原绑定。`;
     }
     return Object.fromEntries(Object.entries(errors).filter(([,message]) => message));
   }

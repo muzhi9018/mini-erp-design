@@ -16,10 +16,10 @@
   <script src="_shared/scripts/breadcrumb.js?v=20261202-breadcrumb" defer></script>
   <script src="product-management/product/app.js?v=20261202-breadcrumb" defer></script>
   <script src="sales-management/quotation/app.js?v=20261202-breadcrumb" defer></script>
-  <script src="team-management/people/model.js" defer></script>
+  <script src="team-management/people/model.js?v=20261202-team-labels" defer></script>
   <script src="team-management/people/mock-data.js" defer></script>
-  <script src="team-management/people/app.js?v=20261202-breadcrumb" defer></script>
-  <script src="app.js" defer></script>
+  <script src="team-management/people/app.js?v=20261202-team-labels" defer></script>
+  <script src="app.js?v=20261202-team-labels" defer></script>
 </head>
 <body>
   <svg class="icon-definitions" aria-hidden="true"><symbol id="app-icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="app-icon-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></symbol><symbol id="app-icon-brand" viewBox="0 0 24 24"><path d="M3 21h18M4 20v-7l5-4 5 4v7M14 12V4l5-2v18M7 20v-5h4v5M16 6h1m-1 3h1"/></symbol><symbol id="app-icon-boxes" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol><symbol id="app-icon-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></symbol><symbol id="app-icon-team" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M15 3.2a4 4 0 0 1 0 7.6"/><circle cx="9" cy="7" r="4"/></symbol><symbol id="app-icon-book" viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 3v18M12 7h4M12 11h4"/></symbol><symbol id="app-icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol><symbol id="app-icon-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8 16l-2 2a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m4 4a3 3 0 0 0 4 0l4-4a3 3 0 0 0-4-4l-2 2"/></symbol></svg>
@@ -50,9 +50,9 @@
         </div>
       </details>
       <details open>
-        <summary title="团队与代理"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-team"></use></svg><span>团队与代理</span></summary>
+        <summary title="团队管理"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-team"></use></svg><span>团队管理</span></summary>
         <div class="app-submenu">
-          <a href="#team/salespeople" data-route="team/salespeople">销售员档案</a>
+          <a href="#team/salespeople" data-route="team/salespeople">销售档案</a>
           <a href="#team/agents" data-route="team/agents">代理档案</a>
           <a href="#team/my-salespeople" data-route="team/my-salespeople">我的销售</a>
         </div>
@@ -74,7 +74,7 @@
         <div class="welcome-shortcuts">
           <a href="#product/catalog" data-route="product/catalog"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-boxes"></use></svg><strong>商品管理</strong><span>商品档案、规格、图片与人工库存</span></a>
           <a href="#quotation/list" data-route="quotation/list"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-file"></use></svg><strong>销售管理</strong><span>报价单、个人与公共模板、客户版预览</span></a>
-          <a href="#team/salespeople" data-route="team/salespeople"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-team"></use></svg><strong>团队与代理</strong><span>销售员、代理档案与逐人提成配置</span></a>
+          <a href="#team/salespeople" data-route="team/salespeople"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-team"></use></svg><strong>团队管理</strong><span>销售员、代理档案与逐人提成配置</span></a>
         </div>
       </section>
       <p class="welcome-note"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-check"></use></svg>页面使用演示数据，刷新后恢复样例。</p>
@@ -93,7 +93,7 @@
       <dialog class="qt-dialog" aria-labelledby="qt-dialog-title"></dialog>
       <div class="qt-toast" role="status" hidden></div>
     </div>
-    <section id="erp-team-prototype" lang="zh-CN" aria-label="团队与代理原型" hidden>
+    <section id="erp-team-prototype" lang="zh-CN" aria-label="团队管理原型" hidden>
       <div class="tm-view"></div>
       <dialog aria-labelledby="tm-dialog-title"></dialog>
       <div class="tm-toast" role="status" hidden></div>
@@ -110,7 +110,7 @@
         <a href="../docs/requirements/product-management/product-management-design.md">商品需求</a>
         <a href="../docs/requirements/sales-management/quotation-implementation-plan.md">报价需求</a>
         <a href="../docs/requirements/team-management/salesperson-agent-implementation-plan.md">销售员与代理需求</a>
-        <a href="../docs/requirements/team-management/salesperson-agent-ui-spec.md">团队与代理 UI / 前端实施规范</a>
+        <a href="../docs/requirements/team-management/salesperson-agent-ui-spec.md">团队管理 UI / 前端实施规范</a>
         <a href="../docs/workflows/salesperson-agent.md">档案与关系维护流程</a>
         <a href="../docs/workflows/product-to-quotation.md">商品到报价流程</a>
       </nav>

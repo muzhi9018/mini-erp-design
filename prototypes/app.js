@@ -25,7 +25,7 @@
     'product/units': {id:'erp-product-demo', title:'计量单位', module:'product', page:'units'},
     'quotation/list': {id:'erp-quote-prototype', title:'报价单列表', module:'quotation', page:'list'},
     'quotation/templates': {id:'erp-quote-prototype', title:'报价模板', module:'quotation', page:'templates'},
-    'team/salespeople': {id:'erp-team-prototype', title:'销售员档案', module:'team', page:'salespeople'},
+    'team/salespeople': {id:'erp-team-prototype', title:'销售档案', module:'team', page:'salespeople'},
     'team/agents': {id:'erp-team-prototype', title:'代理档案', module:'team', page:'agents'},
     'team/my-salespeople': {id:'erp-team-prototype', title:'我的销售', module:'team', page:'my-salespeople'},
     resources: {id:'resources-page', title:'设计资料'}
