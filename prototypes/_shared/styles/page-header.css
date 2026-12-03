@@ -1,25 +1,25 @@
 /* 标准业务页头：22 + 20 + 16 + 63 + 18 + 1 = 140px；长内容自然增高。 */
-:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype) .erp-page-header:has(.erp-page-headline) {
+:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) .erp-page-header:has(.erp-page-headline) {
   padding:22px 36px 18px;
   background:var(--surface);
   border-bottom:1px solid var(--border);
 }
 #erp-product-demo .erp-page-header:has(.erp-page-headline) > .pd-container { padding:0; }
-:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype) .erp-page-headline {
+:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) .erp-page-headline {
   display:flex; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; gap:12px;
   min-height:63px; margin:0; padding:0;
 }
-:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype) .erp-page-headline > :first-child { min-width:0; }
-:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype) .erp-page-headline > :last-child:not(:first-child) { max-width:100%; }
-:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype) .erp-page-headline h1 {
+:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) .erp-page-headline > :first-child { min-width:0; }
+:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) .erp-page-headline > :last-child:not(:first-child) { max-width:100%; }
+:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) .erp-page-headline h1 {
   margin:0; font-size:29px; line-height:38px; letter-spacing:-.025em; overflow-wrap:anywhere;
 }
-:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype) .erp-page-description {
+:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) .erp-page-description {
   margin:5px 0 0; color:var(--text-secondary); font-size:13px; line-height:20px; overflow-wrap:anywhere;
 }
 #erp-product-demo .erp-page-header .pd-steps { margin-top:16px; padding:0; }
 @media (max-width:800px) {
-  :is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype) .erp-page-header:has(.erp-page-headline) { padding-inline:16px; }
-  :is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype) .erp-page-headline { min-height:59px; gap:16px; }
-  :is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype) .erp-page-headline h1 { font-size:26px; line-height:34px; }
+  :is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) .erp-page-header:has(.erp-page-headline) { padding-inline:16px; }
+  :is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) .erp-page-headline { min-height:59px; gap:16px; }
+  :is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) .erp-page-headline h1 { font-size:26px; line-height:34px; }
 }

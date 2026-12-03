@@ -7,19 +7,27 @@
   <title>欢迎 · 築綠 MINI ERP</title>
   <link rel="stylesheet" href="_shared/styles/tokens.css?v=20261201-theme">
   <link rel="stylesheet" href="_shared/styles/base.css">
-  <link rel="stylesheet" href="product-management/product/styles.css?v=20261202-breadcrumb">
-  <link rel="stylesheet" href="sales-management/quotation/styles.css?v=20261202-breadcrumb">
+  <link rel="stylesheet" href="product-management/product/styles.css?v=20261203-images">
+  <link rel="stylesheet" href="sales-management/quotation/styles.css?v=20261203-note-alignment">
   <link rel="stylesheet" href="team-management/people/styles.css?v=20261202-breadcrumb">
-  <link rel="stylesheet" href="_shared/styles/breadcrumb.css?v=20261202-breadcrumb">
-  <link rel="stylesheet" href="_shared/styles/page-header.css?v=20261202-breadcrumb">
+  <link rel="stylesheet" href="sales-management/order/styles.css?v=20261203-price-addon">
+  <link rel="stylesheet" href="_shared/styles/breadcrumb.css?v=20261203-order">
+  <link rel="stylesheet" href="_shared/styles/page-header.css?v=20261203-order">
+  <link rel="stylesheet" href="_shared/styles/product-selection.css?v=20261203-images3">
+  <link rel="stylesheet" href="_shared/styles/date-range.css?v=20261203-range2">
   <link rel="stylesheet" href="styles.css?v=20261202-breadcrumb">
   <script src="_shared/scripts/breadcrumb.js?v=20261202-breadcrumb" defer></script>
+  <script src="_shared/scripts/date-range.js?v=20261203-range2" defer></script>
+  <script src="_shared/scripts/product-selection.js?v=20261203-images" defer></script>
   <script src="product-management/product/app.js?v=20261202-breadcrumb" defer></script>
-  <script src="sales-management/quotation/app.js?v=20261202-breadcrumb" defer></script>
+  <script src="sales-management/quotation/app.js?v=20261203-column-ratios" defer></script>
   <script src="team-management/people/model.js?v=20261202-team-labels" defer></script>
   <script src="team-management/people/mock-data.js" defer></script>
-  <script src="team-management/people/app.js?v=20261202-team-labels" defer></script>
-  <script src="app.js?v=20261202-team-labels" defer></script>
+  <script src="team-management/people/app.js?v=20261203-order" defer></script>
+  <script src="sales-management/order/model.js?v=20261203-finance-ui" defer></script>
+  <script src="sales-management/order/mock-data.js?v=20261203-finance-ui" defer></script>
+  <script src="sales-management/order/app.js?v=20261203-price-addon" defer></script>
+  <script src="app.js?v=20261203-order" defer></script>
 </head>
 <body>
   <svg class="icon-definitions" aria-hidden="true"><symbol id="app-icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="app-icon-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></symbol><symbol id="app-icon-brand" viewBox="0 0 24 24"><path d="M3 21h18M4 20v-7l5-4 5 4v7M14 12V4l5-2v18M7 20v-5h4v5M16 6h1m-1 3h1"/></symbol><symbol id="app-icon-boxes" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol><symbol id="app-icon-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></symbol><symbol id="app-icon-team" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M15 3.2a4 4 0 0 1 0 7.6"/><circle cx="9" cy="7" r="4"/></symbol><symbol id="app-icon-book" viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 3v18M12 7h4M12 11h4"/></symbol><symbol id="app-icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol><symbol id="app-icon-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8 16l-2 2a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m4 4a3 3 0 0 0 4 0l4-4a3 3 0 0 0-4-4l-2 2"/></symbol></svg>
@@ -47,6 +55,15 @@
         <div class="app-submenu">
           <a href="#quotation/list" data-route="quotation/list">报价单列表</a>
           <a href="#quotation/templates" data-route="quotation/templates">报价模板</a>
+          <a href="#order/list" data-route="order/list">订单列表</a>
+        </div>
+      </details>
+      <details open>
+        <summary title="财务管理"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18M7 15h3M16 13v4m-2-2h4"/></svg><span>财务管理</span></summary>
+        <div class="app-submenu">
+          <a href="#finance/reviews" data-route="finance/reviews">收款审核</a>
+          <a href="#finance/accounts" data-route="finance/accounts">收款账户</a>
+          <a href="#finance/cost-items" data-route="finance/cost-items">成本项配置</a>
         </div>
       </details>
       <details open>
@@ -69,11 +86,12 @@
       <p class="welcome-intro">从左侧菜单进入业务模块，开始体验完整的操作流程。</p>
       <section class="welcome-card" aria-labelledby="welcome-title">
         <div class="welcome-eyebrow"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-brand"></use></svg>築綠 MINI ERP</div>
-        <h2 id="welcome-title">商品、报价与团队，<br><span>在一个工作区完成。</span></h2>
-        <p>维护商品档案、规格和 SKU，管理分类与计量单位；创建报价、复用常用模板，并预览客户版单据；维护销售员与代理的独立档案和逐人分配配置。</p>
+        <h2 id="welcome-title">商品、销售与财务，<br><span>在一个工作区完成。</span></h2>
+        <p>维护商品档案、规格和 SKU，管理分类与计量单位；创建报价、复用常用模板，并预览客户版单据；跟进订单、收款审核与财务完结；维护销售员与代理档案。</p>
         <div class="welcome-shortcuts">
           <a href="#product/catalog" data-route="product/catalog"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-boxes"></use></svg><strong>商品管理</strong><span>商品档案、规格、图片与人工库存</span></a>
-          <a href="#quotation/list" data-route="quotation/list"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-file"></use></svg><strong>销售管理</strong><span>报价单、个人与公共模板、客户版预览</span></a>
+          <a href="#quotation/list" data-route="quotation/list"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-file"></use></svg><strong>销售管理</strong><span>报价单、订单、收款与结算</span></a>
+          <a href="#finance/reviews" data-route="finance/reviews"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-check"></use></svg><strong>财务管理</strong><span>收款审核、收款账户与成本项配置</span></a>
           <a href="#team/salespeople" data-route="team/salespeople"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-team"></use></svg><strong>团队管理</strong><span>销售员、代理档案与逐人提成配置</span></a>
         </div>
       </section>
@@ -98,11 +116,18 @@
       <dialog aria-labelledby="tm-dialog-title"></dialog>
       <div class="tm-toast" role="status" hidden></div>
     </section>
+    <section id="erp-order-prototype" lang="zh-CN" aria-label="订单与财务原型" hidden>
+      <div class="od-view"></div>
+      <dialog class="od-dialog" aria-labelledby="od-dialog-title"></dialog>
+      <dialog class="od-guard" aria-labelledby="od-guard-title"></dialog>
+      <div class="od-toast" role="status" hidden></div>
+    </section>
     <div id="resources-page" class="app-page resources" hidden>
       <nav class="erp-page-crumb" aria-label="面包屑"><ol><li><span>工作区</span></li><li><span aria-current="page">设计资料</span></li></ol></nav>
       <h1 tabindex="-1">设计资料</h1>
       <section aria-labelledby="docs-title">
         <h2 id="docs-title">需求与流程</h2>
+        <div class="reference-links"><a href="../docs/requirements/sales-management/order-management-plan.md">订单需求与原型验收</a><a href="../docs/workflows/order-to-completion.md">订单创建到财务完结</a></div>
         <div class="reference-links"><a href="../DESIGN.md">设计规范</a><a href="../AGENTS.md">协作约定</a><a href="sales-management/quotation/customer-preview.html" target="_blank" rel="noopener">客户版长页样稿</a></div>
         <nav class="reference-links" aria-label="需求与流程文档">
         <a href="../docs/product/overview.md">产品概览</a>

@@ -22,6 +22,15 @@
 | 销售员提成分配 / 公司利润分配 | 当前代理在指定销售员配置中取得的两个独立比例，不从代理档案继承 |
 | 所属代理 | 一位销售员最多关联一位代理，一位代理可关联多位销售员 |
 | 关联账号 | 可选的现有登录身份，同一账号可各绑定一份销售员与代理档案 |
+| 订单所属销售员 / 创建人 | 前者是业务归属的销售档案，后者是实际创建的登录账号，分别记录，不互相替代 |
+| 订单代理记录 | 创建时销售员对应的代理，允许无代理，不随以后改绑自动变化 |
+| 系统商品行 / 手动录入行 | 前者按 SKU 关联完整商品快照，后者只保存订单内填写的商品信息，不加入商品库、不创建虚拟 SKU；旧文档中称「自填商品行」 |
+| 已生效收款 | 财务审核通过的销售收款或财务直接录入的收款；待审核和驳回款不累计 |
+| 订单应收 / 收齐目标 | 同币种总售价加税金，按订单币种生效收款累计判断是否收齐；不同于内部 CNY 结算金额 |
+| 采购成本 / 其他成本 | 前者由完成采购按来源归集，后者为非采购成本；两者合计为全部订单成本，利润中不重复扣采购 |
+| 不含税 CNY 结算金额 | 财务完结时手填、已排除税金的人民币内部结算收入，不等于原币售价或含税客户实际收款；作为 CNY 利润计算起点 |
+| 结算参考汇率 | 1 单位订单售价币种对应的 CNY 参考值；可手填或按结算金额除以总售价推导，不自动改写结算金额 |
+| 待完结 / 已完结 | 前者表示已生效收款达到收齐目标，后者表示财务已确认结算和利润并锁定新增采购、成本及收款 |
 | 原型 / 正式实现 | 原型验证流程与视觉；正式实现负责真实数据、校验、权限及事务 |
 
-字段约束与完整口径以 [商品需求](../requirements/product-management/product-management-design.md) 、[报价需求](../requirements/sales-management/quotation-implementation-plan.md)和[团队管理方案](../requirements/team-management/salesperson-agent-implementation-plan.md) 为准。
+字段约束与完整口径以 [商品需求](../requirements/product-management/product-management-design.md)、[报价需求](../requirements/sales-management/quotation-implementation-plan.md)、[团队管理方案](../requirements/team-management/salesperson-agent-implementation-plan.md)和[订单规划](../requirements/sales-management/order-management-plan.md) 为准。订单规划含待确认项，不代表功能已实现。

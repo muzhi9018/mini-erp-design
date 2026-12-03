@@ -10,6 +10,7 @@
     const icon = name => `<i data-lucide="${name}" aria-hidden="true">${iconText[name] || ''}</i>`;
     const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
     const clone = value => JSON.parse(JSON.stringify(value));
+    const selection = window.ERPProductSelection;
     const emptyCustomer = () => ({name:'', contact:'', phone:'', address:''});
     const issuer = {name:'森屿商业设备', phone:'02-5550-0188', email:'sales@senyu.example'};
     const customerFields = {name:'客户名称', contact:'联系人', phone:'联系电话', address:'收货地址'};
@@ -37,6 +38,20 @@
         const formatter = new Intl.DateTimeFormat('sv-SE', {timeZone:'Asia/Taipei', year:'numeric', month:'2-digit', day:'2-digit', hour:'2-digit', minute:'2-digit', hourCycle:'h23'});
         return formatter.format(new Date()).replace(' ','T');
     };
+    const productPictures = {
+        'CAB-2D-GY':[{id:'cab-main',tile:0,cover:true}],
+        'PAP-LI-60':[{id:'paper-main',src:'../assets/images/demo-paper.svg',cover:true}],
+        'SHE-4L-WH':[{id:'shelf-main',src:'../assets/images/demo-shelf.svg',cover:true}],
+        'CAB-3D-SD':[{id:'cabinet-main',src:'../assets/images/demo-cabinet.svg',cover:true}],
+        'TRK-AL-24':[{id:'rail-main',tile:2,cover:true}],
+        'LGT-WM-35':[{id:'light-main',src:'../assets/images/demo-light.svg',cover:true}],
+        'PAN-BO-80':[{id:'panel-main',tile:4,cover:true}]
+    };
+    const skuPictures = {
+        'CAB-2D-WH':[{id:'cab-white-detail',tile:0,zoom:true,cover:true}],
+        'TRK-AL-24':[{id:'rail-detail',tile:2,zoom:true,cover:true}],
+        'PAP-LI-90':[{id:'paper-unavailable',src:'data:image/png;base64,AA==',cover:true}]
+    };
     const catalog = [
         {id:'CAB-2D-GY', name:'两门金属衣柜', model:'LM-02', spec:'石墨灰 · 宽 900 mm', category:'储物设备', color:'灰色', unit:'件', scale:0, price:'129.345', currency:'CNY'},
         {id:'PAP-LI-60', name:'法理纸', model:'FR-600', spec:'米白 · 宽 600 mm', category:'装潢材料', color:'白色', unit:'米', scale:2, price:'80.00', currency:'CNY'},
@@ -46,8 +61,14 @@
         {id:'TRK-AL-24', name:'鋁合金展示導軌', model:'AL-240', spec:'霧銀 · 24 mm', category:'装潢材料', color:'灰色', unit:'公尺', scale:3, price:'420.00', currency:'TWD'},
         {id:'LGT-WM-35', name:'展櫃照明燈條', model:'LT-350', spec:'暖白 · 3,500 K', category:'展示道具', color:'白色', unit:'支', scale:0, price:'780.00', currency:'TWD'},
         {id:'PAN-BO-80', name:'桦木饰面板', model:'BO-800', spec:'原木 · 宽 800 mm', category:'装潢材料', color:'原木', unit:'张', scale:0, price:null, currency:null},
-        {id:'RCK-FL-09', name:'落地海报架', model:'FL-090', spec:'炭黑 · 宽 900 mm', category:'展示道具', color:'黑色', unit:'组', scale:0, price:'98.00', currency:'CNY', disabled:true}
-    ].map(product => ({productVersion:1, skuVersion:1, stock:18, ...product}));
+        {id:'RCK-FL-09', name:'落地海报架', model:'FL-090', spec:'炭黑 · 宽 900 mm', category:'展示道具', color:'黑色', unit:'组', scale:0, price:'98.00', currency:'CNY', disabled:true},
+        {id:'CAB-2D-WH', productId:'CAB-2D-GY', name:'两门金属衣柜', model:'LM-02', spec:'暖白 · 宽 900 mm', category:'储物设备', color:'白色', unit:'件', scale:0, price:'139.00', currency:'CNY', stock:0},
+        {id:'CAB-2D-TW', productId:'CAB-2D-GY', name:'两门金属衣柜', model:'LM-02', spec:'雾银 · 宽 900 mm', category:'储物设备', color:'灰色', unit:'件', scale:0, price:'630.00', currency:'TWD'},
+        {id:'CAB-2D-RAW', productId:'CAB-2D-GY', name:'两门金属衣柜', model:'LM-02', spec:'原色 · 宽 900 mm', category:'储物设备', color:'灰色', unit:'件', scale:0, price:null, currency:null},
+        {id:'PAP-LI-90', productId:'PAP-LI-60', name:'法理纸', model:'FR-900', spec:'米白 · 宽 900 mm', category:'装潢材料', color:'白色', unit:'米', scale:0, price:'100.00', currency:'CNY'},
+        {id:'CAB-3D-GY', productId:'CAB-3D-SD', name:'三門金屬置物櫃', model:'LM-03', spec:'石墨灰 · 寬 1,200 mm', category:'储物设备', color:'灰色', unit:'座', scale:0, price:'4750.00', currency:'TWD'}
+    ].map(product => ({productVersion:1, skuVersion:1, stock:18, productId:product.id,
+        productImages:clone(productPictures[product.productId || product.id] || []),skuImages:clone(skuPictures[product.id] || []),...product}));
     catalog.find(item => item.price === '0').stock = 0;
     const sku = id => catalog.find(item => item.id === id);
     const available = product => Boolean(product && !product.disabled && product.price != null && product.currency);
@@ -219,7 +240,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         root.scrollIntoView({block:'start'});
     }
     function quoteActions(quote) {
-        return `<div class="qt-line-actions">${link('详情','detail',quote.id)}${quote.generated ? '' : link('修改','edit',quote.id)}${link('生成新报价','copy',quote.id)}${quote.generated ? '' : button('删除','delete',{id:quote.id,look:'link-danger'})}</div>`;
+        return `<div class="qt-line-actions">${link('详情','detail',quote.id)}${quote.generated ? '' : link('修改','edit',quote.id)}${link('生成新报价','copy',quote.id)}${button(quote.generated ? '查看关联订单' : '转为订单','to-order',{id:quote.id,disabled:quote.generated && !quote.orderId})}${quote.generated ? '' : button('删除','delete',{id:quote.id,look:'link-danger'})}</div>`;
     }
     function quoteResults() {
         const f = state.quoteFilters;
@@ -237,7 +258,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     }
     function renderList() {
         const filters = state.quoteFilters;
-        return heading('报价单列表','仅显示由你创建的报价单。',button('新建报价单','new',{look:'primary',glyph:'plus'})) + work(`<section class="qt-panel"><div class="qt-filters">${search('搜索单号、标题或客户名称','quote-query',filters.query)}<select aria-label="转单状态" data-bind="quote-status">${options([['','全部转单状态'],['open','未生成订单'],['generated','已生成订单']],filters.status)}</select><div class="qt-dates"><span>报价日期</span><input type="date" aria-label="报价开始日期" data-bind="quote-start" value="${filters.start}"><span>至</span><input type="date" aria-label="报价结束日期" data-bind="quote-end" value="${filters.end}"></div>${button('重置','reset-quotes',{look:'link'})}</div><div id="qt-quote-results" aria-live="polite">${quoteResults()}</div></section>`);
+        return heading('报价单列表','仅显示由你创建的报价单。',button('新建报价单','new',{look:'primary',glyph:'plus'})) + work(`<section class="qt-panel"><div class="qt-filters">${search('搜索单号、标题或客户名称','quote-query',filters.query)}<select aria-label="转单状态" data-bind="quote-status">${options([['','全部转单状态'],['open','未生成订单'],['generated','已生成订单']],filters.status)}</select>${window.ERPDateRange.render('报价日期',filters.start,filters.end)}${button('重置','reset-quotes',{look:'link'})}</div><div id="qt-quote-results" aria-live="polite">${quoteResults()}</div></section>`);
     }
 
     function makeDraft() {
@@ -258,8 +279,8 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         const affix = isFold ? '折' : symbol(ccy);
         return `<div class="qt-discount"><select aria-label="${escape(label)}方式" data-bind="${key}-mode">${options(Object.entries(modes),discount.mode)}</select><label${discount.mode === 'none' ? ' hidden' : ''}${!isFold && affix ? ' class="qt-money-input"' : ''}><input type="text" inputmode="decimal" maxlength="${isFold ? 6 : 17}" aria-label="${escape(label)}${modes[discount.mode]}${unit ? `（${unit}）` : ''}" aria-describedby="qt-err-${key}" data-bind="${key}-value" value="${escape(discount.value)}" ${isFold ? 'placeholder="如 9.5"' : ''}>${affix ? `<span aria-hidden="true">${affix}</span>` : ''}</label></div><span id="qt-err-${key}" class="qt-inline-error"></span>`;
     }
-    function productLabel(product, historical = false) {
-        return `<div class="qt-sku"><strong>${escape(product.name)}</strong><span class="qt-mono qt-muted">${escape(product.id)} · ${escape(product.model)}</span><span class="qt-muted">${escape(product.spec)}${historical ? ' · 原报价快照' : ''}</span></div>`;
+    function productLabel(product, historical = false, showSpec = true) {
+        return `<div class="qt-sku"><strong>${escape(product.name)}</strong><span class="qt-mono qt-muted">${escape(product.id)} · ${escape(product.model)}</span>${showSpec ? `<span class="qt-muted">${escape(product.spec)}${historical ? ' · 原报价快照' : ''}</span>` : ''}</div>`;
     }
     function displayTotals(result, ccy) {
         const row = (label, cents) => `<div><dt>${label}</dt><dd class="qt-number">${money(cents,ccy)}</dd></div>`;
@@ -267,10 +288,9 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         const final = money(result.final);
         return `<dl class="qt-totals">${row('商品原价合计',result.original)}${row('商品优惠',deducted(result.original,result.subtotal))}${row('整单优惠前',result.subtotal)}${row('整单优惠',deducted(result.subtotal,result.final))}<div class="qt-total"><dt>报价总额</dt><dd class="qt-number${final.length > 13 ? ' qt-long-money' : ''}">${totalSymbol(result.final,ccy)}${final}</dd></div></dl>`;
     }
-    function quoteLineTable(rows, editable = false) {
+    function quoteLineTable(rows) {
         const columns = [['序号','qt-line-index-col'],'商品/SKU',['单价','qt-line-price-col qt-end'],['数量','qt-line-quantity-col'],['优惠','qt-line-discount-col'],['金额','qt-line-amount-col qt-end'],'备注'];
-        if (editable) columns.push(['操作','qt-edit-actions qt-end']);
-        return table(ths(columns),rows,editable ? 'qt-quote-line-table qt-edit-line-table' : 'qt-quote-line-table');
+        return table(ths(columns),rows,'qt-quote-line-table');
     }
     function linePriceCell(product) {
         const {price,currency} = product;
@@ -282,20 +302,40 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     function lineAmountCell(ccy, result, rid) {
         return `<td class="qt-end qt-number qt-line-amount"><strong${rid == null ? '' : ` data-number-row="${rid}"`}>${money(result?.value,ccy)}</strong><span class="qt-cell-sub qt-muted"${rid == null ? '' : ` data-original-row="${rid}"`}>${lineOriginalText(result,ccy)}</span></td>`;
     }
+    function variantControl(row,index) {
+        const current=row.product;
+        const choices=[current,...selection.variants(catalog,current).filter(p=>p.id!==current.id)];
+        const ccy=currencyOf(state.draft);
+        const hint=choices.length===1 ? '此商品暂无其他规格' : '切换读取新 SKU 单价，保留数量、优惠与备注。';
+        return `<label class="qt-variant-control qt-inline-field"><span>规格/SKU</span><select aria-label="第 ${index+1} 行规格 / SKU" aria-describedby="qt-variant-help-${row.rid}" title="${hint}" data-bind="variant-${row.rid}" ${choices.length===1 ? 'disabled' : ''}>${choices.map(p=>{
+            const reason=!available(p) ? '不可报价' : p.currency!==ccy ? '币种不一致' : '';
+            return `<option value="${escape(p.id)}" ${p.id===current.id ? 'selected' : ''} ${p.id!==current.id && reason ? 'disabled' : ''}>${escape(p.spec)} · ${escape(p.id)}${p.id!==current.id && reason ? `（${reason}）` : ''}</option>`;
+        }).join('')}</select><span id="qt-variant-help-${row.rid}" class="qt-sr-only">${hint}</span></label>`;
+    }
+    function replaceQuoteSKU(row,product) {
+        if(!available(product) || product.currency!==currencyOf(state.draft))return false;
+        row.product=clone(product);row.source=false;
+        state.draft.conflicts=state.draft.conflicts.filter(id=>id!==row.rid);
+        state.draft.dirty=true;
+        return true;
+    }
     function rowView(row, index) {
         const {rid, product} = row;
-        const note = `<textarea class="qt-edit-note" data-bind="note-${rid}" aria-label="第 ${index + 1} 项备注" aria-describedby="qt-note-visibility" maxlength="1024">
-${escape(row.note)}</textarea>`;
-        return `<tr class="qt-line" data-row="${rid}">
-            <td class="qt-muted qt-number">${String(index + 1).padStart(2,'0')}</td>
-            <td>${productLabel(product,row.source)}<div class="qt-row" data-conflict-row="${rid}" hidden><span class="qt-inline-error">商品资料已变化</span>${link('刷新此行','refresh-line',rid)}</div></td>
-            ${linePriceCell(product)}
-            <td><input class="qt-qty" aria-label="第 ${index + 1} 行数量" aria-describedby="qt-err-qty-${rid}" type="text" inputmode="decimal" maxlength="26" data-bind="qty-${rid}" value="${escape(row.qty)}"><span class="qt-cell-sub qt-muted">${escape(product.unit)} · ${product.scale ? `最多 ${product.scale} 位小数` : '整数'}</span><span id="qt-err-qty-${rid}" class="qt-inline-error"></span></td>
-            <td>${discountControl(row.discount,`line-${rid}`,product.currency,`第 ${index + 1} 行`)}</td>
-            ${lineAmountCell(product.currency,null,rid)}
-            <td>${note}</td>
-            <td><div class="qt-line-actions">${button('', 'replace-line',{id:rid,glyph:'repeat-2',look:'icon-btn',aria:`替换第 ${index + 1} 行商品`})}${button('', 'remove-line',{id:rid,glyph:'trash-2',look:'icon-btn',aria:`移除第 ${index + 1} 行`})}</div></td>
-        </tr>`;
+        return `<article class="qt-edit-line" data-row="${rid}" aria-label="第 ${index+1} 项商品">
+            <span class="qt-edit-index qt-mono qt-muted">${String(index+1).padStart(2,'0')}</span>
+            <div class="qt-edit-info">
+                <div class="qt-edit-image">${selection.thumbnail(product)}</div>
+                <div class="qt-field qt-edit-product">${productLabel(product,row.source,false)}${row.source ? '<span class="qt-muted">原报价快照</span>' : ''}</div>
+                ${variantControl(row,index)}
+            </div>
+            <div class="qt-field qt-edit-price"><span class="qt-edit-label">单价</span><div class="qt-number">${priceText(product.price,product.currency)}</div></div>
+            <label class="qt-field qt-edit-quantity"><span class="qt-edit-label">数量</span><span class="qt-quantity-control"><input class="qt-qty" aria-label="第 ${index+1} 行数量" aria-describedby="qt-qty-help-${rid} qt-err-qty-${rid}" title="${product.scale ? `最多 ${product.scale} 位小数` : '只支持整数'}" type="text" inputmode="decimal" maxlength="26" data-bind="qty-${rid}" value="${escape(row.qty)}"><span class="qt-quantity-unit" aria-hidden="true">${escape(product.unit)}</span></span><span id="qt-qty-help-${rid}" class="qt-sr-only">单位：${escape(product.unit)}；${product.scale ? `最多 ${product.scale} 位小数` : '只支持整数'}。</span><span id="qt-err-qty-${rid}" class="qt-inline-error"></span></label>
+            <div class="qt-field qt-edit-discount"><span class="qt-edit-label">优惠</span><div>${discountControl(row.discount,`line-${rid}`,product.currency,`第 ${index+1} 行`)}</div></div>
+            <div class="qt-field qt-edit-amount"><span class="qt-edit-label">金额</span><div class="qt-number qt-line-amount"><strong data-number-row="${rid}">${money(null,product.currency)}</strong><span class="qt-cell-sub qt-muted" data-original-row="${rid}"></span></div></div>
+            <div class="qt-edit-actions">${button('','replace-line',{id:rid,glyph:'repeat-2',look:'icon-btn',aria:`替换第 ${index+1} 行商品`})}${button('','remove-line',{id:rid,glyph:'trash-2',look:'icon-btn',aria:`移除第 ${index+1} 行`})}</div>
+            <label class="qt-inline-field qt-edit-line-note"><span>行备注</span><textarea class="qt-edit-note" data-bind="note-${rid}" aria-label="第 ${index+1} 项备注" aria-describedby="qt-note-visibility" placeholder="添加行备注（客户版可见）" maxlength="1024">${escape(row.note)}</textarea></label>
+            <div class="qt-row qt-edit-conflict" data-conflict-row="${rid}" hidden><span class="qt-inline-error">商品资料已变化</span>${link('刷新此行','refresh-line',rid)}</div>
+        </article>`;
     }
     function editor() {
         const draft = state.draft;
@@ -308,7 +348,7 @@ ${escape(row.note)}</textarea>`;
         const customers = Object.entries(customerFields).map(([key,label]) => field(label,`type="${key === 'phone' ? 'tel' : 'text'}" data-bind="customer-${key}" maxlength="${customerLengths[key]}"`,draft.customer[key])).join('');
         const fields = panel(`${sectionHeading('报价信息')}<div class="qt-fields">${field('报价标题','type="text" data-bind="draft-title" required maxlength="256"',draft.title,{required:true,errorKey:'title'})}${field('报价时间','type="datetime-local" data-bind="draft-date" required',draft.date,{required:true,errorKey:'date'})}</div>`) + panel(`${sectionHeading('客户资料','<span class="qt-muted">选填 · 客户版可见</span>')}<div class="qt-fields qt-customer-grid">${customers}</div>`);
         const rowData = draft.rows.map(rowView).join('');
-        const lineTable = rowData ? quoteLineTable(rowData,true) : empty('还没有商品明细','添加同币种 SKU，或套用已有报价模板。');
+        const lineTable = rowData ? `<div class="qt-edit-lines"><div class="qt-edit-head" aria-hidden="true"><span>#</span><span>商品信息</span><span>单价 (${escape(ccy)})</span><span>数量</span><span>优惠</span><span>金额</span><span>操作</span></div>${rowData}</div>` : empty('还没有商品明细','添加同币种 SKU，或套用已有报价模板。');
         const lineTools = `${ccy ? status(`${ccy} ${edit ? '原单币种' : '报价币种'}`,'blue') : '<span class="qt-muted">首条商品确定币种</span>'}<span class="qt-muted">${draft.rows.length} 行</span>${draft.rows.length ? '<span class="qt-muted" id="qt-note-visibility">备注在客户版可见</span>' : ''}`;
         const lines = `<section class="qt-panel"><div class="qt-row qt-between qt-sectionbar"><div class="qt-row"><h2>商品明细</h2>${lineTools}</div><div class="qt-row">${edit ? '' : button('套用模板','choose-template',{glyph:'layers'})}${button('添加商品','products',{glyph:'plus'})}</div></div>${lineTable}</section>`;
         const saveAs = edit ? '' : `<div class="qt-row" style="margin-top:16px">${button('另存为模板','save-template-dialog',{glyph:'bookmark'})}</div>`;
@@ -413,7 +453,7 @@ ${escape(row.note)}</textarea>`;
         const quote = quoteBy(state.quote);
         const ccy = currencyOf(quote);
         const computed = calculate(quote);
-        const actions = `${quote.generated ? '' : button('删除','delete',{id:quote.id,glyph:'trash-2',look:'danger'}) + button('修改报价','edit',{id:quote.id,glyph:'pencil'})}${button('生成新报价','copy',{id:quote.id,glyph:'copy'})}${button('查看客户版','view-paper',{id:quote.id,glyph:'eye',look:'primary'})}`;
+        const actions = `${button(quote.generated ? '查看关联订单' : '转为订单','to-order',{id:quote.id,disabled:quote.generated && !quote.orderId})}${quote.generated ? '' : button('删除','delete',{id:quote.id,glyph:'trash-2',look:'danger'}) + button('修改报价','edit',{id:quote.id,glyph:'pencil'})}${button('生成新报价','copy',{id:quote.id,glyph:'copy'})}${button('查看客户版','view-paper',{id:quote.id,glyph:'eye',look:'primary'})}`;
         const customers = Object.entries(customerFields).map(([key,label]) => `<div><dt>${label}</dt><dd>${escape(quote.customer[key]) || '—'}</dd></div>`).join('');
         const rows = quote.rows.map((row,index) => `<tr class="qt-line">
             <td class="qt-muted qt-number">${String(index + 1).padStart(2,'0')}</td>
@@ -434,7 +474,10 @@ ${escape(row.note)}</textarea>`;
         const amount = decimal(discount.value,2);
         return `${money(amount,ccy)}${currencyLine(showCode && amount != null ? ccy : '')}`;
     };
+    let dialogReturnFocus;
     function dialogContent(title,body,footer,width = 520) {
+        if (!dialog.open) dialogReturnFocus = document.activeElement;
+        delete dialog.dataset.kind;
         dialog.style.setProperty('--dialog-width',`${width}px`);
         dialog.innerHTML = `<header class="qt-row qt-between qt-dialog-head"><h2 id="qt-dialog-title">${escape(title)}</h2>${button('','close',{glyph:'x',look:'icon-btn',aria:'关闭弹窗'})}</header><div class="qt-dialog-body">${body}</div><footer class="qt-row qt-between qt-dialog-foot">${footer}</footer>`;
         if (!dialog.open) dialog.showModal();
@@ -442,8 +485,10 @@ ${escape(row.note)}</textarea>`;
     }
     const dialogButtons = (primary, cancel = '取消') => `<span></span><div class="qt-row">${button(cancel,'close')}${primary}</div>`;
     function closeDialog() {
-        if (dialog.open) dialog.close();
+        const wasOpen=dialog.open;
+        if (wasOpen) dialog.close();
         state.modal = null;
+        if (wasOpen && dialogReturnFocus?.isConnected) dialogReturnFocus.focus();
     }
     function ask(title,text,label,handler,look = 'primary') {
         state.modal = {action:handler};
@@ -472,36 +517,48 @@ ${escape(row.note)}</textarea>`;
     function pickerOpen(kind,replace = 0) {
         closeDialog();
         const quoteMode = kind === 'quote';
-        state.picker = {kind,replace:Number(replace), query:'', category:'', color:'', currency:quoteMode ? currencyOf(state.draft) : '', selected:new Map(), page:1,size:5};
+        state.picker = {kind,replace:Number(replace), name:'', sku:'', category:'', currency:quoteMode ? currencyOf(state.draft) : '', selected:new Map()};
         const picker = state.picker;
-        dialogContent(replace ? '替换商品' : '添加商品 SKU',`<div class="qt-stack">${picker.currency ? banner(`已按 ${picker.currency} 筛选，只显示本单币种的可报价 SKU。`) : ''}<div class="qt-row">${search('搜索商品名称、货号或型号','picker-query','')}<select data-bind="picker-category" aria-label="商品类目">${options([['','全部类目'],...['储物设备','装潢材料','展示道具'].map(v => [v,v])],'')}</select><select data-bind="picker-color" aria-label="规格颜色">${options([['','全部颜色'],...['白色','灰色','透明'].map(v => [v,v])],'')}</select><select data-bind="picker-currency" aria-label="售价币种" ${picker.currency ? 'disabled' : ''}>${options([['','全部售价币种'],['CNY','CNY'],['TWD','TWD']],picker.currency)}</select></div><div id="qt-picker-results" aria-live="polite"></div></div>`,`<span id="qt-picker-count" class="qt-muted" aria-live="polite"></span><div class="qt-row">${button('取消','close')}${button(replace ? '确认替换' : '添加所选','confirm-picker',{look:'primary',disabled:true})}</div>`,850);
+        const categories = [...new Set(catalog.filter(available).map(product => product.category).filter(Boolean))];
+        const currencyHint = picker.currency ? `本单使用 ${picker.currency}，只显示同币种的可报价 SKU。` : '首个 SKU 确定本次选择币种，不同币种不能混选。';
+        dialogContent(replace ? '替换商品 SKU' : '选取商品 SKU',`<div class="qt-stack qt-picker-content">${banner(`按分类查找，或分别填写商品名称和 SKU。${replace ? '选择一项替换当前商品。' : '勾选后统一添加，切换筛选条件会保留已选商品。'}${currencyHint}`)}<div class="qt-picker-filters"><label class="qt-field"><span>商品分类</span><select data-bind="picker-category">${options([['','全部分类'],...categories.map(value => [value,value])],'')}</select></label>${field('商品名称','type="search" data-bind="picker-name" placeholder="输入商品名称"','')}${field('SKU','type="search" data-bind="picker-sku" placeholder="输入 SKU 编码"','')}${button('重置','reset-picker-filters')}</div><div id="qt-picker-results" aria-live="polite"></div><div id="qt-picker-error" role="alert"></div></div>`,`<span id="qt-picker-count" class="qt-muted" role="status" aria-live="polite"></span><div class="qt-row">${button('取消','close')}${button(replace ? '确认替换' : '添加所选','confirm-picker',{look:'primary',disabled:true})}</div>`,1200);
+        dialog.dataset.kind = 'picker';
         pickerResults();
-        dialog.querySelector('[data-bind="picker-query"]').focus();
+        dialog.querySelector('[data-bind="picker-name"]').focus();
     }
     function pickerResults() {
         const p = state.picker;
         const selectedCurrency = p.selected.values().next().value?.currency;
-        const query = p.query.toLowerCase().trim();
-        const result = catalog.filter(product => available(product) && (!p.currency || product.currency === p.currency) && (!p.category || product.category === p.category) && (!p.color || product.color === p.color) && [product.name,product.id,product.model,product.spec].some(text => text.toLowerCase().includes(query)));
-        const pages = pager(result.length,p,'picker');
-        const rows = slicePage(result,p).map(product => `<tr><td><label><input type="${p.replace ? 'radio' : 'checkbox'}" name="qt-skus" data-bind="select-sku" value="${product.id}" aria-label="选择 ${product.id} ${escape(product.name)}" ${p.selected.has(product.id) ? 'checked' : ''} ${!p.replace && selectedCurrency && product.currency !== selectedCurrency ? 'disabled' : ''}></label></td><td>${productLabel(product)}</td><td>${escape(product.category)}</td><td>${escape(product.unit)}<span class="qt-cell-sub qt-muted">${product.scale} 位小数</span></td><td class="qt-end qt-number"><strong>${priceText(product.price,product.currency)}</strong>${currencyLine(product.currency)}</td></tr>`).join('');
+        const result = selection.filterSKUs(catalog,p).filter(product => available(product) && (!p.currency || product.currency === p.currency));
+        const rows = result.map(product => `<tr><td><label class="qt-sku-choice"><input type="${p.replace ? 'radio' : 'checkbox'}" name="qt-skus" data-bind="select-sku" value="${product.id}" aria-label="选择 ${product.id} ${escape(product.name)}" ${p.selected.has(product.id) ? 'checked' : ''} ${!p.replace && selectedCurrency && product.currency !== selectedCurrency ? 'disabled' : ''}></label></td><td>${selection.thumbnail(product)}</td><td><strong title="${escape(product.name)}">${escape(product.name)}</strong></td><td>${escape(product.id)}</td><td>${escape(product.category)}</td><td>${escape(product.spec)}</td><td class="qt-number">${priceText(product.price,product.currency)} · ${product.currency}<small class="erp-sku-meta">库存 ${product.stock} · 数量精度 ${product.scale} · ${escape(product.unit)}</small></td></tr>`).join('');
         const target = root.querySelector('#qt-picker-results');
-        target.innerHTML = (rows ? table(ths(['选择','商品 / SKU','类目','单位 / 精度',['参考售价','qt-end']]),rows,'qt-picker-table') : empty('没有可报价的 SKU','可调整关键词、类目或规格。')) + pages;
+        target.innerHTML = rows ? table(ths(['选择','商品图片','商品名称','SKU','商品分类','规格','参考价 / 库存']),rows,'qt-picker-table erp-sku-table') : empty('没有符合条件的商品','请调整商品分类、商品名称或 SKU；已有勾选会保留。仅显示已启用且维护售价和币种的可报价 SKU。',button('重置筛选','reset-picker-filters',{look:'link'}));
         root.querySelector('#qt-picker-count').textContent = `已选 ${p.selected.size} 项${selectedCurrency ? ` · ${selectedCurrency}` : ''}`;
         dialog.querySelector('[data-act="confirm-picker"]').disabled = !p.selected.size;
         icons();
+    }
+    function resetPickerFilters() {
+        const p = state.picker;
+        for (const key of ['category','name','sku']) {
+            p[key] = '';
+            dialog.querySelector(`[data-bind="picker-${key}"]`).value = '';
+        }
+        pickerResults();
+        dialog.querySelector('[data-bind="picker-name"]').focus();
     }
     function pickerApply() {
         const p = state.picker;
         const selected = [...p.selected.values()];
         if (!selected.length) return;
+        if (selected.some(product => !available(sku(product.id)) || sku(product.id).currency !== (p.currency || selected[0].currency))) {
+            dialog.querySelector('#qt-picker-error').innerHTML = banner('所选 SKU 当前不可报价或币种不一致，请重新选择。','error');
+            return;
+        }
         if (p.kind === 'quote') {
             const draft = state.draft;
             if (p.replace) {
                 const row = draft.rows.find(row => row.rid === p.replace);
-                row.product = clone(selected[0]);
-                row.source = false;
-                draft.conflicts = draft.conflicts.filter(id => id !== row.rid);
+                if (!replaceQuoteSKU(row,selected[0])) { inform('该 SKU 当前不可报价或币种不一致，请重新选择。'); return; }
             } else {
                 draft.rows.push(...selected.map(product => line(product)));
             }
@@ -514,6 +571,10 @@ ${escape(row.note)}</textarea>`;
         }
         closeDialog();
         render();
+        if (p.kind === 'quote') {
+            const rid=p.replace || state.draft.rows.at(-1).rid, control=root.querySelector(`[data-bind="variant-${rid}"]`);
+            (control && !control.disabled ? control : root.querySelector(`[data-bind="qty-${rid}"]`))?.focus();
+        }
         inform(p.replace ? '已替换商品。' : `已添加 ${selected.length} 行商品。`);
     }
     function templateHealth(template) {
@@ -870,10 +931,8 @@ ${escape(row.note)}</textarea>`;
         }
         if (group === 'picker') {
             const p = state.picker;
-            p[name] = name === 'size' ? Number(value) : value;
-            p.page = 1;
+            p[name] = value;
             pickerResults();
-            if (name === 'size') dialog.querySelector('[data-bind="picker-size"]').focus();
             return;
         }
         if (input.dataset.bind === 'select-sku') {
@@ -888,6 +947,16 @@ ${escape(row.note)}</textarea>`;
         }
         if (group === 'copy') { state.modal.clear = value === 'clear'; return; }
         if (group === 'save') { state.modal[name === 'scope' ? 'scope' : 'name'] = value; return; }
+        if (group === 'variant') {
+            const row=draft?.rows.find(r=>r.rid===Number(name)),product=sku(value);
+            if(!row || row.product.id===value)return;
+            if(!selection.variants(catalog,row.product).some(p=>p.id===value) || !replaceQuoteSKU(row,product)) {
+                render();inform('该规格不可报价或币种不一致，请重新选择。');return;
+            }
+            render();root.querySelector(`[data-bind="variant-${row.rid}"]`)?.focus();
+            inform('已切换规格并更新单价；数量、优惠与备注已保留，请核对金额与数量精度。');
+            return;
+        }
         if (group === 'template') {
             if (name === 'query' || name === 'size') {
                 const f = state.templateFilters[state.scope];
@@ -942,6 +1011,10 @@ ${escape(row.note)}</textarea>`;
         const el = event.target;
         if (el.dataset.bind && (el.tagName === 'SELECT' || ['checkbox','radio'].includes(el.type))) bindInput(el);
     });
+    root.addEventListener('erp:date-range',event => {
+        Object.assign(state.quoteFilters,event.detail,{page:1});
+        refreshResults('#qt-quote-results',quoteResults);
+    });
     root.addEventListener('keydown',event => {
         if (!event.target.matches('.qt-template-tabs [role="tab"]')) return;
         if (!['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
@@ -950,8 +1023,15 @@ ${escape(row.note)}</textarea>`;
         const scope = event.key === 'Home' ? 'personal' : event.key === 'End' ? 'public' : other;
         root.querySelector(`#qt-template-tab-${scope}`).click();
     });
-    dialog.addEventListener('cancel',() => { state.modal = null; });
+    dialog.addEventListener('cancel',event => { event.preventDefault(); closeDialog(); });
     dialog.addEventListener('keydown',event => {
+        if (event.key === 'Escape') { event.preventDefault(); closeDialog(); return; }
+        if (event.key === 'Tab') {
+            const controls=[...dialog.querySelectorAll('button,input,select,textarea,a[href],[tabindex]')].filter(el=>!el.disabled && el.tabIndex>=0 && el.getClientRects().length);
+            const index=controls.indexOf(document.activeElement);
+            if (event.shiftKey && index<=0) { event.preventDefault(); controls.at(-1)?.focus(); }
+            else if (!event.shiftKey && (index<0 || index===controls.length-1)) { event.preventDefault(); controls[0]?.focus(); }
+        }
         if (event.key !== 'Enter' || event.target.tagName !== 'INPUT' || !['text','search'].includes(event.target.type)) return;
         if (event.target.dataset.bind === 'save-template-name') {
             event.preventDefault();
@@ -960,6 +1040,7 @@ ${escape(row.note)}</textarea>`;
     });
 
     const actions = {
+        'to-order':id => root.dispatchEvent(new CustomEvent('erp:order',{bubbles:true,detail:{id}})),
         list:() => navigateSection('list'),
         templates:() => navigateSection('templates','personal'),
         'template-scope':scope => {
@@ -970,7 +1051,7 @@ ${escape(row.note)}</textarea>`;
         'reset-quotes':() => { state.quoteFilters = {query:'', start:'', end:'', status:'', page:1, size:state.quoteFilters.size}; render(); },
         'quote-page':id => { state.quoteFilters.page += Number(id); refreshResults('#qt-quote-results',quoteResults); },
         'template-page':id => { state.templateFilters[state.scope].page += Number(id); refreshResults('#qt-template-results',templateResults); },
-        'picker-page':id => { state.picker.page += Number(id); pickerResults(); },
+        'reset-picker-filters':resetPickerFilters,
         new:() => { state.draft = makeDraft(); go('editor'); },
         detail:id => { state.quote = id; go('detail'); },
         edit:id => {
@@ -1053,6 +1134,23 @@ ${escape(row.note)}</textarea>`;
     });
     window.ERPModules ??= {};
     window.ERPModules.quotation = {
+        orderCatalog: () => clone(catalog),
+        forOrder() {
+            const discountLabel = value => value.mode === 'none' ? '无优惠' : value.mode === 'rate' ? `${value.value} 折` : `优惠后金额 ${value.value}`;
+            return quotes.filter(q => !q.deleted).map(q => {
+                const c = calculate(q);
+                if (c.final == null) return null;
+                return {id:q.id,number:q.number,version:q.version,generated:q.generated,orderId:q.orderId,currency:currencyOf(q),customer:clone(q.customer),note:q.note,total:String(c.final),original:String(c.original),subtotal:String(c.subtotal),discount:clone(q.discount),discountText:discountLabel(q.discount),rows:q.rows.map((r,i) => ({source:'sku',sku:r.product.id,name:r.product.name,spec:r.product.spec,unit:r.product.unit,scale:r.product.scale,version:r.product.productVersion,skuVersion:r.product.skuVersion,snapshot:clone(r.product),qty:r.qty,price:r.product.price,note:r.note,confirmed:true,discount:clone(r.discount),discountText:discountLabel(r.discount),dealAmount:String(c.lines[i].value)}))};
+            }).filter(Boolean);
+        },
+        commitOrder(id, version, orderId) {
+            const q = quoteBy(id);
+            if (!q || q.generated || q.version !== version) return false;
+            q.generated = true;
+            q.orderId = orderId;
+            q.version++;
+            return true;
+        },
         navigate(page) { navigateSection(page, page === 'templates' ? 'personal' : state.scope); },
         isDirty: () => Boolean(state.draft?.dirty || state.templateDraft?.dirty),
         leave(next) {

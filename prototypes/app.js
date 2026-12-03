@@ -25,6 +25,10 @@
     'product/units': {id:'erp-product-demo', title:'计量单位', module:'product', page:'units'},
     'quotation/list': {id:'erp-quote-prototype', title:'报价单列表', module:'quotation', page:'list'},
     'quotation/templates': {id:'erp-quote-prototype', title:'报价模板', module:'quotation', page:'templates'},
+    'order/list': {id:'erp-order-prototype', title:'订单列表', module:'order', page:'list'},
+    'finance/reviews': {id:'erp-order-prototype', title:'收款审核', module:'finance', page:'reviews'},
+    'finance/accounts': {id:'erp-order-prototype', title:'收款账户', module:'finance', page:'accounts'},
+    'finance/cost-items': {id:'erp-order-prototype', title:'成本项配置', module:'finance', page:'cost-items'},
     'team/salespeople': {id:'erp-team-prototype', title:'销售档案', module:'team', page:'salespeople'},
     'team/agents': {id:'erp-team-prototype', title:'代理档案', module:'team', page:'agents'},
     'team/my-salespeople': {id:'erp-team-prototype', title:'我的销售', module:'team', page:'my-salespeople'},
@@ -134,13 +138,20 @@
     workspace.focus();
   });
   document.addEventListener('erp:section', event => {
-    if (switching || event.target.hidden || routes[current].module !== event.detail.module) return;
+    if (switching || event.target.hidden || routes[current].id !== event.target.id) return;
     const route = `${event.detail.module}/${event.detail.page}`;
     if (!Object.hasOwn(routes, route)) return;
     current = route;
     writeHash(route, true);
     highlight(route);
     document.body.classList.toggle('app-paper', Boolean(event.detail.paper));
+  });
+  document.addEventListener('erp:order', event => {
+    if (routes[current].module !== 'quotation') return;
+    window.ERPModules.quotation.leave(() => {
+      show('order/list');
+      window.ERPModules.order.fromQuotation(event.detail.id);
+    });
   });
   window.addEventListener('hashchange', () => {
     const route = location.hash.slice(1);
