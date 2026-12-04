@@ -12,6 +12,7 @@
 | 销售管理 | 报价、个人与公共模板、优惠、客户版、历史快照与转单状态 | [需求与 V14 验收](../requirements/sales-management/quotation-implementation-plan.md) |
 | 销售管理 | 订单归属、四类建单、逐笔收款、成本归集、采购关联及财务完结 | [订单首轮规划](../requirements/sales-management/order-management-plan.md)、[订单交互原型](../../prototypes/index.html#order/list)，含待确认规则 |
 | 财务管理 | 订单收款审核、收款账户与成本项配置；订单详情内确认人民币结算及利润 | [收款审核原型](../../prototypes/index.html#finance/reviews)与同一[订单规划](../requirements/sales-management/order-management-plan.md)；不含账户余额、资金流水或提成发放 |
+| 财务管理（下一阶段规划） | 公司 CNY 账户与流水、服务商实际结算入账、采购及费用付款、结算单与公司最终利润、提成及月度发放 | [财务闭环详细计划](../requirements/finance-management/finance-management-plan.md)，按服务商代收口径修订；待计划确认后再设计原型 |
 | 团队管理 | 销售员与代理档案、一对多归属、逐销售员分配配置、可选账号绑定及代理本人查看「我的销售」 | [档案实施方案](../requirements/team-management/salesperson-agent-implementation-plan.md)、[UI 规范](../requirements/team-management/salesperson-agent-ui-spec.md)、[交互原型](../../prototypes/index.html#team/salespeople) |
 | 官网管理 | 独立维护对外展示的商品、多语言内容与图片附件 | 暂无独立设计文档或原型 |
 | 系统管理 | 团队角色权限，以及采用独立认证的密码库 | 暂无独立设计文档或原型 |
@@ -24,6 +25,8 @@
 - 历史报价通过快照保留商品资料，报价行另存成交相关信息。
 - 订单已提供[交互原型](../../prototypes/index.html#order/list)，正式功能由实现项目承担。报价转单承接原快照与成交条件，保存成功后锁定报价并可返回关联订单；取消或失败不锁定。
 - 订单整单同币种，按订单币种收款，客户应收为总售价加税金；成本及内部结算统一 CNY，财务手填不含税结算金额，税金不参与利润，参考汇率不自动改写收入。采购成本归集为订单成本后只扣一次；额外完结条件及编号细节仍为订单规划中的待确认建议。
+- 服务商提供客户收款账户，当前客户汇 TWD；财务与服务商确认并审核有效只更新订单收款进度，不增加公司余额和流水。内部资金仅 CNY，订单实际 CNY 结算确认时才操作公司账户及收入流水；服务商收款账户与公司资金账户分开，不规划内部转账。
+- 后续结算单同时记录提成前利润和扣除全部订单成本、销售实际提成及代理实际提成后的公司最终利润，实际发放时不重复扣利润；详见财务计划，当前原型尚未扩展。
 - 团队管理目前只设计档案及配置，不扩展其他业务的关联与流程；销售员提成基数统一为利润，最多归属一位代理，两个代理分配比例按销售员分别设置，尚未实现实际计提与发放。
 
 ## 设计交付

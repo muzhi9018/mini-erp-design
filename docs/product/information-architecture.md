@@ -10,6 +10,7 @@
 | 销售管理 | 客户版预览与截图 | 报价工作区内预览；[长页样稿](../../prototypes/sales-management/quotation/customer-preview.html) |
 | 销售管理 | 订单列表、新建与详情；收款、成本、关联采购及财务完结操作 | [订单原型](../../prototypes/index.html#order/list)、[需求与原型说明](../requirements/sales-management/order-management-plan.md)；待确认规则未定稿 |
 | 财务管理 | 收款审核、收款账户、成本项配置 | [审核](../../prototypes/index.html#finance/reviews)、[账户](../../prototypes/index.html#finance/accounts)、[成本项](../../prototypes/index.html#finance/cost-items)，与订单共用会话数据 |
+| 财务管理（拟议） | 公司 CNY 账户、付款管理、CNY 资金流水、订单结算单及公司最终利润、提成明细、销售薪资、代理发放 | [财务闭环计划](../requirements/finance-management/finance-management-plan.md)，内部仅 CNY，尚未增加原型或菜单 |
 | 采购管理 | 一张订单关联多张采购单、完成后归集采购成本 | 本轮仅预留业务关系，未设计采购单完整页面 |
 | 团队管理 | 销售员列表、详情、新增与编辑、启停、自身提成比例、所属代理及本销售员的两个代理分配比例 | [销售员原型](../../prototypes/index.html#team/salespeople)、[UI 与前端规范](../requirements/team-management/salesperson-agent-ui-spec.md) |
 | 团队管理 | 代理列表、详情、新增与编辑、启停、关联销售员名单及逐人分配配置展示 | [代理原型](../../prototypes/index.html#team/agents)，同一团队工作区 |
@@ -28,6 +29,7 @@
 - 需求与历史版本从「设计资料」访问；历史版本归档在各原型的 `history/`，不作为默认实施入口。旧的模块 `index.html` 转到新入口，业务主体仍以商品 V8、报价 V14 为基准。
 - 新增页面先明确所属模块，只有产生实际设计内容时才建立目录。
 - 订单及财务配套已接入工作区，使用同一模块根节点和订单数据。订单完结放在订单详情内；财务审核使用同一收款记录，进入订单后同步订单菜单。采购、资金流水、提成和薪资的完整页面另行规划。
+- 下一阶段页面归属及依赖见[财务闭环计划](../requirements/finance-management/finance-management-plan.md)。现有收款账户保留为服务商提供的客户汇款账户，另设公司 CNY 资金账户；审核客户付款不记公司流水，实际 CNY 结算确认时才入账。结算工作台复用订单同一完结动作，并记录公司最终利润；计划确认并实际设计后才增加业务入口，权限沿用现有系统。
 - 团队管理已接入统一工作区，详情和编辑沿用所属列表地址；代理名单进入销售员时同步菜单，并提供返回原代理入口。业务档案归本模块维护，现有登录账号与角色权限仍归系统管理。
 
 - 页面面包屑统一采用「模块 › 所属列表 › 当前页」；父级返回沿用草稿保护，报价模板保留个人 / 公共范围，当前项不可点击。完整命名与视觉约定见[统一面包屑](../../DESIGN.md#32-统一面包屑)。
