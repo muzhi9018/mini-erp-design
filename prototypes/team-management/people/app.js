@@ -303,5 +303,5 @@
     else if(action==='reload') openModal('读取最新档案？','<p>当前草稿将被替换为最近保存的档案。请先核对页面中的变化。</p>','重新读取',()=>edit(state.id));
   });
   window.ERPModules ||= {};
-  window.ERPModules.team={navigate(page) {state.kind=page==='my-salespeople'?'salespeople':page;state.mode=page==='my-salespeople'?'own':'list';state.id='';state.draft=null;state.returnTo=null;state.feedback='';render();},leave,isDirty:dirty};
+  window.ERPModules.team={navigate(page) {state.kind=page==='my-salespeople'?'salespeople':page;state.mode=page==='my-salespeople'?'own':'list';state.id='';state.draft=null;state.returnTo=null;state.feedback='';render();},leave,isDirty:dirty,orderIdentity:(login,time)=>M.orderIdentity(store,login,time),payrollPeople:()=>store.salespeople.filter(s=>s.status==='ENABLED').map(s=>({id:s.id,name:s.name}))};
 })();

@@ -11,6 +11,7 @@
   <link rel="stylesheet" href="sales-management/quotation/styles.css?v=20261203-note-alignment">
   <link rel="stylesheet" href="team-management/people/styles.css?v=20261202-breadcrumb">
   <link rel="stylesheet" href="sales-management/order/styles.css?v=20261203-price-addon">
+  <link rel="stylesheet" href="finance-management/closure/styles.css?v=20261210-problem-orders">
   <link rel="stylesheet" href="_shared/styles/breadcrumb.css?v=20261203-order">
   <link rel="stylesheet" href="_shared/styles/page-header.css?v=20261203-order">
   <link rel="stylesheet" href="_shared/styles/product-selection.css?v=20261203-images3">
@@ -21,13 +22,21 @@
   <script src="_shared/scripts/product-selection.js?v=20261203-images" defer></script>
   <script src="product-management/product/app.js?v=20261202-breadcrumb" defer></script>
   <script src="sales-management/quotation/app.js?v=20261203-column-ratios" defer></script>
-  <script src="team-management/people/model.js?v=20261202-team-labels" defer></script>
-  <script src="team-management/people/mock-data.js" defer></script>
-  <script src="team-management/people/app.js?v=20261203-order" defer></script>
+  <script src="team-management/people/model.js?v=20261210-commissions" defer></script>
+  <script src="team-management/people/mock-data.js?v=20261210-commissions" defer></script>
+  <script src="team-management/people/app.js?v=20261210-next-month" defer></script>
   <script src="sales-management/order/model.js?v=20261203-finance-ui" defer></script>
   <script src="sales-management/order/mock-data.js?v=20261203-finance-ui" defer></script>
-  <script src="sales-management/order/app.js?v=20261203-price-addon" defer></script>
-  <script src="app.js?v=20261203-order" defer></script>
+  <script src="finance-management/closure/model.js?v=20261210-cm-recovery" defer></script>
+  <script src="finance-management/closure/procurement-model.js?v=20261210-problem-orders" defer></script>
+  <script src="sales-management/order/problem-model.js?v=20261210-problem-orders" defer></script>
+  <script src="finance-management/closure/mock-data.js?v=20261210-problem-orders" defer></script>
+  <script src="finance-management/closure/procurement.js?v=20261210-problem-orders" defer></script>
+  <script src="finance-management/closure/commissions.js?v=20261210-problem-orders" defer></script>
+  <script src="sales-management/order/problem-orders.js?v=20261210-problem-orders" defer></script>
+  <script src="finance-management/closure/app.js?v=20261210-problem-orders" defer></script>
+  <script src="sales-management/order/app.js?v=20261210-problem-orders" defer></script>
+  <script src="app.js?v=20261210-problem-orders" defer></script>
 </head>
 <body>
   <svg class="icon-definitions" aria-hidden="true"><symbol id="app-icon-menu" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h16"/></symbol><symbol id="app-icon-home" viewBox="0 0 24 24"><path d="m3 11 9-8 9 8M5 10v11h14V10M9 21v-7h6v7"/></symbol><symbol id="app-icon-brand" viewBox="0 0 24 24"><path d="M3 21h18M4 20v-7l5-4 5 4v7M14 12V4l5-2v18M7 20v-5h4v5M16 6h1m-1 3h1"/></symbol><symbol id="app-icon-boxes" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></symbol><symbol id="app-icon-file" viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v5h4M9 12h6M9 16h6"/></symbol><symbol id="app-icon-team" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M22 21v-2a4 4 0 0 0-3-3.9M15 3.2a4 4 0 0 1 0 7.6"/><circle cx="9" cy="7" r="4"/></symbol><symbol id="app-icon-book" viewBox="0 0 24 24"><path d="M4 3h16v18H4zM8 3v18M12 7h4M12 11h4"/></symbol><symbol id="app-icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4 10-10"/></symbol><symbol id="app-icon-link" viewBox="0 0 24 24"><path d="m10 13 4-4M8 16l-2 2a3 3 0 0 1-4-4l4-4a3 3 0 0 1 4 0m4 4a3 3 0 0 0 4 0l4-4a3 3 0 0 0-4-4l-2 2"/></symbol></svg>
@@ -56,11 +65,27 @@
           <a href="#quotation/list" data-route="quotation/list">报价单列表</a>
           <a href="#quotation/templates" data-route="quotation/templates">报价模板</a>
           <a href="#order/list" data-route="order/list">订单列表</a>
+          <a href="#order/problem-orders" data-route="order/problem-orders">问题订单</a>
+        </div>
+      </details>
+      <details>
+        <summary title="采购管理"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-boxes"></use></svg><span>采购管理</span></summary>
+        <div class="app-submenu">
+          <a href="#purchasing/purchases" data-route="purchasing/purchases">采购单</a>
+          <a href="#purchasing/suppliers" data-route="purchasing/suppliers">供应商</a>
         </div>
       </details>
       <details open>
         <summary title="财务管理"><svg class="app-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3zM3 9h18M7 15h3M16 13v4m-2-2h4"/></svg><span>财务管理</span></summary>
         <div class="app-submenu">
+          <a href="#finance/company-accounts" data-route="finance/company-accounts">公司账户</a>
+          <a href="#finance/reimbursements" data-route="finance/reimbursements">报销单</a>
+          <a href="#finance/payments" data-route="finance/payments">付款管理</a>
+          <a href="#finance/ledger" data-route="finance/ledger">资金流水</a>
+          <a href="#finance/sales-commissions" data-route="finance/sales-commissions">销售提成</a>
+          <a href="#finance/agent-commissions" data-route="finance/agent-commissions">代理佣金</a>
+          <a href="#finance/payroll" data-route="finance/payroll">销售薪资</a>
+          <a href="#finance/agent-payouts" data-route="finance/agent-payouts">代理发放</a>
           <a href="#finance/reviews" data-route="finance/reviews">收款审核</a>
           <a href="#finance/accounts" data-route="finance/accounts">收款账户</a>
           <a href="#finance/cost-items" data-route="finance/cost-items">成本项配置</a>
@@ -91,7 +116,7 @@
         <div class="welcome-shortcuts">
           <a href="#product/catalog" data-route="product/catalog"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-boxes"></use></svg><strong>商品管理</strong><span>商品档案、规格、图片与人工库存</span></a>
           <a href="#quotation/list" data-route="quotation/list"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-file"></use></svg><strong>销售管理</strong><span>报价单、订单、收款与结算</span></a>
-          <a href="#finance/reviews" data-route="finance/reviews"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-check"></use></svg><strong>财务管理</strong><span>收款审核、收款账户与成本项配置</span></a>
+          <a href="#finance/reviews" data-route="finance/reviews"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-check"></use></svg><strong>财务管理</strong><span>公司账户、付款、流水与人员发放</span></a>
           <a href="#team/salespeople" data-route="team/salespeople"><svg class="app-icon" aria-hidden="true"><use href="#app-icon-team"></use></svg><strong>团队管理</strong><span>销售员、代理档案与逐人提成配置</span></a>
         </div>
       </section>
@@ -127,7 +152,7 @@
       <h1 tabindex="-1">设计资料</h1>
       <section aria-labelledby="docs-title">
         <h2 id="docs-title">需求与流程</h2>
-        <div class="reference-links"><a href="../docs/requirements/sales-management/order-management-plan.md">订单需求与原型验收</a><a href="../docs/workflows/order-to-completion.md">订单创建到财务完结</a></div>
+        <div class="reference-links"><a href="../docs/requirements/finance-management/finance-ui-spec.md">财务闭环 UI 与交互说明</a><a href="../docs/requirements/finance-management/finance-management-plan.md">财务闭环计划与待确认口径</a><a href="../docs/requirements/sales-management/order-management-plan.md">订单需求与原型验收</a><a href="../docs/requirements/sales-management/problem-order-management-plan.md">问题订单与人民币赔付需求</a><a href="../docs/workflows/order-to-completion.md">订单创建到财务完结</a><a href="../docs/workflows/problem-order-to-compensation.md">问题订单到人民币赔付流程</a><a href="../docs/workflows/purchase-to-payment.md">采购付款流程图、单据流与核销规则</a></div>
         <div class="reference-links"><a href="../DESIGN.md">设计规范</a><a href="../AGENTS.md">协作约定</a><a href="sales-management/quotation/customer-preview.html" target="_blank" rel="noopener">客户版长页样稿</a></div>
         <nav class="reference-links" aria-label="需求与流程文档">
         <a href="../docs/product/overview.md">产品概览</a>

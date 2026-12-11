@@ -71,5 +71,13 @@
     }
     return Object.fromEntries(Object.entries(errors).filter(([,message]) => message));
   }
-  host.TeamModel = {copy, ratioKeys, fields, profiles, ownSales, ratioError, setAgent, editable, prepare, validate};
+  function orderIdentity(store,login,time) {
+    const account=store.accounts.find(a=>a.login===login&&a.status==='ENABLED'),people=store.salespeople.filter(s=>s.account===account?.id&&s.status==='ENABLED');
+    if(!account||people.length!==1)throw Error('当前账号须绑定唯一启用的销售档案后才能建单。');
+    const s=people[0],agent=s.agent?store.agents.find(a=>a.id===s.agent):null;
+    if(s.agent&&!agent)throw Error('销售员代理资料缺失，请先核对团队档案。');
+    if(ratioError(s.commission)||(agent&&(ratioError(s.share)||ratioError(s.profit))))throw Error('团队提成比例缺失或无效，请先补正档案。');
+    return {salesperson:s.name,salesId:s.id,agent:agent?`${agent.name} · ${agent.id}`:'无代理',commissionSnapshot:{sales:s.commission,agentSales:agent?s.share:null,agentCompany:agent?s.profit:null,salesId:s.id,salesperson:s.name,agentId:agent?.id||null,agent:agent?`${agent.name} · ${agent.id}`:null,teamVersion:s.version,basis:`建单时读取团队档案 ${s.id} · 版本 ${s.version}`,time,actor:login}};
+  }
+  host.TeamModel = {copy, ratioKeys, fields, profiles, ownSales, ratioError, setAgent, editable, prepare, validate, orderIdentity};
 })(typeof window === 'undefined' ? module.exports : window);

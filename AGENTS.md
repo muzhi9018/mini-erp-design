@@ -23,7 +23,8 @@
 - `docs/product/`：产品总体说明、信息架构与术语。
 - `docs/requirements/<业务模块>/`：需求、业务规则和验收口径。
 - `docs/workflows/`：跨页面、跨模块的业务流程。
-- `docs/decisions/`：设计决策与结构方案记录。
+- `docs/decisions/`：现行设计决策与结构约定。
+- `docs/history/`：旧方案、修订过程与历史验证，只供追溯，不作为现行需求或工作指令。
 - `prototypes/<业务模块>/<原型>/`：业务原型的样式、脚本及实际需要的资源；已有模块 `index.html` 保留为转向统一工作区的兼容入口。
 - `prototypes/_shared/`：已有且实际使用的公共样式、脚本；不要创建空壳工具或模拟数据文件。
 - `prototypes/index.html`：统一应用入口，维护顶部栏、侧栏、欢迎页及模块挂载点；`prototypes/app.js` 管理导航与路由，`prototypes/styles.css` 管理外壳布局。新增、移动或切换原型基准时同步更新。
@@ -69,7 +70,8 @@
 - 首版库存按 SKU 人工设置当前数量，没有出入库流水、自动扣减或预占；零库存不阻止报价。
 - 采购价和售价分别设置金额与币种，仅支持 CNY、TWD，不自动换汇；报价全单同币种。
 - 数量按 SKU 精度校验，报价保留商品快照及历史单价，具体优惠计算遵循需求文档。
-- 订单与财务配套已提供交互原型，正式功能由实现项目承担；报价完整转单成功后锁定修改和删除，取消或失败不锁定，待确认规则仍按订单需求保留。
+- 订单与财务配套已提供交互原型，正式功能由实现项目承担；报价完整转单成功后锁定修改和删除，创建前放弃转单或失败不锁报价；正式订单后来取消不解锁原报价，需据原报价生成新报价。当前代理停用不阻止建单，本单无代理且无佣金，历史代理快照及档案关系保留。未完结订单取消、收款审批作废、采购独立及正式商品锁定按现行订单与采购需求执行。
+- 收款审批通过前可修改并记录前后值，通过即有效；订单完结后单独入账，满 10 天自动处理，入账前财务修订留痕、入账后锁定。亏损订单两类提成记录 0，正常入账与流水，提成归完结月份、次月 15 日全额发放。无 SKU 手工采购数量最多两位、单位选填；无订单采购属于公司内部支出，不计订单成本。供应商收款资料修改时确认是否同步已生成未付款单，历史实付不覆盖。本轮只同步文档，原型后续更新。
 - 密码库采用独立认证与客户端加解密，设计调整不能削弱既有安全契约。
 
 ## 修改与验证
@@ -96,6 +98,7 @@
 | 公共 UI | `_shared/styles/` 下的 `page-header.css`、`breadcrumb.css`、`date-range.css`、`product-selection.css`；`_shared/scripts/` 下的同名业务工具 `breadcrumb.js`、`date-range.js`、`product-selection.js`，分别暴露 `window.ERPBreadcrumb`、`window.ERPDateRange`、`window.ERPProductSelection`。页头仅有 CSS，不存在 `page-header.js`。 |
 | 新增报价单 | [quotation/app.js](prototypes/sales-management/quotation/app.js) 中的报价编辑渲染与 [quotation/styles.css](prototypes/sales-management/quotation/styles.css)；根节点 `#erp-quote-prototype`，类前缀 `qt-`，动作 `data-act`，字段绑定 `data-bind`。 |
 | 订单与财务 | [order/app.js](prototypes/sales-management/order/app.js)、[order/styles.css](prototypes/sales-management/order/styles.css)、同目录 `model.js`、`mock-data.js`；共用 `#erp-order-prototype`，类前缀 `od-`，动作 `data-od`。 |
+| 财务闭环与最小采购 | [closure/app.js](prototypes/finance-management/closure/app.js)、同目录 `model.js`、`mock-data.js`、`styles.css`，采购审批付款另用 `procurement-model.js`／`procurement.js`；复用订单根节点与 `od-` 基础样式，局部类 `fn-`，动作 `data-fn`，由订单模块注入现有工具。 |
 | 团队档案 | [people/app.js](prototypes/team-management/people/app.js)、[people/styles.css](prototypes/team-management/people/styles.css)、同目录 `model.js`、`mock-data.js`；根节点 `#erp-team-prototype`，类前缀 `tm-`，动作 `data-action`。 |
 
 - CSS 按入口现有顺序加载：`tokens.css` → `base.css` → 各模块样式 → `breadcrumb.css` → `page-header.css` → `product-selection.css` → `date-range.css` → 外壳 `styles.css`。公共页头、面包屑等后置规则负责覆盖模块旧声明。脚本使用 `defer`，公共工具先于使用它的模块，`model.js`／`mock-data.js` 先于模块 `app.js`，外壳路由脚本最后加载；沿用入口现有 `?v=…` 资源版本参数。

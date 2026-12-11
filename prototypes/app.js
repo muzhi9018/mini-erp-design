@@ -26,9 +26,20 @@
     'quotation/list': {id:'erp-quote-prototype', title:'报价单列表', module:'quotation', page:'list'},
     'quotation/templates': {id:'erp-quote-prototype', title:'报价模板', module:'quotation', page:'templates'},
     'order/list': {id:'erp-order-prototype', title:'订单列表', module:'order', page:'list'},
+    'order/problem-orders': {id:'erp-order-prototype', title:'问题订单', module:'order', page:'problem-orders'},
     'finance/reviews': {id:'erp-order-prototype', title:'收款审核', module:'finance', page:'reviews'},
     'finance/accounts': {id:'erp-order-prototype', title:'收款账户', module:'finance', page:'accounts'},
     'finance/cost-items': {id:'erp-order-prototype', title:'成本项配置', module:'finance', page:'cost-items'},
+    'finance/company-accounts': {id:'erp-order-prototype', title:'公司账户', module:'finance', page:'company-accounts'},
+    'finance/reimbursements': {id:'erp-order-prototype', title:'报销单', module:'finance', page:'reimbursements'},
+    'finance/payments': {id:'erp-order-prototype', title:'付款管理', module:'finance', page:'payments'},
+    'finance/ledger': {id:'erp-order-prototype', title:'资金流水', module:'finance', page:'ledger'},
+    'finance/sales-commissions': {id:'erp-order-prototype', title:'销售提成', module:'finance', page:'sales-commissions'},
+    'finance/agent-commissions': {id:'erp-order-prototype', title:'代理佣金', module:'finance', page:'agent-commissions'},
+    'finance/payroll': {id:'erp-order-prototype', title:'销售薪资', module:'finance', page:'payroll'},
+    'finance/agent-payouts': {id:'erp-order-prototype', title:'代理发放', module:'finance', page:'agent-payouts'},
+    'purchasing/purchases': {id:'erp-order-prototype', title:'采购单', module:'purchasing', page:'purchases'},
+    'purchasing/suppliers': {id:'erp-order-prototype', title:'供应商', module:'purchasing', page:'suppliers'},
     'team/salespeople': {id:'erp-team-prototype', title:'销售档案', module:'team', page:'salespeople'},
     'team/agents': {id:'erp-team-prototype', title:'代理档案', module:'team', page:'agents'},
     'team/my-salespeople': {id:'erp-team-prototype', title:'我的销售', module:'team', page:'my-salespeople'},
@@ -102,7 +113,10 @@
       heading.focus({preventScroll:true});
     }
   }
+  const aliases = {'finance/settlements':'order/list', 'finance/commissions':'finance/sales-commissions'};
+  const resolveRoute = route => aliases[route] || route;
   function navigate(route, replace = false) {
+    route = resolveRoute(route);
     if (!Object.hasOwn(routes, route)) route = 'welcome';
     const module = routes[current].module;
     closeMenu();
@@ -197,6 +211,6 @@
   });
   mobile.addEventListener('change', () => closeMenu());
   window.addEventListener('resize', closePopup);
-  const initial = location.hash.slice(1);
+  const initial = resolveRoute(location.hash.slice(1));
   show(Object.hasOwn(routes, initial) ? initial : 'welcome', true, false);
 })();
