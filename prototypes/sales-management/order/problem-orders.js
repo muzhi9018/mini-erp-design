@@ -5,10 +5,15 @@ window.createProblemOrderWorkspace = function(ctx) {
   const P = window.PurchasePaymentModel;
   const canEdit = () => access().create || access().finance;
   const canConfirm = () => access().finance;
-  const canCash = () => ['full', 'cashier'].includes(state.role);
-  const actorName = () => state.role === 'sales' ? '销售林青' : state.role === 'cashier' ? '出纳' : state.role === 'finance' ? '陈会计' : '陈会计';
-  const visibleOrders = () => store.orders.filter(o => state.role !== 'sales' || o.salesId === 'S-001');
-  const visibleProblems = () => state.scene === 'empty' ? [] : PO.list(store).filter(po => state.role !== 'sales' || po.salesId === 'S-001');
+  const canCash = () => access().finance;
+  const actorName = () => { if(state.role==='sales')return `${state.currentSalesName||'销售'} · ${state.salesLogin}（销售）`; return state.role==='admin'?'管理员 · admin（管理员）':state.role==='finance'?'陈会计 · finance.chen（财务）':state.role==='finance-read'?'财务只读 · finance.read（财务只读）':'经办人'; };
+  const cnyLossText = value => value === '' || value == null ? '未填写' : money(value);
+  const visibleOrders = () => store.orders.filter(o => M.isOrderVisible(o, state.role, { salesId: state.currentSalesId, agentId: access().agentId }));
+  const visibleProblems = () => state.scene === 'empty' ? [] : PO.list(store).filter(po => {
+    const o = store.orders.find(x => x.id === po.orderId);
+    if (o) return M.isOrderVisible(o, state.role, { salesId: state.currentSalesId, agentId: access().agentId });
+    return state.role === 'sales' ? Boolean(state.currentSalesId) && po.salesId === state.currentSalesId : !access().agent;
+  });
   const num = value => `<td class="od-number">${money(value)}</td>`;
   const cell = value => `<td>${value}</td>`;
   const tag = text => `<span class="od-badge ${['已关闭', '已确认', '已付清', '已支付', '无需赔付', '不扣'].includes(text) ? 'od-success' : /待|部分|处理中|变更/.test(text) ? 'od-warning' : /作废|驳回/.test(text) ? 'od-rejected' : ''}">${safe(text)}</span>`;
@@ -79,7 +84,7 @@ window.createProblemOrderWorkspace = function(ctx) {
         ${cell(safe(po.discoveredDate))}
         ${cell(tag(po.processStatus) + `<small>${safe(po.financeStatus)}</small>`)}
         ${cell(`<span>${safe(saleLossText(po))}</span><small>原币仅溯源</small>`)}
-        ${cell(`<span class="od-number">${money(eff.cnyLossAmount)}</span><small>${po.confirmed ? `新增计损 ${money(po.confirmed.newCnyLossAmount)}` : '待财务确认'}</small>`)}
+        ${cell(`<span class="od-number">${cnyLossText(eff.cnyLossAmount)}</span><small>${po.confirmed ? `新增计损 ${money(po.confirmed.newCnyLossAmount)}` : eff.cnyLossAmount === '' || eff.cnyLossAmount == null ? '待填写并确认' : '待财务确认'}</small>`)}
         ${cell(eff.needCompensation ? `<span class="od-number">${money(eff.compensationTotal)}</span><small>已付 ${money(pay.paid)} · 未付 ${money(pay.remaining)}</small>` : '<span class="od-muted">无需赔付</span>')}
         ${cell(tag(pay.status))}
         ${cell(eff.deductCommission ? `${tag(eff.deductStatus || '待处理')}<small>需扣 ${money(eff.deductAmount)}</small>` : '<span class="od-muted">否（公司承担）</span>')}
@@ -97,8 +102,9 @@ window.createProblemOrderWorkspace = function(ctx) {
 
   function detailPage() {
     const po = PO.find(store, detailId);
-    if (!po || (state.role === 'sales' && po.salesId !== 'S-001')) { detailId = null; return listPage(); }
-    const o = store.orders.find(x => x.id === po.orderId);
+    const linkedOrder = po ? store.orders.find(x => x.id === po.orderId) : null;
+    if (!po || (linkedOrder ? !M.isOrderVisible(linkedOrder, state.role, { salesId: state.currentSalesId, agentId: access().agentId }) : (state.role === 'sales' ? (!state.currentSalesId || po.salesId !== state.currentSalesId) : access().agent))) { detailId = null; return listPage(); }
+    const o = linkedOrder;
     const pay = PO.paymentTotals(store, po);
     const adj = o ? PO.orderAdjustedResult(store, o) : { closed: false, originalFinal: null, newLoss: 0n, adjusted: null };
     const payments = PO.allPaymentsFor(f, po.id);
@@ -141,12 +147,14 @@ window.createProblemOrderWorkspace = function(ctx) {
                 : '';
 
     const statsHtml = `<div class="od-stats fn-pd-stats">
-      <div class="od-stat"><span>人民币确认损失</span><strong>${po.confirmed ? money(po.confirmed.cnyLossAmount) : '待确认'}</strong><small>${po.confirmed ? `新增计损 ${money(po.confirmed.newCnyLossAmount)} · V${po.confirmedVersion}` : `暂填 ${money(po.cnyLossAmount)}`}</small></div>
+      <div class="od-stat"><span>人民币确认损失</span><strong>${po.confirmed ? money(po.confirmed.cnyLossAmount) : '待确认'}</strong><small>${po.confirmed ? `新增计损 ${money(po.confirmed.newCnyLossAmount)} · V${po.confirmedVersion}` : po.cnyLossAmount === '' || po.cnyLossAmount == null ? '尚未填写人民币损失' : `暂填 ${money(po.cnyLossAmount)}`}</small></div>
       <div class="od-stat"><span>确认赔付总额（CNY）</span><strong>${eff.needCompensation ? money(eff.compensationTotal) : '无需赔付'}</strong><small>${eff.needCompensation ? `已执行 ${execPct}% · 属于损失组成` : '不生成付款单或资金流水'}</small>${eff.needCompensation ? `<div class="fn-pd-meter" aria-hidden="true"><i style="width:${execPct}%"></i></div>` : ''}</div>
       <div class="od-stat"><span>有效已付净额</span><strong>${money(pay.paid)}</strong><small>${paidLogs.length ? `共 ${paidLogs.length} 笔真实 CNY 支出` : '尚未实际出账'}</small></div>
       <div class="od-stat ${pay.remaining === 0n ? 'is-settled' : 'is-due'}"><span>剩余待付赔付</span><strong>${money(pay.remaining)}</strong><small>${pay.unscheduled > 0n ? `尚余 ${money(pay.unscheduled)} 未建付款单` : pay.remaining > 0n ? '已生成待执行付款单' : '无待付余额'}</small></div>
     </div>`;
 
+    const pendingBooking = Boolean(o?.closed && o.closed.bookingStatus === 'pending');
+    const pendingProfitLabel = pendingBooking ? '待入账后确认' : '待完结后计算';
     const originPanel = panel('问题详情与原订单溯源', `<div class="od-panel-body fn-pd-info-body">
       <dl class="od-metadata fn-pd-meta-base">
         <div><dt>问题处理状态</dt><dd>${tag(po.processStatus)}</dd></div>
@@ -159,8 +167,8 @@ window.createProblemOrderWorkspace = function(ctx) {
         <div><dt>原订单销售币种</dt><dd>${safe(po.saleCurrency)}（仅溯源）</dd></div>
         <div><dt>问题类型</dt><dd>${safe(po.type)}</dd></div>
         <div><dt>发现日期</dt><dd>${safe(po.discoveredDate)}</dd></div>
-        <div><dt>原完结公司利润</dt><dd>${adj.closed ? money(adj.originalFinal) : '待完结后计算'}</dd></div>
-        <div><dt>问题处理后经营结果</dt><dd><strong>${adj.closed ? money(adj.adjusted) : '待完结后计算'}</strong></dd></div>
+        <div><dt>原完结公司利润</dt><dd>${adj.closed ? money(adj.originalFinal) : pendingProfitLabel}</dd></div>
+        <div><dt>问题处理后经营结果</dt><dd><strong>${adj.closed ? money(adj.adjusted) : pendingProfitLabel}</strong></dd></div>
       </dl>
       <div class="fn-prb-notes">
         <div><span>问题描述</span><p>${safe(po.description)}</p></div>
@@ -178,10 +186,10 @@ window.createProblemOrderWorkspace = function(ctx) {
       </div>
       <div class="fn-prb-loss-box is-cny">
         <div class="fn-prb-loss-head"><span>人民币损失与经营核算（CNY）</span><span class="fn-po-count-badge">${safe(sourceTypeLabel(eff.lossSourceType))}</span></div>
-        <strong>${money(eff.cnyLossAmount)}</strong>
+        <strong>${cnyLossText(eff.cnyLossAmount)}</strong>
         <dl class="od-metadata fn-pd-kv">
-          <div><dt>本次新增计损额</dt><dd>${money(eff.newCnyLossAmount)}</dd></div>
-          <div><dt>计划公司承担</dt><dd>${money(plannedCompany)}</dd></div>
+          <div><dt>本次新增计损额</dt><dd>${cnyLossText(eff.newCnyLossAmount)}</dd></div>
+          <div><dt>计划公司承担</dt><dd>${plannedCompany == null ? '未填写' : money(plannedCompany)}</dd></div>
           <div><dt>损失组成说明</dt><dd>${safe(po.lossComposition || '—')}</dd></div>
           <div><dt>已体现来源引用</dt><dd>${safe(eff.existingSourceRef || '无（全部为本次新增）')}</dd></div>
         </dl>
@@ -189,30 +197,43 @@ window.createProblemOrderWorkspace = function(ctx) {
       </div>
     </div>`);
 
+    const canViewFunds = access().financePages;
     const paymentRowsHtml = payments.map(p => {
       const st = P.paymentState(store, p), pPaid = P.paymentPaid(f, p), pRem = BigInt(p.amount) - pPaid;
       const canExec = canCash() && ['待执行', '部分已支付'].includes(st);
+      const idEl = canViewFunds ? link(p.id, 'open-payment', p.id) : `<strong>${safe(p.id)}</strong>`;
+      const rowOps = canViewFunds
+        ? `${link('详情', 'open-payment', p.id)}${canExec ? link('执行支付', 'exec-existing', p.id) : ''}${p.unknown ? link('核对原结果', 'resolve-payment', p.id, !canCash()) : ''}`
+        : '<span class="od-muted">只读</span>';
       return `<tr>
-        ${cell(link(p.id, 'open-payment', p.id) + `<small>${p.offlineRecorded ? '线下已付补记' : '问题订单赔付'}</small>`)}
+        ${cell(idEl + `<small>${p.offlineRecorded ? '线下已付补记' : '问题订单赔付'}</small>`)}
         ${cell(`${safe(p.recipient.holder)}<small>${safe(p.recipient.bank)} · <span class="fn-cm-code">${safe(p.recipient.number)}</span></small>`)}
         ${num(p.amount)}${num(pPaid)}${num(pRem)}
         ${cell(tag(st))}
-        ${cell(`<div class="fn-row-actions">${link('详情', 'open-payment', p.id)}${canExec ? link('执行支付', 'exec-existing', p.id) : ''}${p.unknown ? link('核对原结果', 'resolve-payment', p.id, !canCash()) : ''}</div>`)}
+        ${cell(`<div class="fn-row-actions">${rowOps}</div>`)}
       </tr>`;
     }).join('');
 
     const payActionBtn = !isFinal && po.financeStatus === '已确认' && po.confirmed?.needCompensation && pay.unscheduled > 0n
       ? button('安排／登记赔付', 'pay', po.id, 'od-primary', !(canConfirm() || canCash()))
       : '';
+    const paidLogsHtml = paidLogs.length
+      ? canViewFunds
+        ? `<div><h3 style="margin:4px 0 10px">已登记 CNY 赔付流水</h3>${table(['流水号', '公司付款账户', ['支出金额'], ['入账后余额'], '实际时间', '回单 / 备注'], paidLogs.map(l => `<tr>${cell(`<button type="button" class="od-btn od-link" data-fn="ledger-detail" data-id="${safe(l.id)}">${safe(l.id)}</button>`)}${cell(safe(l.accountSnapshot?.title || '—'))}${num(-BigInt(l.amount))}${num(l.balance)}${cell(safe(String(l.time).replace('T', ' ')))}${cell(safe(l.proof) + (l.note ? `<small>${safe(l.note)}</small>` : ''))}</tr>`).join(''), '问题单实际赔付流水')}</div>`
+        : `<div><h3 style="margin:4px 0 10px">已登记 CNY 赔付记录与回单</h3>${table(['赔付类型', ['赔付金额（CNY）'], '实际时间', '回单凭证 / 备注'], paidLogs.map(l => {
+          const amt = BigInt(l.amount), isOut = amt < 0n;
+          return `<tr>${cell(safe(l.type || '问题订单赔付'))}${num(isOut ? -amt : amt)}${cell(safe(String(l.time).replace('T', ' ')))}${cell(safe(l.proof || '—') + (l.note ? `<small>${safe(l.note)}</small>` : ''))}</tr>`;
+        }).join(''), '问题单实际赔付流水')}</div>`
+      : '';
     const paymentPanel = panel('赔付付款与实付记录', `<div class="od-panel-body fn-pd-info-body">
       ${po.compensationNote ? notice('赔付说明：' + safe(po.compensationNote)) : ''}
       ${payments.length ? table(['付款单', '收款对象 / 银行 / 账号快照', ['锁定金额'], ['已付'], ['未付'], '状态', '操作'], paymentRowsHtml, '问题单关联赔付付款单') : empty(eff.needCompensation ? '尚未安排赔付付款单' : '本问题单无需赔付', eff.needCompensation ? '财务确认后，点击“赔付”手填收款户名、银行、账号与本次 CNY 金额；也可同步在付款管理“付款单”中执行。' : '仅记录损失，不生成待付款或资金支出。')}
-      ${paidLogs.length ? `<div><h3 style="margin:4px 0 10px">已登记 CNY 赔付流水</h3>${table(['流水号', '公司付款账户', ['支出金额'], ['入账后余额'], '实际时间', '回单 / 备注'], paidLogs.map(l => `<tr>${cell(`<button type="button" class="od-btn od-link" data-fn="ledger-detail" data-id="${safe(l.id)}">${safe(l.id)}</button>`)}${cell(safe(l.accountSnapshot?.title || '—'))}${num(-BigInt(l.amount))}${num(l.balance)}${cell(safe(String(l.time).replace('T', ' ')))}${cell(safe(l.proof) + (l.note ? `<small>${safe(l.note)}</small>` : ''))}</tr>`).join(''), '问题单实际赔付流水')}</div>` : ''}
+      ${paidLogsHtml}
     </div>`, payActionBtn, '与付款管理“付款单”汇总共用同一付款记录与剩余额度；账号按文本保留前导零，不建立供应商档案或采购报销。');
 
     const deductPanel = panel('例外扣除销售提成（责任记录）', `<div class="od-panel-body">
       ${eff.deductCommission
-        ? `${metadata([['是否扣销售提成', '是（例外决定）'], ['关联销售员', `${po.deductPerson} · ${po.deductPersonId}`], ['需扣金额（CNY）', money(eff.deductAmount)], ['执行状态', eff.deductStatus || '待处理'], ['计划公司承担', money(plannedCompany)], ['原因及依据', eff.deductReason]])}${notice('该记录仅表示已确认的责任归属（待处理），不自动重算原订单销售提成、代理佣金或基本工资，不视为已收回资金。后续工资扣回或责任款到账衔接另行设计。')}`
+        ? `${metadata([['是否扣销售提成', '是（例外决定）'], ['关联销售员', `${po.deductPerson} · ${po.deductPersonId}`], ['需扣金额（CNY）', money(eff.deductAmount)], ['执行状态', eff.deductStatus || '待处理'], ['计划公司承担', plannedCompany == null ? '未填写' : money(plannedCompany)], ['原因及依据', eff.deductReason]])}${notice('该记录仅表示已确认的责任归属（待处理），不自动重算原订单销售提成、代理佣金或基本工资，不视为已收回资金。后续工资扣回或责任款到账衔接另行设计。')}`
         : notice('默认全部损失由公司承担（不扣销售提成），原订单销售提成、代理佣金及员工工资不受影响。')}
     </div>`);
 
@@ -224,12 +245,13 @@ window.createProblemOrderWorkspace = function(ctx) {
   function orderPanel(o) {
     const items = PO.orderProblems(store, o.number);
     const adj = PO.orderAdjustedResult(store, o);
-    const closed = adj.closed;
+    const closed = adj.closed, pendingBooking = Boolean(o.closed && o.closed.bookingStatus === 'pending');
+    const pendingProfitLabel = pendingBooking ? '待入账后确认' : '待完结后计算';
     const stats = `<div class="fn-ex-amount-grid fn-cm-4col">
-      <div class="fn-ex-metric"><span>原完结公司利润</span><strong>${closed ? money(adj.originalFinal) : '待完结后计算'}</strong><small>${closed ? '原完结快照保留不变' : '原订单尚未完结，不伪造利润'}</small></div>
+      <div class="fn-ex-metric"><span>原完结公司利润</span><strong>${closed ? money(adj.originalFinal) : pendingProfitLabel}</strong><small>${closed ? '原入账快照保留不变' : pendingBooking ? '已完结待入账，入账后锁定确认' : '原订单尚未完结，不伪造利润'}</small></div>
       <div class="fn-ex-metric"><span>关联问题单</span><strong>${items.length} 张</strong><small>有效已确认 ${items.filter(x => x.processStatus !== '已作废' && x.confirmed).length} 张</small></div>
       <div class="fn-ex-metric${adj.newLoss > 0n ? ' is-err' : ''}"><span>累计有效新增人民币损失</span><strong>${money(adj.newLoss)}</strong><small>仅计入一次，不含原币折算</small></div>
-      <div class="fn-ex-metric is-rem"><span>问题处理后经营结果</span><strong>${closed ? money(adj.adjusted) : '待完结后计算'}</strong><small>${closed ? '原完结利润 − 累计有效新增损失' : '完结后自动关联计算'}</small></div>
+      <div class="fn-ex-metric is-rem"><span>问题处理后经营结果</span><strong>${closed ? money(adj.adjusted) : pendingProfitLabel}</strong><small>${closed ? '原入账利润 − 累计有效新增损失' : pendingBooking ? '入账确认后按最终利润扣减' : '入账后自动关联计算'}</small></div>
     </div>`;
     const rows = items.map(po => {
       const pay = PO.paymentTotals(store, po), eff = po.confirmed || po;
@@ -237,7 +259,7 @@ window.createProblemOrderWorkspace = function(ctx) {
         ${cell(link(po.id, 'detail', po.id) + `<small>${safe(po.title)}</small>`)}
         ${cell(tag(po.processStatus) + `<small>${safe(po.financeStatus)}</small>`)}
         ${cell(safe(saleLossText(po)))}
-        ${cell(`<span class="od-number">${money(eff.cnyLossAmount)}</span><small>新增 ${po.confirmed ? money(po.confirmed.newCnyLossAmount) : '待确认'}</small>`)}
+        ${cell(`<span class="od-number">${cnyLossText(eff.cnyLossAmount)}</span><small>新增 ${po.confirmed ? money(po.confirmed.newCnyLossAmount) : '待确认'}</small>`)}
         ${cell(tag(pay.status) + (eff.needCompensation ? `<small>已付 ${money(pay.paid)} / ${money(eff.compensationTotal)}</small>` : ''))}
         ${cell(eff.deductCommission ? `${tag('待处理')}<small>需扣 ${money(eff.deductAmount)}</small>` : '<span class="od-muted">公司承担</span>')}
       </tr>`;
@@ -296,7 +318,7 @@ window.createProblemOrderWorkspace = function(ctx) {
     const orderSelect = select('关联原订单 *', 'orderId', [['', '请选择关联原订单'], ...orders.map(o => [o.id, `${o.number} · ${o.customer} · ${o.currency} · ${o.salesperson}`])], po?.orderId || '', lockedOrder ? 'disabled' : '');
     const card1 = `<section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">1</span><div><h3>关联订单与问题描述</h3><p>一张问题单关联一张原订单，同一订单可建多张问题单；不复制或改写原订单</p></div></div></header><div class="fn-po-card-body"><div class="od-grid">${orderSelect}${select('问题类型 *', 'type', PO.TYPES.map(t => [t, t]), po?.type || '客诉折让')}<div class="od-wide fn-prb-order-banner" data-prb-order-info></div>${field('问题标题 *', 'title', po?.title || '', 'maxlength="128" placeholder="简明概括订单问题"')}${field('发现日期 *', 'discoveredDate', po?.discoveredDate || time().slice(0, 10), 'type="date"')}<label class="od-field od-wide"><span>问题描述 *</span><textarea name="description" rows="2" maxlength="1024" placeholder="描述具体异常事实">${safe(po?.description || '')}</textarea></label>${field('产生原因 *', 'reason', po?.reason || '', 'maxlength="512" placeholder="初始未明可填写“待核实”"')}${field('处理说明', 'handlingNote', po?.handlingNote || '', 'maxlength="1024" placeholder="当前跟进或协商处理结果"')}<div class="od-wide fn-proof"><span>问题附件（选填）</span><p data-prb-attachments>${safe(att.length ? att.join('、') : '尚未添加附件')}</p>${button('添加演示附件', 'add-attachment')}${att.length ? button('清空附件', 'clear-attachment', '', 'od-link od-danger') : ''}<small>仅用于交互演示；不要求上传汇兑或换汇证明。</small></div></div></div></section>`;
 
-    const card2 = `<section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">2</span><div><h3>双币种损失与计损来源</h3><p>销售币种仅溯源、人民币进入经营核算；两种金额独立填写，无汇率、不换算、不相加</p></div></div></header><div class="fn-po-card-body"><div class="od-grid"><div class="od-field"><span data-prb-sale-label>销售币种损失（${safe(saleCur)} · 选填，仅溯源）</span><div class="od-price-entry fn-po-money-entry"><span class="od-price-prefix" data-prb-sale-prefix aria-hidden="true">${safe(saleCur)}</span><input name="saleLossAmount" value="${safe(po?.saleLossAmount ? rawMoney(po.saleLossAmount) : '')}" inputmode="decimal" placeholder="资料不足可留空（显示未记录）"></div><small>不要求与人民币损失存在固定换算比例。</small></div>${moneyInput('人民币损失金额（CNY） *', 'cnyLossAmount', po ? rawMoney(po.cnyLossAmount) : '0', '¥', 'inputmode="decimal" placeholder="0 须显式填写"', '草稿中为待确认金额，财务确认后计入一次经营结果。')}${select('计损来源 *', 'lossSourceType', [['new', '本次新增计损（全额计入经营结果）'], ['existing', '已在原订单成本／其他来源体现（不重复计损）'], ['mixed', '部分新增＋部分已体现']], po?.lossSourceType || 'new')}<div data-prb-mixed hidden>${moneyInput('本次新增计损金额（CNY） *', 'newCnyLossAmount', po ? rawMoney(po.newCnyLossAmount) : '0', '¥', 'inputmode="decimal"', '不能超过本问题人民币损失总额。')}</div><div class="od-wide" data-prb-existing-ref hidden>${field('已计损来源说明 *', 'existingSourceRef', po?.existingSourceRef || '', 'maxlength="256" placeholder="说明已在哪笔原订单成本、采购单或其他问题单中体现"')}</div><div class="od-wide">${field('人民币损失组成／核对说明', 'lossComposition', po?.lossComposition || '', 'maxlength="512" placeholder="说明赔付、补发等包含项，避免重复计损"')}</div></div></div></section>`;
+    const card2 = `<section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">2</span><div><h3>双币种损失与计损来源</h3><p>销售币种仅溯源、人民币进入经营核算；两种金额独立填写，无汇率、不换算、不相加</p></div></div></header><div class="fn-po-card-body"><div class="od-grid"><div class="od-field"><span data-prb-sale-label>销售币种损失（${safe(saleCur)} · 选填，仅溯源）</span><div class="od-price-entry fn-po-money-entry"><span class="od-price-prefix" data-prb-sale-prefix aria-hidden="true">${safe(saleCur)}</span><input name="saleLossAmount" value="${safe(po?.saleLossAmount ? rawMoney(po.saleLossAmount) : '')}" inputmode="decimal" placeholder="资料不足可留空（显示未记录）"></div><small>不要求与人民币损失存在固定换算比例。</small></div>${moneyInput('人民币损失金额（CNY）', 'cnyLossAmount', po && po.cnyLossAmount !== '' && po.cnyLossAmount != null ? rawMoney(po.cnyLossAmount) : '', '¥', 'inputmode="decimal" placeholder="非负金额，0 须显式填写"', '草稿可留空；确认时必须明确填写非负金额（0 须显式输入），不自动将空值转为 0。')}${select('计损来源 *', 'lossSourceType', [['new', '本次新增计损（全额计入经营结果）'], ['existing', '已在原订单成本／其他来源体现（不重复计损）'], ['mixed', '部分新增＋部分已体现']], po?.lossSourceType || 'new')}<div data-prb-mixed hidden>${moneyInput('本次新增计损金额（CNY）', 'newCnyLossAmount', po && po.newCnyLossAmount !== '' && po.newCnyLossAmount != null ? rawMoney(po.newCnyLossAmount) : '', '¥', 'inputmode="decimal" placeholder="非负金额，0 须显式填写"', '不能超过本问题人民币损失总额。')}</div><div class="od-wide" data-prb-existing-ref hidden>${field('已计损来源说明 *', 'existingSourceRef', po?.existingSourceRef || '', 'maxlength="256" placeholder="说明已在哪笔原订单成本、采购单或其他问题单中体现"')}</div><div class="od-wide">${field('人民币损失组成／核对说明', 'lossComposition', po?.lossComposition || '', 'maxlength="512" placeholder="说明赔付、补发等包含项，避免重复计损"')}</div></div></div></section>`;
 
     const card3 = `<section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">3</span><div><h3>赔付决定与例外扣成</h3><p>默认全部损失由公司承担，不改变原销售提成、代理佣金及员工工资</p></div></div></header><div class="fn-po-card-body"><div class="od-grid">${select('是否需要人民币赔付', 'needCompensation', [['no', '否（无需赔付）'], ['yes', '是（需要人民币赔付）']], po?.needCompensation ? 'yes' : 'no')}<div class="od-wide od-grid" data-prb-comp-box hidden>${moneyInput('人民币确认赔付总额（CNY） *', 'compensationTotal', po?.needCompensation ? rawMoney(po.compensationTotal) : '', '¥', 'inputmode="decimal" placeholder="不得超过人民币损失总额"', '赔付属于损失组成，不与损失重复相加。')}${field('赔付说明', 'compensationNote', po?.compensationNote || '', 'maxlength="512" placeholder="赔付对象、协商方式等说明"')}</div>${select('是否扣销售提成（例外入口）', 'deductCommission', [['no', '否（默认公司全额承担）'], ['yes', '是（例外登记待处理责任记录）']], po?.deductCommission ? 'yes' : 'no')}<div class="od-wide od-grid fn-prb-deduct-sub" data-prb-deduct-box hidden><div class="od-wide"><small class="od-muted">关联销售员：<strong data-prb-deduct-person></strong></small></div>${moneyInput('需扣销售提成金额（CNY） *', 'deductAmount', po?.deductCommission ? rawMoney(po.deductAmount) : '', '¥', 'inputmode="decimal" placeholder="明确填写 CNY 金额"', '仅登记待处理责任，不自动重算或扣减工资。')}${field('扣成原因及依据 *', 'deductReason', po?.deductReason || '', 'maxlength="512" placeholder="填写经确认的责任认定依据"')}</div>${po?.confirmed ? `<div class="od-wide">${field('金额／方案变更原因（修改已确认金额时必填）', 'changeReason', '', 'maxlength="512" placeholder="如修改损失、赔付总额或扣成决定，请说明变更原因"')}</div>` : ''}</div></div></section>`;
 
@@ -312,8 +334,16 @@ window.createProblemOrderWorkspace = function(ctx) {
     const po = PO.find(store, id);
     if (!po || ['已关闭', '已作废'].includes(po.processStatus)) return;
     const pay = PO.paymentTotals(store, po);
+    const changeSummary = po.confirmed
+      ? po.pendingChange
+        ? notice(`待重新确认变更（原 V${po.confirmedVersion}）：人民币损失 ${money(po.pendingChange.before.cnyLossAmount)} → ${cnyLossText(po.cnyLossAmount)}，新增计损 ${money(po.pendingChange.before.newCnyLossAmount)} → ${cnyLossText(po.newCnyLossAmount)}，赔付总额 ${po.pendingChange.before.needCompensation ? money(po.pendingChange.before.compensationTotal) : '无需赔付'} → ${po.needCompensation ? money(po.compensationTotal) : '无需赔付'}；变更原因：${safe(po.pendingChange.reason)}。确认弹窗仅核对当前待确认版本，不可直接改写金额。`)
+        : notice(`当前已是已确认版本 V${po.confirmedVersion}，金额只读展示；重复确认同一版本不重复计损。如需调整金额或赔付方案，请先通过「编辑问题单」填写变更原因后再重新确认。`)
+      : '';
+    const amountInputs = po.confirmed
+      ? ''
+      : `${moneyInput('确认人民币损失金额（CNY） *', 'cnyLossAmount', po.cnyLossAmount !== '' && po.cnyLossAmount != null ? rawMoney(po.cnyLossAmount) : '', '¥', 'inputmode="decimal" placeholder="必填，0 须显式输入"', '空值与 0 分开；确认时必须明确填写非负金额，0 须显式输入。')}${po.lossSourceType === 'mixed' ? moneyInput('本次新增计损金额（CNY） *', 'newCnyLossAmount', po.newCnyLossAmount !== '' && po.newCnyLossAmount != null ? rawMoney(po.newCnyLossAmount) : '', '¥', 'inputmode="decimal" placeholder="必填，0 须显式输入"', '不能超过确认人民币损失。') : ''}`;
     const body = `<form class="fn-po-form" data-problem-confirm novalidate>
-      <section class="fn-po-card"><header class="fn-ex-card-head"><div class="fn-ex-doc-meta"><strong class="fn-ex-doc-id">${safe(po.id)}</strong><span>${safe(po.orderNumber)} · ${safe(po.customer)}</span>${tag(po.financeStatus)}</div><span class="fn-po-count-badge">${po.confirmed ? `当前版本 V${po.confirmedVersion}` : '首次财务确认'}</span></header><div class="fn-po-card-body fn-ex-summary-body"><div class="fn-ex-amount-grid fn-cm-4col"><div class="fn-ex-metric"><span>销售币种损失（溯源）</span><strong>${safe(saleLossText(po))}</strong><small>不折算、不进财务账</small></div><div class="fn-ex-metric is-rem"><span>拟确认人民币损失</span><strong>${money(po.cnyLossAmount)}</strong><small>${safe(sourceTypeLabel(po.lossSourceType))}</small></div><div class="fn-ex-metric"><span>本次新增计损</span><strong>${money(po.newCnyLossAmount)}</strong><small>确认后只计一次经营结果</small></div><div class="fn-ex-metric"><span>拟确认赔付总额</span><strong>${po.needCompensation ? money(po.compensationTotal) : '无需赔付'}</strong><small>已付净额 ${money(pay.paid)}</small></div></div>${po.deductCommission ? notice(`含例外扣除销售提成：${safe(po.deductPerson)} · ${money(po.deductAmount)}（${safe(po.deductReason)}）。确认后保持「待处理」，不自动扣薪或视为已收回。`) : notice('默认公司全额承担，不改变原销售提成、代理佣金或工资。财务确认不扣公司账户余额。')}${field('财务确认说明（选填）', 'confirmNote', po.pendingChange?.reason || '', 'maxlength="512" placeholder="可补充核算依据或核对意见"')}</div></section>
+      <section class="fn-po-card"><header class="fn-ex-card-head"><div class="fn-ex-doc-meta"><strong class="fn-ex-doc-id">${safe(po.id)}</strong><span>${safe(po.orderNumber)} · ${safe(po.customer || '未填写客户')}</span>${tag(po.financeStatus)}</div><span class="fn-po-count-badge">${po.confirmed ? `当前版本 V${po.confirmedVersion}` : '首次财务确认'}</span></header><div class="fn-po-card-body fn-ex-summary-body"><div class="fn-ex-amount-grid fn-cm-4col"><div class="fn-ex-metric"><span>销售币种损失（溯源）</span><strong>${safe(saleLossText(po))}</strong><small>不折算、不进财务账</small></div><div class="fn-ex-metric is-rem"><span>${po.pendingChange ? '待确认人民币损失' : '当前人民币损失'}</span><strong>${cnyLossText(po.cnyLossAmount)}</strong><small>${safe(sourceTypeLabel(po.lossSourceType))}</small></div><div class="fn-ex-metric"><span>本次新增计损</span><strong>${cnyLossText(po.newCnyLossAmount)}</strong><small>确认后只计一次经营结果</small></div><div class="fn-ex-metric"><span>拟确认赔付总额</span><strong>${po.needCompensation ? money(po.compensationTotal) : '无需赔付'}</strong><small>已付净额 ${money(pay.paid)}</small></div></div>${changeSummary}${po.deductCommission ? notice(`含例外扣除销售提成：${safe(po.deductPerson)} · ${money(po.deductAmount)}（${safe(po.deductReason)}）。确认后保持「待处理」，不自动扣薪或视为已收回。`) : notice('默认公司全额承担，不改变原销售提成、代理佣金或工资。财务确认不扣公司账户余额。')}<div class="od-grid">${amountInputs}<div class="od-wide">${field('财务确认说明（选填）', 'confirmNote', po.pendingChange?.reason || '', 'maxlength="512" placeholder="可补充核算依据或核对意见"')}</div></div></div></section>
     </form>`;
     show('problem-confirm', `${po.confirmed ? '重新确认' : '财务确认'} · ${po.id}`, body, button('确认生效', 'save-confirm', '', 'od-primary'), { id });
   }
@@ -359,8 +389,8 @@ window.createProblemOrderWorkspace = function(ctx) {
     const summaryCard = `<section class="fn-po-card"><header class="fn-ex-card-head"><div class="fn-ex-doc-meta"><strong class="fn-ex-doc-id">${safe(po.id)}</strong><span>${safe(po.orderNumber)} · ${safe(po.customer)}</span>${tag(pay.status)}</div><span class="fn-po-count-badge">固定 CNY · 不建供应商档案</span></header><div class="fn-po-card-body fn-ex-summary-body"><div class="fn-ex-amount-grid fn-cm-4col"><div class="fn-ex-metric"><span>确认人民币损失</span><strong>${money(po.confirmed.cnyLossAmount)}</strong><small>已计入经营结果</small></div><div class="fn-ex-metric"><span>确认赔付总额</span><strong>${money(pay.confirmed)}</strong><small>属于损失组成</small></div><div class="fn-ex-metric"><span>有效已付净额</span><strong>${money(pay.paid)}</strong><small>实付不再次扣利润</small></div><div class="fn-ex-metric is-rem"><span>本次最多可安排</span><strong>${money(pay.unscheduled)}</strong><small>支持分笔支付</small></div></div></div></section>`;
 
     const modeOptions = canCash()
-      ? [['execute', '连贯确认实际出账（生成同源付款单并立即登记实付）'], ['schedule', '仅生成待执行付款单（进入付款管理“付款单”由出纳执行）'], ['offline', '补记线下已赔付（一步补记实付流水，不再留待付款）']]
-      : [['schedule', '生成待执行付款单（进入付款管理“付款单”由出纳执行）']];
+      ? [['execute', '连贯确认实际出账（生成同源付款单并立即登记实付）'], ['schedule', '仅生成待执行付款单（进入付款管理“付款单”由财务执行）'], ['offline', '补记线下已赔付（一步补记实付流水，不再留待付款）']]
+      : [['schedule', '生成待执行付款单（进入付款管理“付款单”由财务执行）']];
 
     const payForm = `<form class="fn-po-form" data-problem-pay-form novalidate>${summaryCard}
       <section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">1</span><div><h3>手填收款资料与本次赔付金额</h3><p>无需预先维护供应商档案；收款账号按文本原样保存，保留前导零，每笔实付留存快照</p></div></div></header><div class="fn-po-card-body"><div class="od-grid">${field('收款对象 / 户名 *', 'holder', po.customer, 'maxlength="128" placeholder="手填实际收款人或单位户名"')}${field('开户银行 *', 'bank', '', 'maxlength="128" placeholder="如 招商银行深圳分行"')}${field('收款账号 *', 'number', '', 'type="text" maxlength="128" placeholder="按文本保留前导零，如 00088123456"')}${moneyInput('本次人民币赔付金额（CNY） *', 'amount', rawMoney(pay.unscheduled), '¥', 'inputmode="decimal"', `最多可安排 ${money(pay.unscheduled)}，支持分笔支付。`)}</div></div></section>
@@ -436,7 +466,7 @@ window.createProblemOrderWorkspace = function(ctx) {
         finish(`已生成待执行赔付付款单 ${p.id}，已同步进入付款管理“付款单”汇总；尚未扣减公司账户余额。`);
         return;
       }
-      if (!canCash()) throw Error('当前身份没有出纳付款执行权限，请选择“仅生成待执行付款单”或切换出纳身份。');
+      if (!canCash()) throw Error('当前角色没有付款执行权限，请切换为财务或管理员角色。');
       const payload = { ...d, proof: state.modal.proof, offline: mode === 'offline' };
       if (state.outcome === 'unknown') {
         const trial = structuredClone(store);

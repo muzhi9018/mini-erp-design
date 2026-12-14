@@ -2,7 +2,7 @@
 
 更新日期：2026-12-10。最新口径：独立问题订单记录问题、原因及损失，默认公司承担；原币只溯源，人民币确认损失计经营结果，实际人民币赔付记公司账户及流水，不记录线下汇率转换。本次仅更新文档，UI 另行交接。
 
-详细字段、页面、状态及验收见[问题订单需求](../requirements/sales-management/problem-order-management-plan.md)。本流程替代旧的“订单损失调整→自动重算提成→退回”的处理路径。
+问题记录、计损与关闭见[问题订单需求](../requirements/sales-management/problem-order-management-plan.md)，收款资料、实付及异常回写见[问题订单赔付](../requirements/finance-management/problem-compensation.md)。本流程替代旧的“订单损失调整→自动重算提成→退回”的处理路径。
 
 ## 1 业务顺序
 

@@ -78,4 +78,4 @@
 | 问题订单赔付 | 独立来源付款类型，手填收款户名、银行、账号及 CNY 金额，实际确认成功后才扣公司账户及记录支出；不是采购报销、供应商应付或工资 |
 | 例外需扣销售提成 | 问题单中的明确责任决定，默认不扣；记录人员、CNY 金额、依据及待处理状态，不按损失比例自动计算，不视为工资已扣或资金已回收 |
 
-采购、供应商、垫付、应付及采购进度的完整业务与验收口径统一见[采购与供应商主需求](../requirements/purchasing-management/purchase-supplier-management-plan.md)；流转顺序见[采购流程](../workflows/purchase-to-payment.md)，公司资金规则见财务计划。未确认的字段及异常衔接只在主需求待讨论项记录。
+采购、供应商、垫付、应付及采购进度的业务与验收入口见[采购与供应商主需求](../requirements/purchasing-management/purchase-supplier-management-plan.md)；流转顺序见[采购流程](../workflows/purchase-to-payment.md)，公司资金规则见[公司账户](../requirements/finance-management/company-accounts.md)和[资金流水](../requirements/finance-management/funds-ledger.md)。未确认的字段及异常衔接只在主需求待讨论项记录。

@@ -12,11 +12,24 @@
   };
   const rawMoney = value => `${BigInt(value) / 100n}.${String(BigInt(value) % 100n).padStart(2,'0')}`;
   const time = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
-  const state = {page:'list',mode:'list',id:null,tab:'goods',draft:null,dirty:false,errors:{},role:'full',scene:'normal',outcome:'success',busy:false,modal:null,modalDirty:false,filters:{list:{number:'',customer:'',status:'',currency:'',sales:'',agent:'',payment:'',start:'',end:'',page:1},reviews:{number:'',customer:'',actor:'',status:'pending',page:1},accounts:{title:'',number:'',holder:'',status:'',page:1},'cost-items':{q:'',status:'',page:1}}};
+  const state = {page:'list',mode:'list',id:null,tab:'goods',draft:null,dirty:false,errors:{},role:'finance',scene:'normal',outcome:'success',supplierAccess:'auto',salesLogin:'sales.lin',salesBindingAction:'keep',payrollDemoMonth:'2026-12',payrollDemoScenario:'normal',financeBalance:false,financeLedger:false,financeRates:false,currentSalesId:null,currentSalesName:'',salesScopeState:'unbound',salesScopeReason:'',busy:false,modal:null,modalDirty:false,filters:{list:{number:'',customer:'',status:'',booking:'',currency:'',sales:'',agent:'',payment:'',start:'',end:'',page:1},reviews:{number:'',customer:'',actor:'',status:'pending',page:1},accounts:{title:'',number:'',holder:'',status:'',page:1},'cost-items':{q:'',status:'',page:1}}};
   let uid = 100, toastTimer, guardNext, trigger;
   const titles = {list:'订单列表',reviews:'收款审核',accounts:'收款账户','cost-items':'成本项配置'};
-  const access = () => ({read:state.role !== 'none',create:['full','sales'].includes(state.role),finance:['full','finance'].includes(state.role),purchasing:['full','finance','buyer','approver'].includes(state.role),cost:['full','finance','finance-read','cost'].includes(state.role),costEdit:['full','finance','cost'].includes(state.role),profit:['full','finance','finance-read','cashier'].includes(state.role),attachments:['full','sales','finance'].includes(state.role),config:['full','finance'].includes(state.role)});
-  const orders = () => state.scene === 'empty' ? [] : store.orders.filter(o => state.role !== 'sales' || o.salesId === 'S-001');
+  const isFinanceRole = () => ['finance','admin'].includes(state.role);
+  const currentAgentId = () => state.role === 'agent' ? 'A-001' : state.role === 'agent-ag002' ? 'AG-002' : null;
+  const isAgentRole = () => Boolean(currentAgentId());
+  const roleName = () => ({finance:'财务',admin:'管理员',sales:'销售',agent:'代理','agent-ag002':'代理',buyer:'采购员工','finance-read':'财务只读',cost:'成本维护',none:'未授权'})[state.role] || '';
+  const teamAPI = () => window.ERPModules.team;
+  const salesScope = () => { try { return teamAPI().resolveSales(state.salesLogin) || {state:'unbound',reason:'当前账号未绑定销售档案。'}; } catch(error) { return {state:'error',reason:error.message}; } };
+  const currentSalesId = () => { const scope=salesScope(); return scope.state==='ready'?scope.salesperson.id:null; };
+  const currentSalesName = () => { const scope=salesScope(); return scope.state==='ready'?scope.salesperson.name:''; };
+  const canCreateOrder = () => state.role==='sales' && salesScope().state==='ready';
+  const actorName = () => {
+    if(state.role==='sales'){const scope=salesScope();return scope.state==='ready'?`${scope.salesperson.name} · ${state.salesLogin}`:`销售未绑定 · ${state.salesLogin}`;}
+    return ({finance:'陈会计 · finance.chen',admin:'管理员 · admin',agent:'青禾代理 · A-001','agent-ag002':'王美玲 · AG-002',buyer:'王采购 · buyer.wang','finance-read':'财务只读 · finance.read',cost:'成本维护员 · cost'})[state.role] || '经办人';
+  };
+  const access = () => ({read:state.role !== 'none',agent:isAgentRole(),agentId:currentAgentId(),create:state.role === 'sales',finance:isFinanceRole(),purchasing:['finance','admin','sales','buyer'].includes(state.role),cost:['finance','admin','sales','finance-read','cost','agent','agent-ag002'].includes(state.role),costEdit:['finance','admin','cost'].includes(state.role),profit:['finance','admin','sales','finance-read','agent','agent-ag002'].includes(state.role),ownPayroll:state.role === 'sales',financePages:['finance','admin','finance-read'].includes(state.role),balanceQuery:['finance','admin','finance-read'].includes(state.role)||(state.role==='sales'&&state.financeBalance),ledgerQuery:['finance','admin','finance-read'].includes(state.role)||(state.role==='sales'&&state.financeLedger),rateQuery:['finance','admin','finance-read'].includes(state.role)||(state.role==='sales'&&state.financeRates),attachments:['finance','admin','sales','agent','agent-ag002'].includes(state.role),config:isFinanceRole()});
+  const orders = () => state.scene === 'empty' ? [] : store.orders.filter(o => M.isOrderVisible(o, state.role, {salesId:currentSalesId(),agentId:currentAgentId()}));
   const current = () => orders().find(o => o.id === state.id);
   const quoteAPI = () => window.ERPModules.quotation;
   const enabledAccounts = () => state.scene === 'no-config' ? [] : store.accounts.filter(a => a.enabled);
@@ -29,8 +42,8 @@
   const empty = (title,text,action = '') => `<div class="od-empty"><h2>${safe(title)}</h2><p>${safe(text)}</p>${action}</div>`;
   const panel = (title,body,action = '',description = '') => `<section class="od-panel"><header class="od-panel-head"><div><h2>${safe(title)}</h2>${description ? `<small>${safe(description)}</small>` : ''}</div><div class="od-actions">${action}</div></header>${body}</section>`;
   const table = (headers,rows,label,cls='') => `<div class="od-tablewrap" role="region" aria-label="${safe(label)}" tabindex="0"><table class="${safe(cls)}"><thead><tr>${headers.map(h => `<th scope="col" class="${Array.isArray(h) ? 'od-number' : ''}">${safe(Array.isArray(h) ? h[0] : h)}</th>`).join('')}</tr></thead><tbody>${rows}</tbody></table></div>`;
-  const badge = (text) => `<span class="od-badge ${['已生效','已完结','启用','已完成'].includes(text) ? 'od-success' : ['待审核','待完结','收款中'].includes(text) ? 'od-warning' : text === '已驳回' ? 'od-rejected' : ''}">${safe(text)}</span>`;
-  const receiptLabel = {pending:'待审核',effective:'已生效',rejected:'已驳回'};
+  const badge = (text) => `<span class="od-badge ${['已生效','已完结','已入账','启用','已完成'].includes(text) ? 'od-success' : ['待审核','待完结','收款中','待入账'].includes(text) ? 'od-warning' : ['已驳回','已取消','已作废（订单取消）','入账失败待重试'].includes(text) ? 'od-rejected' : ''}">${safe(text)}</span>`;
+  const receiptLabel = {pending:'待审核',effective:'已生效',rejected:'已驳回',voided:'已作废（订单取消）'};
   const metadata = pairs => `<dl class="od-metadata">${pairs.map(([label,value]) => `<div><dt>${safe(label)}</dt><dd>${safe(value || '—')}</dd></div>`).join('')}</dl>`;
   const stat = (label,value,note = '') => `<div class="od-stat"><span>${safe(label)}</span><strong>${safe(value)}</strong><small>${safe(note)}</small></div>`;
   function heading(title,description,actions = '') {
@@ -44,7 +57,15 @@
     toastTimer = setTimeout(() => { el.hidden = true; },4500);
   }
   function demo() {
-    return `<details class="od-demo"><summary>原型演示设置 · 权限与异常状态</summary><div class="od-filters">${select('操作身份','demo-role',[['full','销售兼财务 · 完整演示'],['sales','销售林青 · 仅本人'],['finance','财务 · 不可创建订单'],['buyer','员工王采购 · 采购与本人报销'],['approver','采购审批人 · 业务审批'],['cashier','出纳 · 执行付款单'],['finance-read','财务只读 · 不可完结或付款'],['cost','成本维护 · 无利润／附件权限'],['none','未授权 · 无订单权限']],state.role)}${select('页面场景','demo-scene',[['normal','正常数据'],['empty','空数据'],['loading','加载中'],['error','加载失败'],['no-config','无启用账户／成本项']],state.scene)}${select('下一次操作结果','demo-outcome',[['success','成功'],['failure','提交／上传失败'],['conflict','版本／完结冲突'],['proof-error','凭证加载失败'],['unknown','付款结果待核对']],state.outcome)}</div><small>身份只影响订单与财务演示；刷新恢复样例。待定业务建议见订单需求 P4～P8；附件暂演示图片与 PDF，不代表正式上传规范。</small></details>`;
+    const accounts=(window.ERPModules?.team?.accounts?.()||[]);
+    const showPayrollDemo = state.page === 'payroll' && access().finance;
+    const pMonth = /^\d{4}-(0[1-9]|1[0-2])$/.test(state.payrollDemoMonth || '') ? state.payrollDemoMonth : '2026-12';
+    let compMonth = '2026-11';
+    try { compMonth = window.FinanceModel.moveMonth(pMonth, -1); } catch {}
+    const payrollDemoBox = showPayrollDemo
+      ? `<div class="fn-payroll-demo"><div class="fn-payroll-demo-head"><strong>月度工资任务模拟（仅原型演示 · 非正式业务操作）</strong><small>用于模拟定时任务执行及各类异常场景；读取团队管理中当前已保存的基本工资（未保存草稿不参与）。对应完结月份：${safe(compMonth)} · 计划发放日：${safe(pMonth)}-15</small></div><div class="od-filters">${field('演示发放月份','demo-payroll-month',pMonth,'type="month"')}${select('模拟任务场景','demo-payroll-scenario',[['normal','月度工资正常生成（按团队已保存基本工资）'],['task-failure','月度任务执行失败（待手动补生成）'],['partial-failure','部分人员生成成功、部分人员生成失败'],['missing-base','存在基本工资未配置人员（不自动补零）'],['unbooked-orders','上月订单尚未全部入账（阻断生成）'],['repeat-run','重复执行同一月份任务（验证幂等）']],state.payrollDemoScenario||'normal')}<button type="button" class="od-btn" data-fn="demo-run-payroll">执行月度工资任务演示</button></div></div>`
+      : '';
+    return `<details class="od-demo"><summary>原型演示设置 · 权限与异常状态</summary><div class="od-filters">${select('当前切换角色','demo-role',[['finance','财务 · 审核／采购审批／核对／完结／入账／付款'],['admin','管理员 · 全套财务与采购职责（建单请切销售）'],['sales','销售 · 按绑定销售档案查看本人订单'],['agent','代理青禾（A-001）· 冻结归属订单只读'],['agent-ag002','代理王美玲（AG-002）· 冻结归属订单只读'],['buyer','员工王采购 · 本人发起采购与本人报销'],['finance-read','财务只读 · 不可审核、完结或付款'],['cost','成本维护 · 无利润／附件权限'],['none','未授权 · 无订单权限']],state.role)}${select('销售登录账号','demo-sales-account',accounts.length?accounts.map(a=>[a.login,`${a.name} · ${a.login}${a.status==='ENABLED'?'':'（账号停用）'}`]):[['sales.lin','sales.lin']],state.salesLogin)}${select('销售账号绑定演示','demo-sales-binding',[['keep','保持当前绑定'],['unbind','解绑当前登录账号'],['bind-S-001','绑定林青 · S-001'],['bind-SP-001','绑定陈雅婷 · SP-001'],['bind-SP-002','绑定黄柏翰 · SP-002'],['bind-SP-005','绑定林志明 · SP-005'],['toggle-S-001','启用／停用林青档案']],state.salesBindingAction)}${select('页面场景','demo-scene',[['normal','正常数据'],['empty','空数据'],['loading','加载中'],['error','加载失败'],['no-config','无启用账户／成本项']],state.scene)}${select('供应商操作权限','demo-supplier-access',[['auto','自动 · 随当前角色（财务／管理员默认全套）'],['all','全套 · 新增＋修改＋启停'],['create','仅新增'],['edit','仅修改'],['toggle','仅启停'],['none','无供应商权限']],state.supplierAccess)}${select('下一次操作结果','demo-outcome',[['success','成功'],['failure','提交／上传失败'],['conflict','版本／状态冲突'],['proof-error','凭证加载失败'],['unknown','付款结果待核对']],state.outcome)}<label class="od-check"><input type="checkbox" name="demo-finance-balance" ${state.financeBalance?'checked':''}> 查询公司账户余额</label><label class="od-check"><input type="checkbox" name="demo-finance-ledger" ${state.financeLedger?'checked':''}> 查询资金流水</label><label class="od-check"><input type="checkbox" name="demo-finance-rates" ${state.financeRates?'checked':''}> 查询他人提成比例</label></div>${payrollDemoBox}<small>销售身份按当前演示登录账号绑定的销售档案确定；换绑、解绑或停用后重新读取范围，历史订单归属与比例快照不变。三项财务查询权限分别授权，不授予审核、完结或付款能力。</small></details>`;
   }
   function pagination(total,filter) {
     const pages = Math.max(1,Math.ceil(total/6)); filter.page = Math.min(filter.page,pages);
@@ -55,13 +76,31 @@
     const f = state.filters.list, all = orders();
     const result = M.filterOrders(all,f);
     const pages = pagination(result.length,f);
-    const filters = `<form class="od-filters od-order-filters" data-filter>${field('订单号','number',f.number,'type="search" placeholder="输入订单号"')}${field('客户名称','customer',f.customer,'type="search" placeholder="输入客户名称"')}${select('订单状态','status',[['','全部状态'],...['收款中','待完结','已完结'].map(x=>[x,x])],f.status)}${select('币种','currency',[['','全部币种'],['TWD','TWD'],['CNY','CNY']],f.currency)}${select('销售员','sales',[['','全部销售员'],...[...new Map(orders().map(o=>[o.salesId,o.salesperson]))]],f.sales,state.role === 'sales' ? 'disabled' : '')}${select('所属代理','agent',[['','全部归属'],['yes','已关联代理'],['none','无代理']],f.agent)}${select('付款方式','payment',[['','全部方式'],...['订金加尾款','全款','货到付款'].map(x=>[x,x])],f.payment)}${window.ERPDateRange.render('创建时间',f.start,f.end)}<button type="submit" class="od-btn od-primary">查询</button>${btn('重置','reset')}</form>`;
-    const stats = `<div class="od-stats">${stat('全部订单',all.length,'按当前身份可见范围统计')}${stat('收款中',all.filter(o=>M.status(o)==='收款中').length,'仅生效收款计入进度')}${stat('待财务完结',all.filter(o=>M.status(o)==='待完结').length,'收齐含税应收后自动进入')}${stat('已完结',all.filter(o=>o.closed).length,'收款、成本与结算已锁定')}</div>`;
+    const filters = `<form class="od-filters od-order-filters" data-filter>${field('订单号','number',f.number,'type="search" placeholder="输入订单号"')}${field('客户名称','customer',f.customer,'type="search" placeholder="输入客户名称"')}${select('订单状态','status',[['','全部状态'],...['收款中','待完结','已完结','已取消'].map(x=>[x,x])],f.status)}${select('入账状态','booking',[['','全部入账状态'],['pending','待入账'],['failed','入账失败待重试'],['booked','已入账']],f.booking||'')}${select('币种','currency',[['','全部币种'],['TWD','TWD'],['CNY','CNY']],f.currency)}${select('销售员','sales',[['','全部销售员'],...[...new Map(all.map(o=>[o.salesId,o.salesperson]))]],f.sales,state.role === 'sales' ? 'disabled' : '')}${select('所属代理','agent',[['','全部归属'],['yes','已关联代理'],['none','无代理']],f.agent,access().agent ? 'disabled' : '')}${select('付款方式','payment',[['','全部方式'],...['订金加尾款','全款','货到付款'].map(x=>[x,x])],f.payment)}${window.ERPDateRange.render('创建时间',f.start,f.end)}<button type="submit" class="od-btn od-primary">查询</button>${btn('重置','reset')}</form>`;
+    const pendingBookCount = all.filter(o => o.closed?.bookingStatus === 'pending').length;
+    const cancelledCount = all.filter(o => o.cancelled).length;
+    const stats = `<div class="od-stats">${stat('全部订单',all.length,cancelledCount ? `含已取消 ${cancelledCount} 单 · 按当前身份可见` : '按当前身份可见范围统计')}${stat('收款中 / 待完结',`${all.filter(o=>M.status(o)==='收款中').length} / ${all.filter(o=>M.status(o)==='待完结').length}`,'仅生效收款计入收齐进度')}${stat('已完结 · 待入账',pendingBookCount,'满 10 个自然日自动入账或手动入账')}${stat('已完结 · 已入账',all.filter(o=>o.closed && o.closed.bookingStatus !== 'pending').length,'财务结果、流水与提成已锁定')}</div>`;
     const rows = result.slice((f.page-1)*6,f.page*6).map(o => {
       const received = M.receipts(o), due = BigInt(o.total) + BigInt(o.tax), progress = due ? Number(received * 100n / due) : 100;
-      return `<tr><td>${btn(o.number,'detail',o.id,'od-link od-order')}<small>${o.quote ? '报价转入' : '直接创建'}</small></td><td><strong>${safe(o.customer)}</strong><small>${safe(o.contact || '未填写联系人')}</small></td><td>${safe(o.salesperson)}<small>${safe(o.agent)}</small></td><td class="od-number">${money(o.total,o.currency)}<small>税金 ${money(o.tax,o.currency)}</small></td><td>${money(received,o.currency)} / ${money(due,o.currency)}<span class="od-progress"><i style="width:${Math.min(100,progress)}%"></i></span><small>待审核 ${money(M.receipts(o,'pending'),o.currency)}</small></td><td>${badge(M.status(o))}</td><td class="od-muted">${safe(o.created)}</td><td>${btn('查看详情','detail',o.id,'od-link')}</td></tr>`;
+      const st = M.status(o), bSt = M.bookingStatus(o);
+      const bookSub = !o.closed ? (o.cancelled ? `<small>已作废 ${o.receipts.length} 笔收款</small>` : '')
+        : o.closed.bookingStatus === 'pending'
+          ? `<small>${badge(bSt)} 计划 ${safe((o.closed.plannedBookAt || '').slice(0,10))}</small>`
+          : `<small>${badge('已入账')} ${o.closed.bookSource === 'auto' ? '自动' : '手动'} · ${safe((o.closed.bookedAt || o.closed.booked || '').slice(0,10))}</small>`;
+      const receiptCell = o.cancelled
+        ? `<span>已取消</span><small>取消前有效 ${money(o.cancelled.effectiveBefore, o.currency)} · 全部作废</small>`
+        : `${money(received,o.currency)} / ${money(due,o.currency)}<span class="od-progress"><i style="width:${Math.min(100,progress)}%"></i></span><small>待审核 ${money(M.receipts(o,'pending'),o.currency)}</small>`;
+      return `<tr><td>${btn(o.number,'detail',o.id,'od-link od-order')}<small>${o.quote ? '报价转入' : '直接创建'}</small></td><td><strong>${safe(o.customer || '未填写客户')}</strong><small>${safe(o.contact || '未填写联系人')}</small></td><td>${safe(o.salesperson)}<small>${safe(o.agent)}</small></td><td class="od-number">${money(o.total,o.currency)}<small>税金 ${money(o.tax,o.currency)}</small></td><td>${receiptCell}</td><td>${badge(st)}${bookSub}</td><td class="od-muted">${safe(o.created)}</td><td>${btn('查看详情','detail',o.id,'od-link')}</td></tr>`;
     }).join('');
-    return heading('订单列表','从成交到收款、成本与结算，跟进每一张订单。',`${btn('报价转单','quote-picker','','',!access().create)}${btn('新建订单','new','','od-primary',!access().create)}`)+`<div class="od-work">${!access().create ? notice('当前身份没有销售建单能力；财务身份可处理收款与完结。') : ''}${stats}<section class="od-panel">${filters}${result.length ? table(['订单号 / 来源','客户','销售员 / 代理',['总售价 / 税金'],'生效收款 / 含税应收','状态','创建时间','操作'],rows,'订单列表')+pages : empty(all.length ? '没有符合条件的订单' : '暂无订单',all.length ? '调整筛选条件后重新查询。' : '从报价创建，或选择已有商品、手动填写商品信息。',btn(all.length ? '重置筛选' : '新建订单',all.length ? 'reset' : 'new','','',!access().create && !all.length))}</section><p class="od-muted">订单售价与收款按订单币种展示；内部成本、结算与利润统一 CNY。不同币种不合计。</p>${demo()}</div>`;
+    const roleBanner = access().agent
+      ? notice(`当前以代理本人（${safe(actorName())}）只读查看订单。可见范围严格按订单创建时冻结的代理归属判断；销售员改绑后原代理仍可查看此前归属订单，当前「我的销售」名单不替代历史订单范围。不可修改、取消、录收款、审核、入账或付款。`)
+      : state.role==='sales' && state.salesScopeState!=='ready'
+        ? notice(`当前演示登录账号 ${safe(state.salesLogin)} 不能作为销售访问订单：${safe(state.salesScopeReason||'未绑定启用的销售档案')}历史订单归属与创建账号不变，财务或管理员仍可查询；请先绑定启用的销售档案。`)
+        : !access().create
+          ? notice('当前角色没有销售建单能力；兼任销售需切换为销售角色建单，财务／管理员角色可处理收款、采购审批、完结、入账与付款。')
+          : '';
+    const canCreate=canCreateOrder();
+    return heading('订单列表','从成交到收款、成本、完结与独立入账，跟进每一张订单。',`${btn('报价转单','quote-picker','','',!canCreate)}${btn('新建订单','new','','od-primary',!canCreate)}`)+`<div class="od-work">${roleBanner}${stats}<section class="od-panel">${filters}${result.length ? table(['订单号 / 来源','客户','销售员 / 代理',['总售价 / 税金'],'生效收款 / 含税应收','状态 / 入账','创建时间','操作'],rows,'订单列表')+pages : empty(all.length ? '没有符合条件的订单' : '暂无订单',all.length ? '调整筛选条件后重新查询。' : '从报价创建，或选择已有商品、手动填写商品信息。',btn(all.length ? '重置筛选' : canCreate ? '新建订单' : '联系管理员绑定销售档案',all.length ? 'reset' : 'new','','',!all.length&&!canCreate))}</section><p class="od-muted">订单售价与收款按订单币种展示；内部成本、结算与利润统一 CNY。不同币种不合计。</p>${demo()}</div>`;
   }
   const summary = draft => {
     const sale = M.sale(draft), tax = M.tax(draft);
@@ -108,48 +147,109 @@
   }
   function newPage() {
     const d = state.draft;
-    const customer = `<div class="od-panel-body od-grid">${field('客户名称 *','customer',d.customer,'maxlength="256"')}${field('客户联系人','contact',d.contact,'maxlength="64"')}${field('客户联系电话','phone',d.phone,'maxlength="64"')}<div class="od-field"><span>快捷填写</span>${btn('收货联系信息同客户','copy-customer')}</div>${field('收货人','recipient',d.recipient,'maxlength="64"')}${field('收货电话','recipientPhone',d.recipientPhone,'maxlength="64"')}<div class="od-wide">${field('收货地址','address',d.address,'maxlength="512"','收货字段必填性尚待确认，本轮允许留空并在保存前提示核对。')}</div></div>`;
+    const customer = `<div class="od-panel-body od-grid">${field('客户名称','customer',d.customer,'maxlength="256"')}${field('客户联系人','contact',d.contact,'maxlength="64"')}${field('客户联系电话','phone',d.phone,'maxlength="64"')}<div class="od-field"><span>快捷填写</span>${btn('收货联系信息同客户','copy-customer')}</div>${field('收货人','recipient',d.recipient,'maxlength="64"')}${field('收货电话','recipientPhone',d.recipientPhone,'maxlength="64"')}<div class="od-wide">${field('收货地址','address',d.address,'maxlength="512"','客户与收货信息均按需填写，不设强制必填。')}</div></div>`;
     const productActions = `<div class="od-product-currency">${select('整单币种','currency',[['CNY','CNY · 人民币'],['TWD','TWD · 新台币']],d.currency,d.quote ? 'disabled' : '')}</div>${d.quote ? '' : `${btn('选取商品','sku-picker')}${btn('手动添加商品','add-manual')}`}`;
     const invoice = `<div class="od-field"><span>开票选择</span><div class="od-invoice-compact">${select('开票选择','invoice',[['none','不开票'],['rate','开票 · 按税金点'],['amount','开票 · 直接税额']],d.invoice)}${d.invoice !== 'none' ? `<div id="od-tax-field" data-unit="${d.invoice === 'rate' ? '%' : safe(d.currency)}">${field(d.invoice === 'rate' ? '税金点（%） *' : `税金（${d.currency}） *`,'taxInput',d.taxInput,`inputmode="decimal" placeholder="${d.invoice === 'rate' ? '请输入税点' : '请输入税额'}"`,d.invoice === 'rate' ? '输入 5 表示 5%，税金加入订单应收。' : '税金与订单币种一致，请核对直接税额。')}</div>` : ''}</div></div>`;
     const rows = d.rows.map(orderLine).join('');
     const goods = rows ? `<div class="od-edit-list"><div class="od-edit-head" aria-hidden="true"><span>商品信息</span><span>规格 / SKU</span><span>数量 *</span><span>成交单价（${safe(d.currency)}）*</span><span class="od-number">小计</span><span>操作</span></div>${rows}<footer class="od-goods-footer"><span>共 ${d.rows.length} 项</span><strong>${d.quote ? '商品合计 · 整单优惠后' : '订单商品合计'} <output data-order-goods-total aria-live="polite">${money(M.sale(d),d.currency)}</output></strong></footer></div>` : empty('尚未添加商品','从商品库选择，或手动填写本单的商品信息。');
-    return heading('新建订单',d.quote ? `报价 ${d.quote.number} · 保留原快照、数量、单价及两级优惠。` : '选择已有商品，或手动填写商品信息，也可以搭配使用。',`${btn('取消','back')}${btn(state.busy ? '正在创建…' : '创建订单','save-order','','od-primary',state.busy)}`)+`<div class="od-work"><form class="od-editor" data-order-form novalidate>${notice('草稿尚未编号。P4～P8 仍为待定建议：本原型按一报价一订单及共享日期流水演示；零价订单会提示核对，收货字段暂选填。')}<div class="od-notice">${metadata([['所属销售员',orderIdentityPreview().sales],['实际创建账号','sales.lin'],['下单时代理',orderIdentityPreview().agent],['本次提成比例预览',orderIdentityPreview().rates],['订单来源',d.quote ? d.quote.number : '直接创建']])}</div>${panel('客户与收货',customer)}${panel(`订单商品 · ${d.rows.length} 项`,`${goods}${state.errors.rows ? `<p class="od-error od-panel-body">${safe(state.errors.rows)}</p>` : ''}`,productActions,d.quote ? '币种沿用原报价，商品与成交条件只读。' : '所有商品与收款沿用整单币种，不自动换汇。')}${panel('付款与开票',`<div class="od-panel-body od-grid">${select('付款方式','payment',['订金加尾款','全款','货到付款'].map(x=>[x,x]),d.payment)}${invoice}<label class="od-field od-wide"><span>订单备注</span><textarea name="note" maxlength="1024" rows="3">${safe(d.note)}</textarea></label></div>${d.quote ? `<div class="od-panel-body">${notice(`原报价整单优惠：${safe(d.quote.discountText)}；原总价 ${money(d.quote.original,d.currency)}，行优惠后 ${money(d.quote.subtotal,d.currency)}，最终成交 ${money(d.quote.total,d.currency)}。`)}</div>` : ''}<div id="od-draft-summary">${summary(d)}</div>`)}<div class="od-actions">${btn('取消','back')}${btn(state.busy ? '正在创建…' : '创建订单','save-order','','od-primary',state.busy)}</div></form>${demo()}</div>`;
+    return heading('新建订单',d.quote ? `报价 ${d.quote.number} · 保留原快照、数量、单价及两级优惠。` : '选择已有商品，或手动填写商品信息，也可以搭配使用。',`${btn('取消','back')}${btn(state.busy ? '正在创建…' : '创建订单','save-order','','od-primary',state.busy)}`)+`<div class="od-work"><form class="od-editor" data-order-form novalidate>${notice('草稿尚未编号；订单流水自然扩位。客户与收货信息按需填写；正式创建时冻结当前销售及有效代理快照。')}<div class="od-notice">${metadata([['所属销售员',orderIdentityPreview().sales],['实际创建账号',state.salesLogin],['下单时代理',orderIdentityPreview().agent],['本次提成比例预览',orderIdentityPreview().rates],['订单来源',d.quote ? d.quote.number : '直接创建']])}</div>${panel('客户与收货',customer)}${panel(`订单商品 · ${d.rows.length} 项`,`${goods}${state.errors.rows ? `<p class="od-error od-panel-body">${safe(state.errors.rows)}</p>` : ''}`,productActions,d.quote ? '币种沿用原报价，商品与成交条件只读。' : '所有商品与收款沿用整单币种，不自动换汇。')}${panel('付款与开票',`<div class="od-panel-body od-grid">${select('付款方式','payment',['订金加尾款','全款','货到付款'].map(x=>[x,x]),d.payment)}${invoice}<label class="od-field od-wide"><span>订单备注</span><textarea name="note" maxlength="1024" rows="3">${safe(d.note)}</textarea></label></div>${d.quote ? `<div class="od-panel-body">${notice(`原报价整单优惠：${safe(d.quote.discountText)}；原总价 ${money(d.quote.original,d.currency)}，行优惠后 ${money(d.quote.subtotal,d.currency)}，最终成交 ${money(d.quote.total,d.currency)}。`)}</div>` : ''}<div id="od-draft-summary">${summary(d)}</div>`)}<div class="od-actions">${btn('取消','back')}${btn(state.busy ? '正在创建…' : '创建订单','save-order','','od-primary',state.busy)}</div></form>${demo()}</div>`;
   }
   function goods(order) {
-    return panel('商品明细',table(['商品图片','来源 / 商品','规格 / 快照',['单价'],'数量',['成交金额'],'备注'],order.rows.map(r=>`<tr><td class="od-goods-photo">${selection.thumbnail(r.snapshot || {name:r.name})}</td><td>${badge(r.source === 'sku' ? '系统商品' : '手动录入')}<div>${safe(r.name)}</div><small>${safe(r.sku || '仅用于本订单')}</small></td><td>${safe(r.spec || '—')}<small>${r.source === 'sku' ? `快照 V${safe(r.version || 1)} · 精度 ${r.scale}` : '手动填写'}</small></td><td class="od-number">${safe(r.price)} ${order.currency}</td><td>${safe(r.qty)} ${safe(r.unit)}</td><td class="od-number">${money(r.dealAmount ?? M.line(r),order.currency)}${r.discountText ? `<small>行优惠 ${safe(r.discountText)}</small>` : ''}</td><td>${safe(r.note || '—')}</td></tr>`).join(''),'订单商品')+summary({...order,quote:order.quote,rows:order.rows,taxInput:order.taxInput})+(order.quote ? `<div class="od-panel-body">${notice(`报价整单优惠 ${safe(order.quote.discountText)}；总售价沿用原最终报价 ${money(order.total,order.currency)}。`)}</div>` : ''))+panel('客户与收货',`<div class="od-panel-body">${metadata([['客户名称',order.customer],['客户联系人',order.contact],['客户电话',order.phone],['收货人',order.recipient],['收货电话',order.recipientPhone],['收货地址',order.address],['付款方式',order.payment],['开票',order.invoice === 'none' ? '不开票' : order.invoice === 'rate' ? `需要开票 · ${order.taxInput}%` : '需要开票 · 直接税额'],['订单备注',order.note]])}</div>`);
+    const canNotes = M.canMaintainNotes(order, access(), currentSalesId());
+    const noteLogs = order.noteLogs || [];
+    const noteHistory = panel('备注修改记录', noteLogs.length
+      ? table(['修改时间','操作人 / 角色','变更内容（修改前 → 修改后）'], noteLogs.slice().reverse().map(log => `<tr><td>${safe(log.time)}</td><td>${safe(log.actor)}<small>${safe(log.role || '—')}</small></td><td class="od-wrap">${log.changes.map(c => `<div><strong>${safe(c.target)}</strong>：${safe(c.before)} → ${safe(c.after)}</div>`).join('')}</td></tr>`).join(''), '备注修改记录')
+      : empty('暂无备注修改记录', '正式订单的商品、数量、单价、币种、优惠、税金及状态均已锁定；订单备注与行备注可按权限补充说明并留痕。'), canNotes ? btn('维护订单与行备注','edit-notes',order.id) : '');
+    return panel('商品明细',table(['商品图片','来源 / 商品','规格 / 快照',['单价'],'数量',['成交金额'],'备注'],order.rows.map(r=>`<tr><td class="od-goods-photo">${selection.thumbnail(r.snapshot || {name:r.name})}</td><td>${badge(r.source === 'sku' ? '系统商品' : '手动录入')}<div>${safe(r.name)}</div><small>${safe(r.sku || '仅用于本订单')}</small></td><td>${safe(r.spec || '—')}<small>${r.source === 'sku' ? `快照 V${safe(r.version || 1)} · 精度 ${r.scale}` : '手动填写'}</small></td><td class="od-number">${safe(r.price)} ${order.currency}</td><td>${safe(r.qty)} ${safe(r.unit)}</td><td class="od-number">${money(r.dealAmount ?? M.line(r),order.currency)}${r.discountText ? `<small>行优惠 ${safe(r.discountText)}</small>` : ''}</td><td class="od-wrap">${safe(r.note || '—')}</td></tr>`).join(''),'订单商品')+summary({...order,quote:order.quote,rows:order.rows,taxInput:order.taxInput})+(order.quote ? `<div class="od-panel-body">${notice(`报价整单优惠 ${safe(order.quote.discountText)}；总售价沿用原最终报价 ${money(order.total,order.currency)}。`)}</div>` : ''),canNotes ? btn('维护备注','edit-notes',order.id) : '','正式商品、SKU、快照、规格、数量、单价、币种、优惠及金额已锁定；备注维护不影响业务状态或财务结果。')+panel('客户与收货',`<div class="od-panel-body">${metadata([['客户名称',order.customer],['客户联系人',order.contact],['客户电话',order.phone],['收货人',order.recipient],['收货电话',order.recipientPhone],['收货地址',order.address],['付款方式',order.payment],['开票',order.invoice === 'none' ? '不开票' : order.invoice === 'rate' ? `需要开票 · ${order.taxInput}%` : '需要开票 · 直接税额'],['订单备注',order.note]])}</div>`)+noteHistory;
   }
   function receiptPanel(o) {
     const due = BigInt(o.total) + BigInt(o.tax), got = M.receipts(o), pending = M.receipts(o,'pending');
-    return notice(`含税应收 ${money(due,o.currency)} · 生效 ${money(got,o.currency)} · 待审 ${money(pending,o.currency)} · ${got > due ? '超收 ' + money(got-due,o.currency) : '未收 ' + money(due-got,o.currency)}。待审及驳回金额不计入收齐。`)+panel('逐笔收款',o.receipts.length ? table(['收款分类',['金额'],'收款账户','来源 / 录入人','状态','收款时间','操作'],o.receipts.map(r=>`<tr><td>${safe(r.category)}</td><td class="od-number">${money(r.amount,o.currency)}</td><td>${safe(r.account.title)}<small>${safe(r.account.number)}</small></td><td>${safe(r.source === 'finance' ? '财务直接录入' : '销售提交')}<small>${safe(r.actor)}</small></td><td>${badge(receiptLabel[r.status])}</td><td>${safe(r.time.replace('T',' '))}</td><td><div class="od-actions">${btn(r.status === 'pending' && access().finance && !o.closed ? '审核' : '查看','receipt-view',r.id,'od-link')}${r.status === 'rejected' && access().create && o.salesId === 'S-001' && !o.closed ? btn('补正重提','receipt-fix',r.id,'od-link') : ''}</div></td></tr>`).join(''),'逐笔收款') : empty('暂无收款','每次收款须选择账户并上传至少一份凭证。'),access().finance || (access().create && o.salesId === 'S-001') ? btn('录入收款','receipt-new','','od-primary',!!o.closed) : '');
+    const summaryNotice = o.cancelled
+      ? notice(`本单已取消，全部销售收款已统一作废（共 ${o.receipts.length} 笔；取消前已确认收款 ${money(o.cancelled.effectiveBefore, o.currency)}，取消前待审 ${money(o.cancelled.pendingBefore, o.currency)}）。原金额、取消前状态、凭证及审核历史完整保留，不生成退款、公司资金冲销或提成。`)
+      : notice(`含税应收 ${money(due,o.currency)} · 生效 ${money(got,o.currency)} · 待审 ${money(pending,o.currency)} · ${got > due ? '超收 ' + money(got-due,o.currency) : '未收 ' + money(due-got,o.currency)}。待审及驳回金额不计入收齐；待审收款审批前可修改留痕，通过后锁定。`);
+    const canAdd = !o.closed && !o.cancelled && (access().finance || (access().create && o.salesId === currentSalesId()));
+    const effectiveReceipts = o.cancelled ? [] : o.receipts.filter(r => r.status === 'effective');
+    const customerRefunds = o.customerRefunds || [];
+    const refundPanelBody = o.cancelled
+      ? empty('订单取消审批作废不等于已退款', '已取消订单的全部销售收款均已统一作废并保留取消前历史，不显示为已退款，也不生成公司 CNY 资金流水或余额变动。')
+      : notice(`客户侧服务商退款核对固定使用订单原币（${o.currency}），保留原收款历史；不自动生成公司 CNY 资金流水、不自动换汇、不改变公司账户余额。若涉及公司实际 CNY 差额退款，请另在财务管理「资金流水」登记。`)
+        + (customerRefunds.length
+          ? table(['核对编号','关联原收款',[`原币退款金额（${o.currency}）`],'服务商退款时间','核对结果','核对人 / 说明','操作'], customerRefunds.map(item => `<tr><td>${btn(item.id,'customer-refund-view',item.id,'od-link')}</td><td>${safe(item.receiptId)} · ${safe(item.receiptCategory)}<small>原收款 ${money(item.receiptAmount, item.currency)}</small></td><td class="od-number">${money(item.amount, item.currency)}<small>无公司 CNY 流水</small></td><td>${safe(item.time.replace('T',' '))}</td><td>${badge(item.result)}</td><td class="od-wrap">${safe(item.actor)}<small>${safe(item.reason)}</small></td><td>${btn('查看','customer-refund-view',item.id,'od-link')}</td></tr>`).join(''), '客户侧退款核对记录')
+          : empty('暂无服务商客户退款核对记录', effectiveReceipts.length ? '有权财务／管理员可关联已生效原收款登记服务商原币退款核对，仅留核对轨迹，不改变公司 CNY 资金或原收款历史。' : '需存在已生效的客户原收款后，才可关联登记客户侧退款核对。'));
+    const refundPanelAction = !o.cancelled && access().finance ? btn('登记客户退款核对','customer-refund-new','','',!effectiveReceipts.length) : '';
+    return summaryNotice+panel('逐笔收款',o.receipts.length ? table(['收款分类',['金额'],'收款账户','来源 / 录入人','状态 / 版本','收款时间','操作'],o.receipts.map(r=>{
+      const canAudit = r.status === 'pending' && access().finance && !o.closed && !o.cancelled;
+      const canEditPending = M.canEditPendingReceipt(o, r, access(), currentSalesId());
+      const canFix = r.status === 'rejected' && access().create && o.salesId === currentSalesId() && !o.closed && !o.cancelled;
+      const refSum = M.customerRefundSummary(o, r.id);
+      const statusMeta = r.status === 'voided'
+        ? `<small>取消前：${safe(receiptLabel[r.voidedBeforeStatus] || r.voidedBeforeStatus || '—')}</small>`
+        : `<small>V${r.version || 1}${r.editLogs?.length ? ` · 已修改 ${r.editLogs.length} 次` : ''}${refSum.total > 0n ? ` · 客户侧核对退回 ${money(refSum.total, o.currency)}` : ''}</small>`;
+      return `<tr><td>${safe(r.category)}</td><td class="od-number">${money(r.amount,o.currency)}</td><td>${safe(r.account.title)}<small>${safe(r.account.number)}</small></td><td>${safe(r.source === 'finance' ? '财务直接录入' : '销售提交')}<small>${safe(r.actor)}</small></td><td>${badge(receiptLabel[r.status])}${statusMeta}</td><td>${safe(r.time.replace('T',' '))}</td><td><div class="od-actions">${btn(canAudit ? '审核' : '查看','receipt-view',r.id,'od-link')}${canEditPending ? btn('修改','receipt-edit',r.id,'od-link') : ''}${canFix ? btn('补正重提','receipt-fix',r.id,'od-link') : ''}</div></td></tr>`;
+    }).join(''),'逐笔收款') : empty('暂无收款','每次收款须选择账户并上传至少一份凭证。'),canAdd ? btn('录入收款','receipt-new','','od-primary') : (access().finance || (access().create && o.salesId === currentSalesId())) ? btn('录入收款','receipt-new','','od-primary',true) : '')+panel('客户侧退款核对（服务商原币 · 不入公司 CNY 账）', refundPanelBody, refundPanelAction);
   }
   function costPanel(o) {
     if (!access().cost) return panel('订单成本',empty('无成本查看权限','成本及利润按单独能力授权，请联系管理员。'));
     const c = M.costs(o);
-    return `<div class="od-stats">${stat('采购成本',money(c.purchase),'按已完成采购来源归集')}${stat('其他成本',money(c.other),'人工成本项')}${stat('总成本',money(c.total),'采购成本仅计入一次')}${stat('利润',o.closed && access().profit ? money(o.closed.profit) : '—',access().profit ? '财务完结后确认' : '无利润查看权限')}</div>`+panel('成本明细',o.costs.length ? table(['成本项',['金额 · CNY'],'来源','发生时间','记录人 / 备注'],o.costs.map(c=>`<tr><td>${safe(c.name)}</td><td class="od-number">${money(c.amount)}</td><td>${safe(c.source || '人工录入')}</td><td>${safe(c.time)}</td><td>${safe(c.actor)}<small>${safe(c.note || '')}</small></td></tr>`).join(''),'订单成本') : empty('暂无成本','从启用的成本项中选择；采购成本由采购完成操作按来源归集。'),btn('录入成本','add-cost','','od-primary',!!o.closed||!access().costEdit),'成本不代表公司付款；采购与其他成本分开汇总。');
+    const profitText = o.cancelled ? '已取消 · 不计提' : o.closed && access().profit ? money(o.closed.profit) : '—';
+    const profitNote = o.cancelled ? '取消订单不再新增成本或提成' : !access().profit ? '无利润查看权限' : o.closed?.bookingStatus === 'pending' ? '待入账预览利润（入账前修订可同步调整人工成本）' : o.closed ? '已入账锁定利润' : '财务完结后预览，入账后锁定';
+    const costHint = o.closed?.bookingStatus === 'pending' && access().finance ? '已完结待入账期间，如需修订人工成本请前往「完结与入账」分区使用「修订入账前数据」留痕保存。' : '成本不代表公司付款；采购与其他成本分开汇总。';
+    return `<div class="od-stats">${stat('采购成本',money(c.purchase),'按已完成采购来源归集')}${stat('其他成本',money(c.other),'人工成本项')}${stat('总成本',money(c.total),'采购成本仅计入一次')}${stat('利润',profitText,profitNote)}</div>`+panel('成本明细',o.costs.length ? table(['成本项',['金额 · CNY'],'来源','发生时间','记录人 / 备注'],o.costs.map(c=>`<tr><td>${safe(c.name)}</td><td class="od-number">${money(c.amount)}</td><td>${safe(c.source || '人工录入')}</td><td>${safe(c.time)}</td><td>${safe(c.actor)}<small>${safe(c.note || '')}</small></td></tr>`).join(''),'订单成本') : empty('暂无成本','从启用的成本项中选择；采购成本由采购完成操作按来源归集。'),access().costEdit ? btn('录入成本','add-cost','','od-primary',!!o.closed||!!o.cancelled) : '',costHint);
   }
   function purchasePanel(o) {
     return finance.orderPurchasesPanel(o);
   }
   function closePanel(o) {
-    if (!access().profit) return panel('完结记录',empty('无完结及利润查看权限','财务完结能力与订单查询分别授权。'));
-    if (!o.closed) return finance.completionPanel(o)+panel('财务完结',empty('尚未完结',M.status(o) === '待完结' ? '收齐仅代表待完结；核对成本后填写不含税 CNY 收入。' : '同币种生效收款达到总售价加税金后，可以进入财务完结。',btn('完结订单','close-order','','od-primary',!access().finance || M.status(o) !== '待完结')));
-    const summary=finance.completionPanel(o);if(o.closed?.financeComplete)return summary;
-    const c = o.closed;
-    return summary+panel('财务完结记录',`<div class="od-panel-body">${metadata([['不含税收入',money(c.amount)],['采购成本',money(c.purchase)],['其他成本',money(c.other)],['订单利润',money(c.profit)],['参考汇率',c.reference == null ? '不适用（总售价为 0）' : `1 ${o.currency} ≈ ${Number(c.reference)/1000000} CNY`],['参考汇率来源',c.rateSource],['完结人',c.actor],['完结时间',c.time]])}<div style="margin-top:20px">${notice('税金不计入利润；采购成本只扣一次。完结不再生成客户收款、公司付款或提成发放。')}</div></div>`);
+    if (!access().profit) return panel('完结与入账记录',empty('无完结及利润查看权限','财务完结能力与订单查询分别授权。'));
+    if (o.cancelled) {
+      return panel('完结与入账记录', empty('订单已取消，不可完结或入账', `本单已于 ${o.cancelled.time} 由 ${o.cancelled.actor} 取消，永久不可恢复；不产生完结收入、公司账户入账或提成。`)) + finance.orderProblemPanel(o);
+    }
+    if (!o.closed) return finance.completionPanel(o)+panel('财务完结',empty('尚未完结',M.status(o) === '待完结' ? '收齐仅代表待完结；核对成本且有效关联采购全部闭环后，填写服务商人民币结算金额完成完结（进入待入账预览）。' : '同币种生效收款达到总售价加税金后，可以进入财务完结。',access().finance ? btn('完结订单','close-order','','od-primary',M.status(o) !== '待完结') : ''));
+    return finance.completionPanel(o);
   }
   function detailPage() {
     const o = current();
     if (!o) { state.mode='list'; return listPage(); }
-    const due = BigInt(o.total)+BigInt(o.tax), got=M.receipts(o);
-    const tabs = [['goods','商品与客户'],['receipts','收款记录'],['costs','订单成本'],['purchases','关联采购'],['closing','完结记录']];
-    return heading(o.number,`${o.customer} · ${o.quote ? '报价转入' : '直接创建'} · ${M.status(o)}`,`${btn('返回列表','back')}${btn('完结订单','close-order','','od-primary',!access().finance || M.status(o)!=='待完结')}`)+`<div class="od-work">${o.closed ? notice('已完结 · 本订单只读。禁止再增加采购、成本及收款，也不能通过审核待审款绕过锁定。') : ''}<div class="od-stats">${stat('总售价',money(o.total,o.currency),'税金 ' + money(o.tax,o.currency))}${stat('含税订单应收',money(due,o.currency),'总售价 + 税金')}${stat('生效收款',money(got,o.currency),'待审核 ' + money(M.receipts(o,'pending'),o.currency))}${stat(got>due ? '超收金额' : '未收金额',money(got>due ? got-due : due-got,o.currency),M.status(o))}</div>${panel('订单信息',`<div class="od-panel-body">${metadata([['所属销售员',o.salesperson+' · '+o.salesId],['下单时代理',o.agent],['实际创建账号',o.creator],['创建时间',o.created],['来源报价',o.quote?.number || '无'],['付款方式',o.payment],['订单状态',M.status(o)],['成交条件','正式创建后只读（本轮建议）']])}</div>`)}<nav class="od-tabs" aria-label="订单详情分区">${tabs.map(([id,label])=>`<button type="button" data-od="tab" data-id="${id}" aria-pressed="${state.tab === id}">${label}${id === 'receipts' ? ` (${o.receipts.length})` : ''}</button>`).join('')}</nav>${({goods,receipts:receiptPanel,costs:costPanel,purchases:purchasePanel,closing:closePanel})[state.tab](o)}${demo()}</div>`;
+    const due = BigInt(o.total)+BigInt(o.tax), got=M.receipts(o), st=M.status(o), bSt=M.bookingStatus(o);
+    const tabs = [['goods','商品与客户'],['receipts','收款记录'],['costs','订单成本'],['purchases','关联采购'],['closing','完结与入账']];
+    const headerActions = [
+      btn('返回列表','back'),
+      M.canMaintainNotes(o, access(), currentSalesId()) ? btn('维护备注','edit-notes',o.id) : '',
+      M.canCancelOrder(o, access(), currentSalesId()) ? btn('取消订单','cancel-order',o.id,'od-danger') : '',
+      !o.cancelled && !o.closed && access().finance ? btn('完结订单','close-order','','od-primary',st !== '待完结') : '',
+      o.closed?.bookingStatus === 'pending' && access().finance ? btn('手动入账','manual-book',o.id,'od-primary') : ''
+    ].filter(Boolean).join('');
+    const topBanner = o.cancelled
+      ? `<div class="od-cancel-banner" role="alert"><strong>订单已取消 · 永久不可恢复</strong><p>取消原因：${safe(o.cancelled.reason)}</p><small>操作人：${safe(o.cancelled.actor)}${o.cancelled.role ? `（${safe(o.cancelled.role)}）` : ''} · 取消时间：${safe(o.cancelled.time)} · 取消前状态：${safe(o.cancelled.previousStatus)} · 取消前已确认收款：${money(o.cancelled.effectiveBefore, o.currency)} · 本单全部销售收款已作废（不生成退款或公司资金冲销），原报价保持锁定，关联采购独立跟进。</small></div>`
+      : o.closed?.bookingStatus === 'pending'
+        ? notice(`已完结 · ${bSt}（当前 V${o.closed.version}）。完结仅保存结算、成本和利润预览，尚未增加公司余额、生成收入流水或正式提成；计划满 10 个自然日（${safe(o.closed.plannedBookAt)}）自动入账，或由财务手动入账。${o.closed.lastBookingFailed ? ' 上次入账失败：' + safe(o.closed.bookingError) : ''}`)
+        : o.closed
+          ? notice(`已完结 · 已入账（${o.closed.bookSource === 'auto' ? '满 10 天自动入账' : '财务手动入账'} · ${safe(o.closed.bookedAt || o.closed.booked)} · V${o.closed.bookedVersion || o.closed.version}）。财务结果与正式商品字段均已锁定；可按权限继续补充订单与行备注。`)
+          : '';
+    const agentNotice = access().agent
+      ? notice(`代理本人只读视角（建单冻结归属：${safe(o.commissionSnapshot?.agent || o.agent)}）。可查看订单明细、成本、利润及关联问题依据，不能修改、取消、录收款、审核、入账或付款。`)
+      : '';
+    const statusText = o.closed ? `${st} · ${bSt}` : st;
+    const fourthStat = o.cancelled
+      ? stat('取消前已确认收款', money(o.cancelled.effectiveBefore, o.currency), `全部 ${o.receipts.length} 笔收款已作废`)
+      : stat(got>due ? '超收金额' : '未收金额',money(got>due ? got-due : due-got,o.currency),statusText);
+    return heading(o.number,`${o.customer || '未填写客户'} · ${o.quote ? '报价转入' : '直接创建'} · ${statusText}`,headerActions)+`<div class="od-work">${agentNotice}${topBanner}<div class="od-stats">${stat('总售价',money(o.total,o.currency),'税金 ' + money(o.tax,o.currency))}${stat('含税订单应收',money(due,o.currency),'总售价 + 税金')}${stat(o.cancelled ? '当前有效收款' : '生效收款',money(got,o.currency),o.cancelled ? '订单取消后全部作废' : '待审核 ' + money(M.receipts(o,'pending'),o.currency))}${fourthStat}</div>${panel('订单信息',`<div class="od-panel-body">${metadata([['所属销售员',o.salesperson+' · '+o.salesId],['下单时代理（冻结）',o.agent],['实际创建账号',o.creator],['创建时间',o.created],['来源报价',o.quote ? `${o.quote.number}${o.cancelled ? '（原报价保持锁定）' : ''}` : '无'],['付款方式',o.payment],['订单状态',statusText],['成交与修改边界','商品及成交字段锁定 · 备注可按权限维护']])}</div>`)}<nav class="od-tabs" aria-label="订单详情分区">${tabs.map(([id,label])=>`<button type="button" data-od="tab" data-id="${id}" aria-pressed="${state.tab === id}">${label}${id === 'receipts' ? ` (${o.receipts.length})` : ''}</button>`).join('')}</nav>${({goods,receipts:receiptPanel,costs:costPanel,purchases:purchasePanel,closing:closePanel})[state.tab](o)}${demo()}</div>`;
   }
   function reviewPage() {
     const f=state.filters.reviews;
     const all = orders().flatMap(o=>o.receipts.filter(r=>r.source==='sales').map(r=>({o,r})));
     const result = M.filterReviews(all,f);
     const pages = pagination(result.length,f);
-    return heading('收款审核','向服务商核对客户付款，通过后更新订单收款进度，不增加公司余额或流水。')+`<div class="od-work"><div class="od-stats">${stat('待审核',all.filter(x=>x.r.status==='pending').length,'未计入收款进度')}${stat('已通过',all.filter(x=>x.r.status==='effective').length,'每笔只生效一次')}${stat('已驳回',all.filter(x=>x.r.status==='rejected').length,'保留原因与补正轨迹')}${stat('审核范围','财务授权','与订单共用同一收款记录')}</div><section class="od-panel"><form class="od-filters od-split-filters" data-filter>${field('订单号','number',f.number,'type="search" placeholder="输入订单号"')}${field('客户名称','customer',f.customer,'type="search" placeholder="输入客户名称"')}${field('录入人','actor',f.actor,'type="search" placeholder="输入姓名或账号"')}${select('审核状态','status',[['pending','待审核'],['effective','已生效'],['rejected','已驳回'],['','全部状态']],f.status)}<button type="submit" class="od-btn od-primary">查询</button>${btn('重置','reset')}</form>${result.length ? table(['订单 / 客户','收款分类',['金额'],'收款账户','销售录入人','状态','操作'],result.slice((f.page-1)*6,f.page*6).map(({o,r})=>`<tr><td>${btn(o.number,'review-order',o.id,'od-link')}<small>${safe(o.customer)}</small></td><td>${safe(r.category)}</td><td class="od-number">${money(r.amount,o.currency)}</td><td>${safe(r.account.title)}<small>${safe(r.account.number)}</small></td><td>${safe(r.actor)}</td><td>${badge(receiptLabel[r.status])}${o.closed ? '<small>订单已完结 · 只读</small>' : ''}</td><td>${btn(r.status==='pending' && !o.closed ? '核对收款' : '查看记录','review',r.id,'od-link')}</td></tr>`).join(''),'收款审核')+pages : empty('没有符合条件的收款','待审核款通过后可在已生效中查询；驳回保留原始内容。')}</section>${demo()}</div>`;
+    return heading('收款审核','向服务商核对客户付款，通过后更新订单收款进度，不增加公司余额或流水。')+`<div class="od-work"><div class="od-stats">${stat('待审核',all.filter(x=>x.r.status==='pending' && !x.o.closed && !x.o.cancelled).length,'未计入收款进度 · 审核须核对最新版本')}${stat('已通过',all.filter(x=>x.r.status==='effective').length,'每笔只生效一次')}${stat('已驳回',all.filter(x=>x.r.status==='rejected').length,'保留原因与补正轨迹')}${stat('已作废（订单取消）',all.filter(x=>x.r.status==='voided').length,'已退出待审核待办，仅保留历史')}</div><section class="od-panel"><form class="od-filters od-split-filters" data-filter>${field('订单号','number',f.number,'type="search" placeholder="输入订单号"')}${field('客户名称','customer',f.customer,'type="search" placeholder="输入客户名称"')}${field('录入人','actor',f.actor,'type="search" placeholder="输入姓名或账号"')}${select('审核状态','status',[['pending','待审核'],['effective','已生效'],['rejected','已驳回'],['voided','已作废（订单取消）'],['','全部状态']],f.status)}<button type="submit" class="od-btn od-primary">查询</button>${btn('重置','reset')}</form>${result.length ? table(['订单 / 客户','收款分类',['金额'],'收款账户','销售录入人','状态 / 版本','操作'],result.slice((f.page-1)*6,f.page*6).map(({o,r})=>{
+      const editable = M.canEditPendingReceipt(o, r, access(), currentSalesId());
+      const auditable = r.status==='pending' && !o.closed && !o.cancelled;
+      const noteSub = r.status === 'voided'
+        ? `<small>取消前：${safe(receiptLabel[r.voidedBeforeStatus] || '—')} · 订单已取消</small>`
+        : o.closed
+          ? '<small>订单已完结 · 只读</small>'
+          : `<small>V${r.version || 1}${r.editLogs?.length ? ` · 已修改 ${r.editLogs.length} 次` : ''}</small>`;
+      return `<tr><td>${btn(o.number,'review-order',o.id,'od-link')}<small>${safe(o.customer)}</small></td><td>${safe(r.category)}</td><td class="od-number">${money(r.amount,o.currency)}</td><td>${safe(r.account.title)}<small>${safe(r.account.number)}</small></td><td>${safe(r.actor)}</td><td>${badge(receiptLabel[r.status])}${noteSub}</td><td><div class="od-actions">${btn(auditable ? '核对收款' : '查看记录','review',r.id,'od-link')}${editable ? btn('修改待审','receipt-edit',r.id,'od-link') : ''}</div></td></tr>`;
+    }).join(''),'收款审核')+pages : empty('没有符合条件的收款','待审核款通过后可在已生效中查询；订单取消作废的收款已自动退出待审核待办。')}</section>${demo()}</div>`;
   }
   function configPage() {
     const isAccount=state.page==='accounts', f=state.filters[state.page];
@@ -159,9 +259,29 @@
     const rows=result.slice((f.page-1)*6,f.page*6).map(a=>`<tr><td><strong>${safe(isAccount ? a.title : a.name)}</strong>${a.system ? '<small>系统保留 · 不可编辑或停用</small>' : ''}</td>${isAccount ? `<td>${safe(a.number)}<small>${safe(a.holder)}</small></td><td>${safe(a.bank)}<small>${safe(a.branch || '—')} · 银行代码 ${safe(a.code || '—')}</small></td>` : `<td>${safe(a.note || '—')}</td>`}<td>${badge(a.enabled ? '启用' : '停用')}</td><td><div class="od-actions">${btn('编辑','config-edit',a.id,'od-link',!!a.system)}${btn(a.enabled ? '停用' : '启用','config-toggle',a.id,'od-link',!!a.system)}</div></td></tr>`).join('');
     return heading(titles[state.page],isAccount ? '维护服务商提供的客户汇款账户；公司 CNY 资金另在「公司账户」管理。' : '统一管理订单人工成本项；采购成本由系统按来源归集。',btn(isAccount ? '新增账户' : '新增成本项','config-new','','od-primary'))+`<div class="od-work">${notice(isAccount ? '账号与银行代码按文本保存，保留前导零。此页不提供余额、资金流水或自动换汇；收款时仍需核对账户是否支持订单币种。' : '人工成本固定 CNY，仅能选择启用项目。系统「采购成本」禁止人工选择，避免同一来源重复扣减。')}<section class="od-panel"><form class="od-filters ${isAccount ? 'od-split-filters' : ''}" data-filter>${isAccount ? field('标题','title',f.title,'type="search" placeholder="输入账户标题"')+field('账号','number',f.number,'type="search" placeholder="输入收款账号"')+field('户名','holder',f.holder,'type="search" placeholder="输入账户户名"') : field('成本项名称 / 说明','q',f.q,'type="search"')}${select('状态','status',[['','全部状态'],['on','启用'],['off','停用']],f.status)}<button type="submit" class="od-btn od-primary">查询</button>${btn('重置','reset')}</form>${rows ? table(isAccount ? ['账户标题','账号 / 户名','银行 / 分行','状态','操作'] : ['成本项名称','说明','状态','操作'],rows,titles[state.page])+pages : empty(isAccount ? '暂无可选收款账户' : '暂无成本项','新增并启用配置后，才能在订单中选择。',btn(isAccount ? '新增账户' : '新增成本项','config-new','','od-primary'))}</section>${demo()}</div>`;
   }
+  function pageAllowed() {
+    if (!access().read) return false;
+    if (state.page === 'list' || state.page === 'problem-orders') return true;
+    if (state.page === 'reviews') return access().finance;
+    if (['accounts','cost-items'].includes(state.page)) return access().config;
+    if (state.page === 'purchases') return access().purchasing || access().financePages;
+    if (state.page === 'reimbursements') return access().financePages || state.role === 'buyer' || state.role === 'sales';
+    if (state.page === 'suppliers') return access().financePages || ['all','create','edit','toggle'].includes(state.supplierAccess);
+    if (state.page === 'company-accounts') return access().financePages || (state.role === 'sales' && state.financeBalance);
+    if (state.page === 'ledger') return access().financePages || (state.role === 'sales' && state.financeLedger);
+    if (['sales-commissions','agent-commissions'].includes(state.page)) return access().financePages || (state.role === 'sales' && state.financeRates);
+    if (state.page === 'payroll') return access().financePages || access().ownPayroll;
+    if (finance.pages.includes(state.page)) return access().financePages;
+    return true;
+  }
   function render() {
+    const scope=state.role==='sales'?salesScope():null;
+    state.salesScopeState=scope?.state||'';
+    state.salesScopeReason=scope?.reason||'';
+    state.currentSalesId=scope?.state==='ready'?scope.salesperson.id:null;
+    state.currentSalesName=scope?.state==='ready'?scope.salesperson.name:'';
     let html;
-    if (!access().read || (state.page==='reviews' && !access().finance) || (['accounts','cost-items'].includes(state.page) && !access().config) || (finance.pages.includes(state.page) && !(state.page==='problem-orders' ? access().read : state.page==='purchases' ? access().purchasing||access().profit : state.page==='reimbursements'&&state.role==='buyer' || access().profit))) html=heading(titles[state.page],'按当前操作身份展示权限范围。')+`<div class="od-work">${panel('访问受限',empty('没有此页面的访问权限','可在原型演示设置中切换身份；代理关系不会自动授予订单权限。'))}${demo()}</div>`;
+    if (!pageAllowed()) html=heading(titles[state.page],'按当前切换角色展示权限范围。')+`<div class="od-work">${panel('访问受限',empty('没有此页面的访问权限','可在原型演示设置中切换角色；兼任身份按当前角色判断，销售不扩大到他人订单、全员工资或公司资金流水。'))}${demo()}</div>`;
     else if (['loading','error'].includes(state.scene)) html=heading(titles[state.page],'订单与财务工作区')+`<div class="od-work">${panel(titles[state.page],state.scene==='loading' ? `<div aria-busy="true" role="status">${empty('正在加载…','加载完成后显示记录。',btn('完成加载演示','retry'))}</div>` : empty('加载失败','加载失败不代表没有记录，请重试。',btn('重新加载','retry')))}${demo()}</div>`;
     else if(finance.pages.includes(state.page))html=finance.render()+`<div class="od-work">${demo()}</div>`;
     else html=state.page==='list' ? state.mode==='new' ? newPage() : state.mode==='detail' ? detailPage() : listPage() : state.page==='reviews' ? reviewPage() : configPage();
@@ -186,10 +306,16 @@
     render();
   }
   function showDetail(id,tab='goods') { clearDraft(); state.id=id; state.tab=tab; section('list','detail'); }
-  function orderIdentityPreview(){try{const i=window.ERPModules.team.orderIdentity('sales.lin',time());return {sales:i.salesperson+' · '+i.salesId,agent:i.agent,rates:`销售 ${i.commissionSnapshot.sales}%；代理销售分配 ${i.commissionSnapshot.agent?i.commissionSnapshot.agentSales+'%':'不适用'}；代理公司分配 ${i.commissionSnapshot.agent?i.commissionSnapshot.agentCompany+'%':'不适用'}`};}catch(e){return {sales:'当前绑定不可用',agent:'待核对',rates:e.message};}}
+  function orderIdentityPreview(){try{const i=window.ERPModules.team.orderIdentity(state.salesLogin,time());return {sales:i.salesperson+' · '+i.salesId,agent:i.agent,rates:`销售 ${i.commissionSnapshot.sales}%；代理销售分配 ${i.commissionSnapshot.agent?i.commissionSnapshot.agentSales+'%':'不适用'}；代理公司分配 ${i.commissionSnapshot.agent?i.commissionSnapshot.agentCompany+'%':'不适用'}`};}catch(e){return {sales:'当前绑定不可用',agent:'待核对',rates:e.message};}}
   function startDraft(quote=null) {
-    if (!access().create) { toast('当前账号没有可用销售身份或建单权限。'); return; }
-    if (quote?.orderId) { showDetail(quote.orderId); return; }
+    if (quote?.orderId) {
+      const linked = orders().find(o => o.id === quote.orderId);
+      if (linked) showDetail(quote.orderId);
+      else toast('当前角色不在该关联订单的可查看范围内。');
+      return;
+    }
+    if (!access().create) { toast('当前角色没有销售建单权限；兼任销售请在下方原型演示设置切换为销售角色后建单。'); return; }
+    if (salesScope().state!=='ready') { toast(salesScope().reason||'当前账号未绑定启用的销售档案，不能建单。'); return; }
     if (quote?.generated) { toast('该历史报价已生成订单，当前样例未包含其关联订单。'); return; }
     state.draft={customer:quote?.customer.name || '',contact:quote?.customer.contact || '',phone:quote?.customer.phone || '',recipient:quote?.customer.contact || '',recipientPhone:quote?.customer.phone || '',address:quote?.customer.address || '',currency:quote?.currency || 'TWD',payment:'订金加尾款',invoice:'none',taxInput:'',note:quote?.note || '',rows:quote ? structuredClone(quote.rows) : [],quote:quote ? structuredClone(quote) : null};
     state.dirty=!!quote; state.errors={}; section('list','new');
@@ -203,7 +329,7 @@
   function closeDialog(force=false) {
     if (!force && state.busy) return;
     if (!force && (state.modalDirty || state.modal?.files?.some(f=>f.status==='uploading'))) { ask('放弃本次填写？','收款、凭证或配置尚未保存，关闭后不会计入订单。',()=>closeDialog(true)); return; }
-    dialog.close(); state.modal=null; state.modalDirty=false;
+    dialog.close(); dialog.innerHTML=''; state.modal=null; state.modalDirty=false;
     if (trigger?.isConnected) trigger.focus();
     else view.querySelector(`[data-od="${state.page==='list' ? state.mode==='new' ? 'save-order' : 'detail' : 'config-new'}"]`)?.focus();
   }
@@ -234,9 +360,14 @@
   }
   function quotePicker() {
     if (!access().create) return;
+    if (!canCreateOrder()) { toast(salesScope().reason||'当前账号未绑定启用的销售档案，不能建单。'); return; }
     const quotes=quoteAPI().forOrder().filter(q=>!q.generated || q.orderId);
     state.modal=null;
-    openDialog('quote','从报价创建订单',notice('本轮按「一报价一订单」建议演示，正式规则仍待确认。原快照与两级优惠完整保留，取消不会锁定报价。')+(quotes.length ? table(['报价 / 客户',['最终报价'],'操作'],quotes.map(q=>`<tr><td>${safe(q.number)}<small>${safe(q.customer.name || '客户待补齐')}</small></td><td class="od-number">${money(q.total,q.currency)}</td><td>${btn(q.orderId ? '查看订单' : '转入草稿','use-quote',q.id,'od-link')}</td></tr>`).join(''),'报价选择') : empty('暂无可用报价','请先在报价单列表保存一份本人报价。')));
+    openDialog('quote','从报价创建订单',notice('原快照与两级优惠完整保留；放弃草稿不锁定报价。正式转单后即使订单取消，原报价仍保持锁定，需从报价页“生成新报价”再转单。')+(quotes.length ? table(['报价 / 客户',['最终报价'],'状态','操作'],quotes.map(q=>{
+      const linked = q.orderId ? store.orders.find(o => o.id === q.orderId) : null;
+      const stText = linked?.cancelled ? '已转单 · 关联订单已取消' : q.generated ? '已生成订单' : '未生成订单';
+      return `<tr><td>${safe(q.number)}<small>${safe(q.customer.name || '客户待补齐')}</small></td><td class="od-number">${money(q.total,q.currency)}</td><td>${badge(linked?.cancelled ? '已取消' : q.generated ? '已生效' : '收款中')}<small>${safe(stText)}</small></td><td>${btn(q.orderId ? (linked?.cancelled ? '查看已取消订单' : '查看订单') : '转入草稿','use-quote',q.id,'od-link')}</td></tr>`;
+    }).join(''),'报价选择') : empty('暂无可用报价','请先在报价单列表保存一份本人报价。')));
   }
   function skuPicker() {
     if (!state.draft || state.draft.quote) return;
@@ -281,16 +412,16 @@
       const day=time().slice(0,10), sequence=Math.max(0,...store.orders.filter(o=>o.created.slice(0,10)===day).map(o=>Number(o.number.split('-').at(-1)))) + 1;
       try { number=M.number(d.currency,new Date(),sequence); } catch(error) {toast(error.message);return;}
       const id=`o${++uid}`;
-      let identity;try{identity=window.ERPModules.team.orderIdentity('sales.lin',time());}catch(error){toast(error.message);return;}
-      const o={...structuredClone(d),id,number,total:M.sale(d).toString(),tax:M.tax(d).toString(),...identity,creator:'sales.lin',created:time(),receipts:[],costs:[],purchases:[],closed:null,revision:0};
+      let identity;try{identity=window.ERPModules.team.orderIdentity(state.salesLogin,time());}catch(error){toast(error.message);return;}
+      const o={...structuredClone(d),id,number,total:M.sale(d).toString(),tax:M.tax(d).toString(),...identity,creator:state.salesLogin,created:time(),noteLogs:[],receipts:[],costs:[],purchases:[],closed:null,cancelled:null,revision:0};
       if (d.quote && !quoteAPI().commitOrder(d.quote.id,d.quote.version,id)) {toast('报价转单冲突，草稿已保留；未创建订单。');return;}
       store.orders.unshift(o); state.scene='normal'; showDetail(id); toast('订单创建成功，已保留成交与归属快照。');
     });
-    if (M.sale(d)===0n || !d.recipient || !d.recipientPhone || !d.address) ask('核对建单信息',`${M.sale(d)===0n ? '零价订单仍为待定建议，本轮允许演示；零应收按收齐处理。' : ''}${!d.recipient || !d.recipientPhone || !d.address ? '收货信息尚未完整，必填规则待确认；本轮可继续创建。' : ''}`,commit);
+    if (M.sale(d)===0n) ask('核对零价订单','当前订单总售价为 0，零应收将直接进入待完结；确认继续创建？',commit);
     else commit();
   }
   function receiptForm(old=null) {
-    const o=current(),source=M.receiptSource(o,access(),'S-001',old); if(!source)return;
+    const o=current(),source=M.receiptSource(o,access(),currentSalesId(),old); if(!source)return;
     const categories=o.payment==='订金加尾款' ? ['订金','尾款'] : [o.payment==='全款' ? '全款收款' : '货到付款收款'];
     const accounts=enabledAccounts();
     state.modal={orderId:o.id,oldId:old?.id,files:old ? structuredClone(old.files) : []};
@@ -298,90 +429,302 @@
     renderFiles(); updateAccount(old?.account.id);
   }
   function updateAccount(id) {
-    const a=enabledAccounts().find(a=>a.id===id), el=dialog.querySelector('#od-account-detail');
-    if(el)el.textContent=a ? `户名：${a.holder} · 银行：${a.bank} ${a.branch} · 代码：${a.code} · 账号：${a.number}。请核对该账户支持本次订单币种。` : '选择账户后展示完整资料。';
+    const a=enabledAccounts().find(a=>a.id===id) || store.accounts.find(a=>a.id===id), el=dialog.querySelector('#od-account-detail');
+    if(el)el.textContent=a ? `户名：${a.holder} · 银行：${a.bank} ${a.branch} · 代码：${a.code} · 账号：${a.number}${a.enabled ? '' : '（该账户已停用，仅保留原选择）'}。请核对该账户支持本次订单币种。` : '选择账户后展示完整资料。';
   }
   function renderFiles() {
     const el=dialog.querySelector('.od-files');
-    if(el)el.innerHTML=(state.modal.files || []).map((f,i)=>`<li><div class="od-actions"><span>${safe(f.name)}</span>${btn('移除','remove-file',i,'od-link od-danger')}</div><small>${f.status==='success' ? '模拟上传成功 · 仅本页内存' : f.status==='uploading' ? '正在模拟上传…' : '上传失败，请移除后重新上传'}</small></li>`).join('');
+    if(el)el.innerHTML=(state.modal.files || []).map((f,i)=>`<li><div class="od-actions"><span>${safe(f.name)}${f.fingerprint ? ` <small style="display:inline;margin:0">(#${safe(f.fingerprint)})</small>` : ''}</span>${btn('移除','remove-file',i,'od-link od-danger')}</div><small>${f.status==='success' ? '模拟上传成功 · 仅本页内存' : f.status==='uploading' ? '正在模拟上传…' : '上传失败，请移除后重新上传'}</small></li>`).join('');
+  }
+  function hashBytes(buffer) {
+    const bytes = new Uint8Array(buffer);
+    let h = 0x811c9dc5;
+    for (let i = 0; i < bytes.length; i++) { h ^= bytes[i]; h = Math.imul(h, 0x01000193); }
+    return (h >>> 0).toString(16).padStart(8, '0');
   }
   function upload(files) {
-    const modal=state.modal; if(modal?.kind!=='receipt')return;
+    const modal=state.modal; if(!['receipt','receipt-edit'].includes(modal?.kind))return;
     for(const file of files) {
       if(!file.demo && !['image/png','image/jpeg','image/webp','application/pdf'].includes(file.type)) {modalError('本原型仅演示 PNG、JPEG、WebP 或 PDF；该限制尚未作为正式附件规范确认。');continue;}
-      const f=file.demo ? {name:'演示银行回单.svg',demo:true,status:'uploading'} : {name:file.name,type:file.type,url:URL.createObjectURL(file),status:'uploading'};
+      const attId = `att-${++uid}`;
+      const f = file.demo
+        ? {id:attId,name:`演示银行回单-${uid}.svg`,demo:true,uploadedAt:time(),status:'uploading'}
+        : {id:attId,name:file.name,type:file.type,size:file.size,lastModified:file.lastModified,url:URL.createObjectURL(file),uploadedAt:time(),status:'uploading'};
       modal.files.push(f); state.modalDirty=true;
       const fail=state.outcome==='failure';
-      setTimeout(()=>{f.status=fail ? 'failed' : 'success'; if(state.modal===modal)renderFiles();},500);
+      const digestReady = !file.demo && typeof file.arrayBuffer === 'function'
+        ? file.arrayBuffer().then(buf => { f.fingerprint = hashBytes(buf); }).catch(() => {})
+        : Promise.resolve();
+      const delayReady = new Promise(resolve => setTimeout(resolve, 500));
+      Promise.all([digestReady, delayReady]).then(() => {
+        f.status = fail ? 'failed' : 'success';
+        if (state.modal === modal) renderFiles();
+      });
     }
     if(state.outcome==='failure')state.outcome='success';
     renderFiles();
   }
   function attemptReceipt() {
-    const m=state.modal,o=current(); if(m?.kind!=='receipt' || !o || o.closed)return;
+    const m=state.modal,o=current(); if(m?.kind!=='receipt' || !o || o.closed || o.cancelled)return;
     const data=formValues(), amount=M.decimal(data.amount), account=enabledAccounts().find(a=>a.id===data.account);
     if(amount==null || amount<=0n)return modalError('收款金额须大于 0，最多 14 位整数和两位小数。','amount');
     if(!account)return modalError('请选择启用的收款账户。','account');
     if(!data.time)return modalError('请选择收款时间。','time');
     if(!m.files.length || m.files.some(f=>f.status!=='success'))return modalError('至少一份凭证须上传成功；请等待上传完成，或移除失败的附件。');
     save(()=>{
-      if(o.closed)return modalError('订单已完结，无法增加或补正收款。');
+      if(o.closed || o.cancelled)return modalError('订单已完结或已取消，无法增加或补正收款。');
       const old=o.receipts.find(r=>r.id===m.oldId);
       if(m.oldId && !old)return modalError('原收款记录已不存在，请重新加载。');
       if(old && old.status!=='rejected')return modalError('原收款状态已变化，请重新加载记录。');
-      const source=M.receiptSource(o,access(),'S-001',old);
+      const source=M.receiptSource(o,access(),currentSalesId(),old);
       if(!source)return modalError('当前身份没有本订单的收款录入或补正权限。');
-      const r={id:old?.id || `r${++uid}`,amount:amount.toString(),account:structuredClone(account),category:data.category,time:data.time,note:data.note,files:structuredClone(m.files),source:source,actor:source==='finance' ? '陈会计 · finance.chen' : '林青 · sales.lin',created:time(),status:source==='finance' ? 'effective' : 'pending',history:[...(old?.history || []),`${time()} ${old ? '补正重提（原金额 '+money(old.amount,o.currency)+'）' : source==='finance' ? '财务直接录入生效' : '销售提交待审核'}`],submissions:old ? [...(old.submissions || []),structuredClone(old)] : []};
+      const nextVersion = old ? (old.version || 1) + 1 : 1;
+      const r={id:old?.id || `r${++uid}`,amount:amount.toString(),account:structuredClone(account),category:data.category,time:data.time,note:data.note,files:structuredClone(m.files),source:source,actor:source==='finance' ? actorName() : `${currentSalesName()} · ${state.salesLogin}`,created:time(),status:source==='finance' ? 'effective' : 'pending',version:nextVersion,editLogs:old?.editLogs ? structuredClone(old.editLogs) : [],fileHistory:old?.fileHistory ? structuredClone(old.fileHistory) : [],history:[...(old?.history || []),`${time()} ${old ? '补正重提（V'+nextVersion+'，原金额 '+money(old.amount,o.currency)+'）' : source==='finance' ? '财务／管理员直接录入生效' : '销售提交待审核'}`],submissions:old ? [...(old.submissions || []),structuredClone(old)] : []};
       if(old)o.receipts.splice(o.receipts.indexOf(old),1,r);else o.receipts.push(r);
       o.revision++; closeDialog(true);state.tab='receipts';render();toast(source==='finance' ? '收款已生效，订单进度已更新。' : '已提交财务审核，尚未计入生效收款。');
     });
   }
-  function findReceipt(id) { for(const o of orders()) {const r=o.receipts.find(r=>r.id===id);if(r)return {o,r};} return null; }
-  function proofImage(file,o,r) {
-    if(file.demo) {
-      const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300"><rect width="720" height="300" fill="#f5f7fb"/><rect x="25" y="25" width="670" height="250" rx="8" fill="white" stroke="#dee6f0"/><text x="50" y="65" font-family="sans-serif" font-size="24" fill="#14243d">银行收款回单 · 演示凭证</text><text x="50" y="115" font-family="sans-serif" font-size="18" fill="#53647b">${safe(o.number)}</text><text x="50" y="155" font-family="sans-serif" font-size="22" fill="#2057c9">${safe(money(r.amount,o.currency))}</text><text x="50" y="195" font-family="sans-serif" font-size="16" fill="#53647b">${safe(r.account.bank+' · '+r.account.number)}</text><text x="50" y="240" font-family="sans-serif" font-size="16" fill="#ac283c">仅用于交互演示，无真实转账或业务效力</text></svg>`;
-      return `<img class="od-proof" data-proof alt="演示银行回单" src="data:image/svg+xml,${encodeURIComponent(svg)}">`;
+  function pendingReceiptEditForm(id) {
+    const found = findReceipt(id);
+    if (!found) return;
+    const { o, r } = found;
+    if (!M.canEditPendingReceipt(o, r, access(), currentSalesId())) return;
+    const accounts = [...enabledAccounts()];
+    if (r.account && !accounts.some(a => a.id === r.account.id)) {
+      accounts.unshift({ ...r.account, title: `${r.account.title}（已停用 · 保留原账户）` });
     }
-    return file.type==='application/pdf' ? `<iframe class="od-proof-frame" data-proof title="${safe(file.name)}" src="${safe(file.url)}"></iframe>` : `<img class="od-proof" data-proof src="${safe(file.url)}" alt="${safe(file.name)}">`;
+    state.modal = { orderId: o.id, receiptId: r.id, expectedVersion: r.version || 1, files: structuredClone(r.files || []) };
+    openDialog('receipt-edit', `修改待审收款 · ${o.number}（当前 V${r.version || 1}）`,
+      notice(`保存后状态仍为「待审核」，保留原录入来源（${r.source === 'finance' ? '财务直接录入' : '销售提交'}）与原录入人（${safe(r.actor)}），不提前计入生效收款；审核须核对最新版本。`)
+      + `<form class="od-grid" novalidate>${field('收款分类（只读）','categoryReadonly',r.category,'readonly')}${field(`收款金额（${o.currency}） *`,'amount',rawMoney(r.amount),'inputmode="decimal"')}${select('收款账户 *','account',[['','请选择账户'],...accounts.map(a=>[a.id,`${a.title} · ${a.holder} · ${a.number}`])],r.account.id)}${field('收款时间 *','time',r.time,'type="datetime-local"')}<div id="od-account-detail" class="od-wide od-muted"></div><label class="od-field od-wide"><span>收款备注</span><textarea name="note" rows="2" maxlength="1024">${safe(r.note || '')}</textarea></label></form><div class="od-upload"><strong>收款凭证 *</strong><small>可保留原凭证，或补充／替换新的凭证文件；至少保留一份上传成功的凭证。</small><label class="od-field" style="margin-top:12px"><span>选择凭证文件</span><input type="file" name="proof" accept="image/png,image/jpeg,image/webp,application/pdf" multiple></label>${btn('使用演示凭证','demo-proof','','od-link')}<ul class="od-files" aria-live="polite"></ul></div>`,
+      btn('保存待审修改','save-receipt-edit','','od-primary',!accounts.length));
+    renderFiles(); updateAccount(r.account.id);
+  }
+  function attemptPendingReceiptEdit() {
+    const m = state.modal;
+    if (m?.kind !== 'receipt-edit') return;
+    const found = findReceipt(m.receiptId);
+    if (!found) return modalError('原收款记录已不存在。');
+    const { o, r } = found;
+    if (!M.canEditPendingReceipt(o, r, access(), currentSalesId())) return modalError('当前状态或权限不允许修改此待审收款。');
+    const data = formValues();
+    const account = enabledAccounts().find(a => a.id === data.account) || (r.account?.id === data.account ? r.account : null);
+    if (M.decimal(data.amount) == null || M.decimal(data.amount) <= 0n) return modalError('收款金额须大于 0，最多 14 位整数和两位小数。', 'amount');
+    if (!account) return modalError('请选择有效的收款账户。', 'account');
+    if (!data.time) return modalError('请选择收款时间。', 'time');
+    if (!m.files.length || m.files.some(f => f.status !== 'success')) return modalError('至少一份凭证须上传成功；请等待上传完成，或移除失败的附件。');
+    save(() => {
+      try {
+        if (state.outcome === 'conflict') { state.outcome = 'success'; throw new Error('模拟版本冲突：该笔待审收款已有新修改，请关闭后重新核对最新内容。'); }
+        const res = M.editPendingReceipt(o, r.id, { amount: data.amount, account, time: data.time, files: m.files, note: data.note }, { actor: actorName(), role: roleName(), time: time(), expectedVersion: m.expectedVersion });
+        closeDialog(true);
+        if (state.page === 'list') state.tab = 'receipts';
+        render();
+        toast(`待审收款已保存为 V${res.receipt.version}，状态仍为待审核，原录入人保持不变。`);
+      } catch (err) {
+        modalError(err.message);
+      }
+    });
+  }
+  function findReceipt(id) { for(const o of orders()) {const r=o.receipts.find(r=>r.id===id);if(r)return {o,r};} return null; }
+  function proofImage(file,o,r,isHistory = false) {
+    const attr = isHistory ? 'data-history-proof' : 'data-proof';
+    if(file.demo) {
+      const currency = r?.currency || o.currency;
+      const amountText = r?.amount != null ? money(r.amount, currency) : '—';
+      const accountText = r?.account ? `${r.account.bank || ''} · ${r.account.number || ''}` : '—';
+      const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="720" height="300"><rect width="720" height="300" fill="#f5f7fb"/><rect x="25" y="25" width="670" height="250" rx="8" fill="white" stroke="#dee6f0"/><text x="50" y="65" font-family="sans-serif" font-size="24" fill="#14243d">银行收款回单 · 演示凭证</text><text x="50" y="115" font-family="sans-serif" font-size="18" fill="#53647b">${safe(o.number)}</text><text x="50" y="155" font-family="sans-serif" font-size="22" fill="#2057c9">${safe(amountText)}</text><text x="50" y="195" font-family="sans-serif" font-size="16" fill="#53647b">${safe(accountText)}</text><text x="50" y="240" font-family="sans-serif" font-size="16" fill="#ac283c">仅用于交互演示，无真实转账或业务效力</text></svg>`;
+      return `<img class="od-proof" ${attr} alt="演示银行回单" src="data:image/svg+xml,${encodeURIComponent(svg)}">`;
+    }
+    return file.type==='application/pdf' ? `<iframe class="od-proof-frame" ${attr} title="${safe(file.name)}" src="${safe(file.url)}"></iframe>` : `<img class="od-proof" ${attr} src="${safe(file.url)}" alt="${safe(file.name)}">`;
   }
   function receiptView(id) {
     const found=findReceipt(id);if(!found)return; const {o,r}=found;
-    const canAudit=access().finance && r.status==='pending' && !o.closed;
+    const canAudit=access().finance && r.status==='pending' && !o.closed && !o.cancelled;
+    const canEditPending=M.canEditPendingReceipt(o, r, access(), currentSalesId());
     const canProof=access().attachments;
-    state.modal={orderId:o.id,receiptId:r.id,proofLoaded:false};
+    const version = r.version || 1;
+    state.modal={orderId:o.id,receiptId:r.id,receiptVersion:version,orderRevision:o.revision,proofLoaded:false};
     const error=state.outcome==='proof-error';
-    openDialog('review',canAudit ? '核对并审核收款' : '收款记录',notice(`${safe(o.number)} · ${safe(o.customer)} · ${receiptLabel[r.status]}${o.closed ? ' · 订单已完结，仅可查看' : ''}`)+metadata([['收款分类',r.category],['金额',money(r.amount,o.currency)],['录入来源',r.source==='finance' ? '财务直接录入' : '销售提交'],['原录入人',r.actor],['收款时间',r.time],['录入时间',r.created],['收款账户',r.account.title],['户名',r.account.holder],['银行 / 分行',r.account.bank+' / '+r.account.branch],['银行代码 / 账号',r.account.code+' / '+r.account.number],['收款备注',r.note]])+`<div style="margin-top:20px"><h3>凭证附件</h3><div id="od-proof-area">${!canProof ? notice('无凭证查看权限。') : error ? notice('凭证加载失败，不能以此当作无凭证或默认审核通过。')+btn('重试加载凭证','retry-proof','','od-link') : r.files.length ? r.files.map(f=>`<small>${safe(f.name)}</small>${proofImage(f,o,r)}`).join('') : notice('缺少凭证，不能审核通过。')}</div></div>${r.history.map(h=>`<p class="od-log">${safe(h)}</p>`).join('')}${r.submissions?.length ? notice(`已保留 ${r.submissions.length} 次补正前完整提交快照（金额、账户和凭证），原记录未被删除。`) : ''}${canAudit ? `<form style="margin-top:16px">${field('驳回原因（驳回时必填）','reason','','maxlength="512"')}</form>` : ''}`,canAudit ? `${btn('驳回','reject','','od-danger')}${btn('审核通过','approve','','od-primary',!canProof || error || !r.files.length)}` : '');
+    const voidMeta = r.status === 'voided'
+      ? `<div class="od-cancel-banner" style="margin-bottom:16px"><strong>已作废（订单取消）</strong><p>取消前状态：${safe(receiptLabel[r.voidedBeforeStatus] || r.voidedBeforeStatus || '—')} · 原金额 ${money(r.amount, o.currency)} 保留留痕，不生成退款或公司资金冲销。</p><small>作废操作人：${safe(r.voidedBy || o.cancelled?.actor || '—')} · 作废时间：${safe(r.voidedAt || o.cancelled?.time || '—')} · 原因：${safe(r.voidReason || o.cancelled?.reason || '—')}</small></div>`
+      : '';
+    const editLogsHtml = r.editLogs?.length
+      ? `<div style="margin-top:20px"><h3>待审修改记录（前后值与版本）</h3>${table(['版本','修改时间','修改人 / 角色','修改前 → 修改后'], r.editLogs.slice().reverse().map(log => `<tr><td>V${log.fromVersion} → V${log.version}</td><td>${safe(log.time)}</td><td>${safe(log.actor)}<small>${safe(log.role || '—')}</small></td><td class="od-wrap">${log.changes.map(c => `<div><strong>${safe(c.label)}</strong>：${safe(c.before)} → ${safe(c.after)}</div>`).join('')}</td></tr>`).join(''), '待审收款修改记录')}</div>`
+      : '';
+    const fileHistoryHtml = canProof && r.fileHistory?.length
+      ? `<details class="od-demo" style="margin-top:16px"><summary>历史版本凭证快照（已保留 ${r.fileHistory.length} 次替换前凭证 · 只读留痕）</summary><div style="margin-top:12px">${r.fileHistory.slice().reverse().map(h => `<div style="margin-bottom:12px"><small><strong>V${h.version} 原凭证</strong> · 替换于 ${safe(h.time)}（${safe(h.actor)}）${h.amount != null ? ` · 原金额 ${safe(money(h.amount, h.currency || o.currency))}` : ''}${h.account ? ` · 原账户 ${safe(h.account.bank)} ${safe(h.account.number)}` : ''}</small>${(h.files || []).map(f => `<small>${safe(f.name)}${f.fingerprint ? ` · 内容 #${safe(f.fingerprint)}` : ''}</small>${proofImage(f,o,h,true)}`).join('')}</div>`).join('')}</div></details>`
+      : '';
+    const customerRefundsHtml = M.customerRefundSummary(o, r.id).list.length
+      ? `<div style="margin-top:20px"><h3>关联客户侧退款核对（服务商原币 · 不入公司 CNY 账）</h3>${table(['核对编号',[`原币退款金额（${o.currency}）`],'服务商退款时间','核对结果','说明'], M.customerRefundSummary(o, r.id).list.map(item => `<tr><td>${safe(item.id)}</td><td class="od-number">${money(item.amount, item.currency)}</td><td>${safe(item.time.replace('T',' '))}</td><td>${badge(item.result)}</td><td class="od-wrap">${safe(item.reason)}</td></tr>`).join(''), '关联客户侧退款核对')}</div>`
+      : '';
+    openDialog('review',canAudit ? `核对并审核收款（V${version}）` : `收款记录（V${version}）`,voidMeta+notice(`${safe(o.number)} · ${safe(o.customer)} · ${receiptLabel[r.status]} · 当前版本 V${version}${o.cancelled ? ' · 订单已取消，只读回查' : o.closed ? ' · 订单已完结，仅可查看' : canAudit ? ' · 审核将核对最新版本 V' + version : ''}`)+metadata([['收款分类',r.category],['金额',money(r.amount,o.currency)],['当前版本','V'+version],['录入来源',r.source==='finance' ? '财务直接录入' : '销售提交'],['原录入人',r.actor],['收款时间',r.time.replace('T',' ')],['原录入时间',r.created],['收款账户',r.account.title],['户名',r.account.holder],['银行 / 分行',r.account.bank+' / '+r.account.branch],['银行代码 / 账号',r.account.code+' / '+r.account.number],['收款备注',r.note]])+`<div style="margin-top:20px"><h3>凭证附件（当前 V${version}）</h3><div id="od-proof-area">${!canProof ? notice('无凭证查看权限。') : error ? notice('凭证加载失败，不能以此当作无凭证或默认审核通过。')+btn('重试加载凭证','retry-proof','','od-link') : r.files.length ? r.files.map(f=>`<small>${safe(f.name)}${f.fingerprint ? ` · 内容 #${safe(f.fingerprint)}` : ''}</small>${proofImage(f,o,r)}`).join('') : notice('缺少凭证，不能审核通过。')}</div>${fileHistoryHtml}</div>${editLogsHtml}${customerRefundsHtml}<div style="margin-top:20px"><h3>操作与审核轨迹</h3>${r.history.map(h=>`<p class="od-log">${safe(h)}</p>`).join('') || '<p class="od-muted">暂无记录</p>'}</div>${r.submissions?.length ? notice(`已保留 ${r.submissions.length} 次补正前完整提交快照（金额、账户和凭证），原记录未被删除。`) : ''}${canAudit ? `<form style="margin-top:16px">${field('驳回原因（驳回时必填）','reason','','maxlength="512"')}</form>` : ''}`,`${canEditPending ? btn('修改待审收款','receipt-edit',r.id) : ''}${canAudit ? `${btn('驳回','reject','','od-danger')}${btn('审核通过（核对 V'+version+'）','approve','','od-primary',!canProof || error || !r.files.length)}` : ''}`);
     const proofs=[...dialog.querySelectorAll('[data-proof]')];
     if(canAudit && proofs.length) {
       let loaded=0;
-      proofs.forEach(el=>{ el.addEventListener('load',()=>{loaded++;if(state.modal?.receiptId===r.id && loaded===proofs.length)state.modal.proofLoaded=true;}); el.addEventListener('error',()=>{state.modal.proofLoaded=false;modalError('凭证加载失败，请重试后审核。');}); });
+      proofs.forEach(el=>{
+        const mark=()=>{loaded++;if(state.modal?.receiptId===r.id && loaded===proofs.length)state.modal.proofLoaded=true;};
+        if(el.complete && el.naturalWidth>0)mark();
+        else { el.addEventListener('load',mark); el.addEventListener('error',()=>{state.modal.proofLoaded=false;modalError('凭证加载失败，请重试后审核。');}); }
+      });
     }
+  }
+  function customerRefundForm(presetReceiptId = '') {
+    const o = current();
+    if (!o || o.cancelled || !access().finance) return;
+    const effective = o.receipts.filter(r => r.status === 'effective');
+    if (!effective.length) { toast('本单尚无已生效原收款，无法关联登记客户侧退款核对。'); return; }
+    const defaultId = presetReceiptId && effective.some(r => r.id === presetReceiptId) ? presetReceiptId : effective[0].id;
+    state.modal = { orderId: o.id, proof: '' };
+    openDialog('customer-refund', `登记服务商客户退款核对 · ${o.number}`,
+      notice(`仅记录服务商向客户退回原币（${o.currency}）的核对情况并保留原收款历史；不自动生成公司 CNY 资金流水、不自动换汇、不变更公司账户余额，也不自动改写订单状态或提成。`)
+      + `<form class="od-grid" novalidate>${select('关联原收款 *','receiptId',effective.map(r => { const sum = M.customerRefundSummary(o, r.id); return [r.id, `${r.id} · ${r.category} · 原收款 ${money(r.amount, o.currency)}（剩余可核对 ${money(sum.remaining, o.currency)}）`]; }),defaultId)}${field(`服务商退客户金额（${o.currency}） *`,'amount','','inputmode="decimal"',`固定原销售币种 ${o.currency}，不自动换汇`)}${field('服务商退款时间 *','time',time().replace(' ','T'),'type="datetime-local"')}${select('核对结果 *','result',[['已向服务商核对退回客户','已向服务商核对退回客户'],['服务商已受理待客户确认到账','服务商已受理待客户确认到账']],'已向服务商核对退回客户')}<label class="od-field od-wide"><span>退款说明与核对依据 *</span><textarea name="reason" rows="2" maxlength="512" placeholder="例如：服务商已按客户要求原路退回部分 TWD，已核对服务商退款水单"></textarea></label></form>`
+      + `<div class="od-upload"><strong>服务商退款回单（演示）</strong><p data-od-cr-proof style="margin:6px 0">尚未添加回单（保存时可使用演示回单）</p>${btn('添加演示回单','customer-refund-proof','','od-link')}<small>仅用于客户侧原币核对留痕，不生成公司 CNY 流水。</small></div>`,
+      btn('保存退款核对','save-customer-refund','','od-primary'));
+  }
+  function attemptCustomerRefund() {
+    const m = state.modal;
+    if (m?.kind !== 'customer-refund') return;
+    const o = orders().find(x => x.id === m.orderId);
+    if (!o || !access().finance) return modalError('当前身份没有登记客户侧退款核对的权限。');
+    const data = formValues();
+    save(() => {
+      try {
+        const rec = M.recordCustomerRefund(o, { receiptId: data.receiptId, amount: data.amount, time: data.time, result: data.result, reason: data.reason, proof: m.proof }, { actor: actorName(), role: roleName(), time: time() });
+        closeDialog(true);
+        state.tab = 'receipts';
+        render();
+        toast(`已保存客户侧退款核对 ${rec.id}（${money(rec.amount, o.currency)}）；未生成公司 CNY 流水或变更账户余额。`);
+      } catch (err) {
+        modalError(err.message, /金额|超过/.test(err.message) ? 'amount' : /说明/.test(err.message) ? 'reason' : /时间/.test(err.message) ? 'time' : null);
+      }
+    });
+  }
+  function customerRefundView(id) {
+    const o = current();
+    const rec = o?.customerRefunds?.find(item => item.id === id);
+    if (!rec) return;
+    state.modal = { orderId: o.id, customerRefundId: rec.id };
+    openDialog('customer-refund-view', `客户侧退款核对记录 · ${rec.id}`,
+      notice('本记录仅反映服务商与客户之间的原币退款核对，保留原收款历史；不自动生成公司 CNY 资金流水、不自动换汇、不改变公司账户余额。')
+      + metadata([
+        ['核对编号', rec.id],
+        ['所属订单', `${o.number} · ${o.customer || '未填写客户'}`],
+        ['关联原收款', `${rec.receiptId} · ${rec.receiptCategory}`],
+        ['原收款金额', money(rec.receiptAmount, rec.currency)],
+        ['原服务商账户', `${rec.account?.title || '—'} · ${rec.account?.bank || ''} ${rec.account?.number || ''}`],
+        ['原币退款金额', money(rec.amount, rec.currency)],
+        ['服务商退款时间', rec.time.replace('T', ' ')],
+        ['核对结果', rec.result],
+        ['核对凭证', rec.proof],
+        ['登记人 / 时间', `${rec.actor}${rec.role ? `（${rec.role}）` : ''} · ${rec.created}`],
+        ['核对说明', rec.reason],
+        ['公司资金影响', rec.companyLedgerImpact]
+      ]),
+      '');
   }
   function audit(approve) {
     const m=state.modal,found=m && findReceipt(m.receiptId);if(!found || !access().finance)return;
     const {o,r}=found;
+    if(o.cancelled)return modalError('订单已取消，本单收款已作废，不可审核生效。');
     if(o.closed || r.status!=='pending')return modalError('订单已锁定或该笔收款已处理，请重新查看。');
     const reason=dialog.querySelector('[name=reason]')?.value.trim();
     if(!approve && !reason)return modalError('请填写驳回原因。','reason');
     if(approve && !m.proofLoaded)return modalError('请等待全部凭证成功加载后再审核，加载失败时请重试。');
     save(()=>{
-      if(o.closed || r.status!=='pending')return modalError('订单或收款状态已变化，未重复处理。');
-      r.status=approve ? 'effective' : 'rejected';r.reviewer='陈会计 · finance.chen';r.reviewed=time();r.history.push(`陈会计 · ${time()} ${approve ? '审核通过' : '驳回：'+reason}`);o.revision++;
-      closeDialog(true);render();toast(approve ? '审核通过，收款已生效；订单状态已更新。' : '已驳回，原内容与原因保留，未计入收款。');
+      try {
+        if(state.outcome==='conflict') {
+          state.outcome='success';
+          throw new Error('模拟并发冲突：该笔收款已更新为新版本或订单状态已变化，请重新加载最新记录后再核对。');
+        }
+        M.auditReceipt(o, r.id, { approve, reason, expectedVersion: m.receiptVersion, actor: actorName(), role: roleName(), time: time() });
+        closeDialog(true);render();toast(approve ? `审核通过（已核对 V${r.auditedVersion}），收款已生效；订单状态已更新。` : '已驳回，原内容与原因保留，未计入收款。');
+      } catch (err) {
+        modalError(err.message);
+        const footer = dialog.querySelector('.od-dialog-footer');
+        if (footer && !footer.querySelector('[data-od="reload-review"]')) {
+          footer.insertAdjacentHTML('beforeend', btn('重新加载最新记录','reload-review',r.id));
+        }
+      }
+    });
+  }
+  function cancelOrderForm(id) {
+    const o = orders().find(x => x.id === id) || current();
+    if (!o || !M.canCancelOrder(o, access(), currentSalesId())) return;
+    const eff = M.receipts(o, 'effective'), pend = M.receipts(o, 'pending');
+    const activePurchases = (o.purchases || []).filter(p => !p.orderUnlinked && p.state !== '已取消').length;
+    state.modal = { orderId: o.id, expectedRevision: o.revision };
+    openDialog('cancel-order', `取消订单 · ${o.number}`,
+      `<div class="od-cancel-banner" style="margin-bottom:16px"><strong>取消后永久不可恢复</strong><p>本单当前状态：${safe(M.status(o))}。取消后将同步作废本单全部 ${o.receipts.length} 笔销售收款（取消前有效 ${money(eff, o.currency)}，待审 ${money(pend, o.currency)}），保留取消前金额、状态、凭证及审核历史，不生成退款、公司资金冲销或提成。</p><small>${o.quote ? `原报价 ${safe(o.quote.number)} 将保持锁定；如需重新交易请在报价页点击「生成新报价」。` : ''}${activePurchases ? ` 本单关联 ${activePurchases} 笔采购单将保持独立继续执行，不自动暂停或作废，后续可在采购详情显式解除关联。` : ''}</small></div>`
+      + `<form class="od-grid" novalidate><label class="od-field od-wide"><span>取消原因 *</span><textarea name="reason" rows="3" maxlength="512" placeholder="请说明订单取消的具体业务原因（必填，不能以空白代替）"></textarea></label></form>`,
+      btn('确认永久取消订单','confirm-cancel-order','','od-primary od-danger-btn'));
+    dialog.querySelector('[name="reason"]')?.focus();
+  }
+  function attemptCancelOrder() {
+    const m = state.modal;
+    if (m?.kind !== 'cancel-order') return;
+    const o = store.orders.find(x => x.id === m.orderId);
+    if (!o) return modalError('订单不存在。');
+    if (!M.canCancelOrder(o, access(), currentSalesId()) && !o.cancelled) return modalError('当前状态或权限不允许取消该订单。');
+    const data = formValues(), reason = String(data.reason || '').trim();
+    if (!reason) return modalError('请填写取消原因，不能以空白代替。', 'reason');
+    save(() => {
+      try {
+        if (state.outcome === 'conflict') {
+          state.outcome = 'success';
+          throw new Error('模拟状态冲突：订单可能已被完结或更新，本次取消未提交，原因已保留；请刷新核对。');
+        }
+        const res = M.cancelOrder(o, { reason, actor: actorName(), role: roleName(), time: time(), expectedRevision: m.expectedRevision });
+        closeDialog(true);
+        render();
+        toast(res.alreadyCancelled ? '订单已处于已取消状态，未重复作废。' : '订单已取消，本单全部销售收款已同步作废；原报价保持锁定，关联采购独立跟进。');
+      } catch (err) {
+        modalError(err.message);
+      }
+    });
+  }
+  function notesForm(id) {
+    const o = orders().find(x => x.id === id) || current();
+    if (!o || !M.canMaintainNotes(o, access(), currentSalesId())) return;
+    state.modal = { orderId: o.id };
+    const lineInputs = o.rows.map((r, i) => `<div class="od-note-row"><div class="od-note-row-meta"><strong>第 ${i + 1} 行 · ${safe(r.name)}</strong><small>${safe(r.spec || '无规格')} · 数量 ${safe(r.qty)} ${safe(r.unit)} · 成交额 ${money(r.dealAmount ?? M.line(r), o.currency)}（已锁定）</small></div><label class="od-field"><span>第 ${i + 1} 行备注</span><textarea name="rowNote-${i}" rows="2" maxlength="1024" placeholder="补充本行说明（选填）">${safe(r.note || '')}</textarea></label></div>`).join('');
+    openDialog('order-notes', `维护订单与行备注 · ${o.number}`,
+      notice(`当前订单状态：${safe(M.status(o))}。正式商品、SKU、快照、规格、数量、单价、币种、优惠、金额、付款及税金条件均已锁定；备注修改仅留痕记录前后值，不改变业务状态或财务结果。`)
+      + `<form class="od-grid" novalidate><label class="od-field od-wide"><span>订单备注</span><textarea name="orderNote" rows="3" maxlength="1024" placeholder="补充整单说明（选填，最多 1024 字）">${safe(o.note || '')}</textarea></label><div class="od-wide od-note-rows">${lineInputs}</div></form>`,
+      btn('保存备注修改','save-notes','','od-primary'));
+    dialog.querySelector('[name="orderNote"]')?.focus();
+  }
+  function attemptNotes() {
+    const m = state.modal;
+    if (m?.kind !== 'order-notes') return;
+    const o = store.orders.find(x => x.id === m.orderId);
+    if (!o || !M.canMaintainNotes(o, access(), currentSalesId())) return modalError('当前身份没有备注维护权限。');
+    const data = formValues();
+    const rowNotes = o.rows.map((_, i) => data[`rowNote-${i}`] ?? '');
+    save(() => {
+      try {
+        M.updateOrderNotes(o, { note: data.orderNote ?? '', rowNotes, actor: actorName(), role: roleName(), time: time() });
+        closeDialog(true);
+        state.tab = 'goods';
+        render();
+        toast('订单与行备注已更新，前后值已留痕；商品及财务结果未变更。');
+      } catch (err) {
+        modalError(err.message);
+      }
     });
   }
   function costForm() {
-    const o=current();if(!o || o.closed || !access().costEdit)return;
+    const o=current();if(!o || o.closed || o.cancelled || !access().costEdit)return;
     const items=enabledCosts();state.modal={orderId:o.id};
     openDialog('cost','录入订单成本',notice('金额固定 CNY。采购成本由采购来源归集，不可手工重复录入。')+(!items.length ? notice('暂无启用人工成本项，请由财务前往「成本项配置」维护。') : '')+`<form class="od-grid">${select('成本项 *','item',[['','请选择成本项'],...items.map(c=>[c.id,c.name])],'')}${field('成本金额（CNY） *','amount','','inputmode="decimal"')}${field('发生日期 *','time',time().slice(0,10),'type="date"')}${field('成本备注','note','','maxlength="1024"')}</form>`,btn('保存成本','save-cost','','od-primary',!items.length));
   }
   function attemptCost() {
-    const o=current();if(!o || o.closed || !access().costEdit)return;
+    const o=current();if(!o || o.closed || o.cancelled || !access().costEdit)return;
     const d=formValues(),item=enabledCosts().find(c=>c.id===d.item),amount=M.decimal(d.amount);
     if(!item)return modalError('请选择启用的人工成本项。','item');
     if(amount==null || amount<=0n)return modalError('成本金额须大于 0，最多两位小数。','amount');
     if(!d.time)return modalError('请选择发生日期。','time');
-    save(()=>{if(o.closed)return modalError('订单已完结，无法新增成本。');o.costs.push({id:`co${++uid}`,name:item.name,payableConfirmed:true,amount:amount.toString(),source:null,time:d.time,note:d.note,actor:state.role==='cost' ? '成本维护员' : '陈会计'});o.revision++;closeDialog(true);state.tab='costs';render();toast('成本已保存，未生成公司付款。');});
+    save(()=>{if(o.closed || o.cancelled)return modalError('订单已完结或已取消，无法新增成本。');o.costs.push({id:`co${++uid}`,name:item.name,payableConfirmed:true,amount:amount.toString(),source:null,time:d.time,note:d.note,actor:actorName()});o.revision++;closeDialog(true);state.tab='costs';render();toast('成本已保存，未生成公司付款。');});
   }
   function closingForm() {
     const o=current();if(!o || !access().finance || M.status(o)!=='待完结')return;
@@ -413,15 +756,19 @@
     'clear-price':i=>{const input=view.querySelector(`[name="price-${i}"]`);if(!input || input.readOnly || state.busy)return;input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();},
     'copy-customer':()=>{const d=state.draft;d.recipient=d.contact;d.recipientPhone=d.phone;state.dirty=true;render();},'save-order':attemptOrder,
     'receipt-new':()=>receiptForm(),'receipt-fix':id=>{const old=current()?.receipts.find(r=>r.id===id);if(old)receiptForm(old);},
+    'receipt-edit':id=>pendingReceiptEditForm(id),'save-receipt-edit':attemptPendingReceiptEdit,
     'demo-proof':()=>upload([{demo:true}]),'remove-file':i=>{state.modal.files.splice(Number(i),1);state.modalDirty=true;renderFiles();},'save-receipt':attemptReceipt,
-    'receipt-view':receiptView,review:receiptView,'review-order':id=>showDetail(id,'receipts'),approve:()=>audit(true),reject:()=>audit(false),
+    'receipt-view':receiptView,review:receiptView,'reload-review':id=>receiptView(id),'review-order':id=>showDetail(id,'receipts'),approve:()=>audit(true),reject:()=>audit(false),
+    'customer-refund-new':id=>customerRefundForm(id),'customer-refund-proof':()=>{if(state.modal?.kind!=='customer-refund')return;state.modal.proof='服务商 TWD 退款回单（演示）';state.modalDirty=true;const el=dialog.querySelector('[data-od-cr-proof]');if(el)el.textContent=state.modal.proof;},'save-customer-refund':attemptCustomerRefund,'customer-refund-view':customerRefundView,
     'retry-proof':()=>{state.outcome='success';receiptView(state.modal.receiptId);},
-    'add-cost':costForm,'save-cost':attemptCost,'close-order':closingForm,
+    'cancel-order':id=>cancelOrderForm(id),'confirm-cancel-order':attemptCancelOrder,
+    'edit-notes':id=>notesForm(id),'save-notes':attemptNotes,
+    'add-cost':costForm,'save-cost':attemptCost,'close-order':closingForm,'manual-book':id=>finance.openManualBook(id),
     'config-new':()=>configForm(''),'config-edit':configForm,'save-config':attemptConfig,
     'config-toggle':id=>{if(!access().config)return;const list=store[state.page==='accounts'?'accounts':'costItems'],item=list.find(a=>a.id===id);if(!item || item.system)return;if(!item.enabled && state.page==='cost-items' && list.some(a=>a.id!==id && a.enabled && a.name===item.name)){toast('已有同名启用成本项，请先编辑名称。');return;}ask(item.enabled ? '停用这项配置？' : '启用这项配置？','新增记录只可选择启用配置；历史资料继续保留。',()=>{item.enabled=!item.enabled;render();toast('配置状态已更新。');});},
     'modal-close':()=>closeDialog(),'guard-cancel':()=>{guard.close();guardNext=null;},'guard-confirm':()=>{const next=guardNext;guard.close();guardNext=null;next?.();}
   };
-  const finance=window.createFinanceWorkspace({root,view,dialog,store,state,M,safe,money,rawMoney,time,btn,field,select,notice,empty,panel,table,badge,metadata,stat,heading,openDialog,closeDialog,modalError,save,toast,render,section,leave,access,showDetail,ask});
+  const finance=window.createFinanceWorkspace({root,view,dialog,store,state,M,safe,money,rawMoney,time,btn,field,select,notice,empty,panel,table,badge,metadata,stat,heading,openDialog,closeDialog,modalError,save,toast,render,section,leave,access,showDetail,ask,actorName,roleName});
   Object.assign(titles,finance.titles);
   root.addEventListener('click',event=>{const b=event.target.closest('[data-od]');if(!b || b.disabled)return;actions[b.dataset.od]?.(b.dataset.id);});
   root.addEventListener('submit',event=>{
@@ -455,10 +802,43 @@
   });
   root.addEventListener('change',event=>{
     const el=event.target,name=el.name;
+    if(name?.startsWith('demo-finance-')){
+      const key=({'demo-finance-balance':'financeBalance','demo-finance-ledger':'financeLedger','demo-finance-rates':'financeRates'})[name];
+      state[key]=el.checked;finance.reset();state.id=null;state.mode='list';state.tab='goods';state.filters.list.page=1;render();return;
+    }
+    if(name==='demo-sales-account'){
+      const value=el.value;el.value=state.salesLogin;
+      leave(()=>{finance.reset();state.salesLogin=value;state.id=null;state.mode='list';state.tab='goods';state.filters.list.page=1;render();});return;
+    }
+    if(name==='demo-sales-binding'){
+      const action=el.value;el.value=state.salesBindingAction;
+      leave(()=>{
+        finance.reset();
+        const account=teamAPI().accounts().find(a=>a.login===state.salesLogin);
+        try{
+          if(action==='unbind'){if(!account)throw Error('当前登录账号不可用。');teamAPI().demoUnbindSales(account.id,time());}
+          else if(action.startsWith('bind-')){if(!account)throw Error('当前登录账号不可用。');teamAPI().demoBindSales(account.id,action.slice(5),time());}
+          else if(action.startsWith('toggle-'))teamAPI().demoToggleSales(action.slice(7),time());
+        }catch(error){toast(error.message);}
+        state.id=null;state.mode='list';state.tab='goods';state.filters.list.page=1;render();
+      });return;
+    }
+    if(name==='demo-payroll-month'||name==='demo-payroll-scenario'){
+      if(name==='demo-payroll-month'){
+        state.payrollDemoMonth=el.value||'2026-12';
+        const hint=view.querySelector('.fn-payroll-demo-head small');
+        if(hint&&/^\d{4}-(0[1-9]|1[0-2])$/.test(state.payrollDemoMonth)){
+          try{hint.textContent=`用于模拟定时任务执行及各类异常场景；读取团队管理中当前已保存的基本工资（未保存草稿不参与）。对应完结月份：${window.FinanceModel.moveMonth(state.payrollDemoMonth,-1)} · 计划发放日：${state.payrollDemoMonth}-15`;}catch{}
+        }
+      }else{
+        state.payrollDemoScenario=el.value||'normal';
+      }
+      return;
+    }
     if(name?.startsWith('demo-')) {
-      const key=name.slice(5),value=el.value,old=state[key];el.value=old;
+      const rawKey=name.slice(5),key=rawKey==='supplier-access'?'supplierAccess':rawKey,value=el.value,old=state[key];el.value=old;
       if(key==='outcome'){state.outcome=value;toast('下一次操作结果已更新。');return;}
-      leave(()=>{state[key]=value;state.mode='list';render();});return;
+      leave(()=>{finance.reset();state[key]=value;state.mode='list';render();});return;
     }
     if(el.dataset.orderSkuFilter) {state.modal.filters[el.dataset.orderSkuFilter]=el.value;skuResults();return;}
     if(el.matches('[data-order-sku-select]')) {
@@ -483,10 +863,10 @@
   }));
   dialog.addEventListener('cancel',event=>{event.preventDefault();closeDialog();});
   guard.addEventListener('cancel',()=>{guardNext=null;});
-  dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeDialog();return;}if(event.key==='Enter' && event.target.tagName==='INPUT' && event.target.type!=='file'){event.preventDefault();const action={receipt:attemptReceipt,cost:attemptCost,config:attemptConfig};action[state.modal?.kind]?.();}});
+  dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeDialog();return;}if(event.key==='Enter' && event.target.tagName==='INPUT' && event.target.type!=='file'){event.preventDefault();const action={receipt:attemptReceipt,'receipt-edit':attemptPendingReceiptEdit,'customer-refund':attemptCustomerRefund,cost:attemptCost,config:attemptConfig};action[state.modal?.kind]?.();}});
   window.ERPModules ??= {};
   const api={navigate(page){closeDialog(true);clearDraft();section(page);},leave,isDirty:()=>Boolean(state.dirty || state.modalDirty || state.busy || state.modal?.files?.some(f=>f.status==='uploading'))};
-  window.ERPModules.order={...api,navigate:(page='list')=>api.navigate(page==='problem-orders'?'problem-orders':'list'),fromQuotation(id){const quote=quoteAPI().forOrder().find(q=>q.id===id);if(quote)startDraft(quote);else toast('报价已删除或不在当前可读范围。');}};
+  window.ERPModules.order={...api,navigate:(page='list')=>api.navigate(page==='problem-orders'?'problem-orders':'list'),orderInfo(id){const o=store.orders.find(x=>x.id===id);return o?{id:o.id,number:o.number,status:M.status(o),cancelled:o.cancelled,closed:Boolean(o.closed),bookingStatus:M.bookingStatus(o)}:null;},fromQuotation(id){const quote=quoteAPI().forOrder().find(q=>q.id===id);if(quote)startDraft(quote);else toast('报价已删除或不在当前可读范围。');}};
   window.ERPModules.finance=api;
   window.ERPModules.purchasing=api;
   render();

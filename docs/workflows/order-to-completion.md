@@ -6,6 +6,8 @@
 
 完整规则及待确认项见[订单功能规划](../requirements/sales-management/order-management-plan.md)。销售离职或停用不迁移原订单，历史归属、利润分配及应付不变，由财务／管理员继续处理；本版不做销售接管。订单、收款审核与采购分别推进；收齐只触发「待完结」，财务确认才产生正式完结结果。
 
+各环节的字段、校验与验收见[新建与转单](../requirements/sales-management/order-creation.md)、[收款审核](../requirements/finance-management/receipt-review.md)、[成本归集](../requirements/finance-management/order-costs.md)和[完结入账](../requirements/finance-management/order-posting.md)。
+
 ## 1. 准备身份和配置
 
 1. 在[团队管理](../requirements/team-management/salesperson-agent-implementation-plan.md)建立销售档案，需要登录建单的销售员关联可用系统账号，授予订单创建能力；按实际情况配置所属代理。
@@ -41,7 +43,7 @@
 7. 采购报销从独立“报销单”入口核对实际垫付凭证、金额及员工，通过后生成员工付款单进入付款管理；原报销单保留并接收实付回写，不等待验收或发票；公司直付按采购批准的先付、验收后付、订金尾款及明确见票条件生成。付款无独立审批，出纳实付后共同核销同一应付；收货及发票继续跟进，后补票不重审报销。
 8. 采购 100＝员工 30＋供应商 70：一条供应商应付 100，两张付款单分别实付核销后结清；采购成本按来源在验收时只计一次，关联采购整单闭环后再完结订单。金额及拆分变更回采购审批，不在付款单改；订单取消则采购独立继续或取消，不联动停付，可显式解除取消订单关联并留痕。
 
-按采购规则取消且无实际款项、收货／验收及成本的关联采购保留历史、不计成本，排除订单待完成采购检查；其他有效采购仍须整单闭环。采购取消不自动取消或完结订单，完整条件见采购主需求第 4.8 节。
+按采购规则取消且无实际款项、收货／验收及成本的关联采购保留历史、不计成本，排除订单待完成采购检查；其他有效采购仍须整单闭环。采购取消不自动取消或完结订单，完整条件见[采购取消规则](../requirements/purchasing-management/purchase-orders.md#采购取消)。
 
 ## 5. 财务确认完结
 
@@ -62,7 +64,7 @@
 
 ## 6. 后续模块衔接
 
-财务主规则见[财务计划](../requirements/finance-management/finance-management-plan.md#61-完结条件与快照)，交互见[财务 UI](../requirements/finance-management/finance-ui-spec.md)。客户收款审批只决定有效收款，不产生公司流水；独立入账才增加公司 CNY 余额并计提，实际工资／佣金发放再记录支出，不重复扣订单利润。
+财务主规则见[订单完结与独立入账](../requirements/finance-management/order-posting.md)，交互见[财务 UI](../requirements/finance-management/finance-ui-spec.md)。客户收款审批只决定有效收款，不产生公司流水；独立入账才增加公司 CNY 余额并计提，实际工资／佣金发放再记录支出，不重复扣订单利润。
 
 提成仍按订单完结月份归属，次月 15 日全额发放。10 月 31 日完结，11 月 10 日自动入账，进入 11 月 15 日工资与代理佣金。工资生成安排在上月订单入账完成后、15 日发放前，普通已生成工资不提供撤销重建入口。任务失败只补缺失工资。
 

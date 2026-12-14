@@ -8,7 +8,7 @@
   const store = M.copy(window.TeamDemoData);
   const safe = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[char]));
   const titles = {salespeople:'销售档案', agents:'代理档案'};
-  const labels = {name:'名称', phone:'联系电话', note:'备注', commission:'销售员自身提成比例', agent:'所属代理', share:'销售员提成分配比例', profit:'公司利润分配比例', account:'关联账号', status:'档案状态'};
+  const labels = {name:'名称', phone:'联系电话', note:'备注', commission:'销售员自身提成比例', baseSalary:'基本工资（CNY）', agent:'所属代理', share:'销售员提成分配比例', profit:'公司利润分配比例', account:'关联账号', status:'档案状态'};
   const state = {kind:'salespeople', mode:'list', id:'', draft:null, baseline:null, origin:null, profile:'full', userId:'U-002', scene:'normal', outcome:'success', busy:false, feedback:'', errors:{}, returnTo:null,
     filters:{salespeople:{q:'', status:'', agent:'', account:'', page:1}, agents:{q:'', status:'', account:'', page:1}, own:{q:'',status:'',page:1}}};
   let serial = 10;
@@ -16,6 +16,7 @@
   let modalAction;
   let modalReturn;
   let picker;
+  let queuedSalesId = '';
   const permission = () => M.profiles[state.profile];
   const isOwn = () => state.mode === 'own';
   const activeFilter = () => state.filters[isOwn() ? 'own' : state.kind];
@@ -32,6 +33,12 @@
   const button = (text, action, cls='', attrs='') => `<button type="button" class="tm-button ${cls}" data-action="${action}" ${attrs}>${text}</button>`;
   const badge = status => `<span class="tm-badge ${status === 'ENABLED' ? 'tm-on' : 'tm-off'}">${status === 'ENABLED' ? '启用' : '停用'}</span>`;
   const pct = value => value === null ? '<span class="tm-muted">不适用</span>' : value === '' || value === undefined ? '<span class="tm-warning">数据缺失</span>' : `${safe(value)}<span class="tm-unit">%</span>`;
+  const salaryText = value => {
+    const text = String(value ?? '').trim();
+    if (!text) return '<span class="tm-warning">未配置</span>';
+    const formatted = M.formatSalary(text);
+    return formatted ? safe(formatted) : '<span class="tm-warning">数据异常</span>';
+  };
   const avatar = name => `<span class="tm-avatar" aria-hidden="true">${safe(name.slice(-2))}</span>`;
   const agentText = id => !id ? '<span class="tm-muted">未关联代理</span>' : agent(id) ? `${safe(agent(id).name)} <small class="tm-muted">${safe(id)}</small>${agent(id).status !== 'ENABLED' ? ' '+badge('DISABLED') : ''}` : '<span class="tm-warning">代理不可用</span>';
   const accountText = id => !id ? '<span class="tm-muted">未关联账号</span>' : account(id) ? `${safe(account(id).name)} <small class="tm-muted">${safe(account(id).login)}</small>${account(id).status !== 'ENABLED' ? ' '+badge('DISABLED') : ''}` : `<span class="tm-warning">账号不可用</span> <small>${safe(id)}</small>`;
@@ -62,7 +69,7 @@
       <div class="tm-titlebar erp-page-headline"><div><h1 tabindex="-1">${title} ${detail ? badge(item.status) : ''}</h1><p class="erp-page-description">${edit ? '维护当前档案，保存后统一生效。' : detail ? `${safe(item.id)} · 更新于 ${safe(item.updated)}` : isSales() ? '独立维护销售员资料、提成配置与代理归属。' : '维护代理资料，按销售员查看各自的关联与分配配置。'}</p></div><div class="tm-actions">${state.mode === 'list' ? canWrite() ? button('+ 新增'+(isSales()?'销售员':'代理'), 'new', 'tm-primary') : '' : edit ? button('返回', 'back','',state.busy?'disabled':'') : `${canStatus() ? button(item.status === 'ENABLED' ? '停用档案' : '启用档案','status',item.status === 'ENABLED' ? 'tm-danger' : '') : ''}${canWrite() ? button('编辑资料', 'edit','tm-primary') : ''}`}</div></div></header>`;
   }
   function demoControls() {
-    return `<details class="tm-demo"><summary>原型情境</summary><p>仅用于设计评审；身份、权限与保存结果均为本地模拟，刷新恢复样例。</p><div class="tm-demo-grid"><label>权限视角<select data-demo="profile" ${state.busy?'disabled':''}>${opt([['full','完整维护权限'],['basic','资料维护 · 不可查比例'],['basicRead','资料维护 · 比例只读'],['readonly','只读 · 可查比例'],['agentOnly','仅代理管理权限'],['agentSelf','代理本人 · 只看我的销售'],['none','无查询权限']],state.profile)}</select></label><label>查询状态<select data-demo="scene" ${state.busy?'disabled':''}>${opt([['normal','正常'],['empty','首次无档案'],['loading','加载中'],['error','查询失败']],state.scene)}</select></label>${isOwn() ? `<label>模拟当前登录账号<select data-demo="userId">${opt(store.accounts.map(item=>[item.id,`${item.name} · ${item.login}${item.status !== 'ENABLED' ? '（停用）' : ''}`]),state.userId)}</select></label>` : `<label>下次保存结果<select data-demo="outcome" ${state.busy?'disabled':''}>${opt([['success','保存成功'],['error','保存失败'],['conflict','版本冲突'],['candidate','候选对象失效'],['unknown','超时 · 结果待确认']],state.outcome)}</select></label>`}</div></details>`;
+    return `<details class="tm-demo"><summary>原型情境</summary><p>仅用于设计评审；身份、权限与保存结果均为本地模拟，刷新恢复样例。</p><div class="tm-demo-grid"><label>权限视角<select data-demo="profile" ${state.busy?'disabled':''}>${opt([['full','管理员 · 完整维护权限（含基本工资）'],['basic','资料维护 · 不可查比例与基本工资'],['basicRead','资料维护 · 比例只读（不可查基本工资）'],['salaryRead','资料维护 · 比例与基本工资只读'],['readonly','只读 · 可查比例与基本工资'],['agentOnly','仅代理管理权限'],['agentSelf','代理本人 · 只看我的销售'],['none','无查询权限']],state.profile)}</select></label><label>查询状态<select data-demo="scene" ${state.busy?'disabled':''}>${opt([['normal','正常'],['empty','首次无档案'],['loading','加载中'],['error','查询失败']],state.scene)}</select></label>${isOwn() ? `<label>模拟当前登录账号<select data-demo="userId">${opt(store.accounts.map(item=>[item.id,`${item.name} · ${item.login}${item.status !== 'ENABLED' ? '（停用）' : ''}`]),state.userId)}</select></label>` : `<label>下次保存结果<select data-demo="outcome" ${state.busy?'disabled':''}>${opt([['success','保存成功'],['error','保存失败'],['conflict','版本冲突'],['candidate','候选对象失效'],['unknown','超时 · 结果待确认']],state.outcome)}</select></label>`}</div></details>`;
   }
   function render() {
     const content = !canRead() ? empty('暂无查询权限','当前权限无法查看此页面，请联系管理员。',permission().agentRead && isSales() && !isOwn() ? button('查看代理档案','agents') : '') : isOwn() ? renderOwnList() : state.mode === 'list' ? renderList() : state.mode === 'detail' ? renderDetail() : renderForm();
@@ -101,8 +108,8 @@
     else if (state.scene === 'error') body = empty('档案加载失败','查询未完成，请重试；当前状态不代表没有档案。',button('重新加载','retry'));
     else if (!items.length) body = empty(hasFilter ? '没有符合条件的档案' : `暂无${isSales() ? '销售' : '代理'}档案`,hasFilter ? '调整筛选条件后重新查询。' : '建立第一份档案，账号与代理关系可稍后配置。',hasFilter ? button('重置筛选','reset') : canWrite() ? button('新增'+(isSales()?'销售员':'代理'),'new','tm-primary') : '');
     else {
-      const heads = isSales() ? ['姓名','联系电话','状态',...(permission().rateRead ? [['自身提成','tm-number']] : []),'所属代理',...(permission().rateRead ? [['销售员提成分配','tm-number'],['公司利润分配','tm-number']] : []),'关联账号','更新时间','操作'] : ['名称','联系电话','状态','关联销售员','更新时间','操作'];
-      const rows = items.slice((f.page-1)*size, f.page*size).map(item => `<tr><td><div class="tm-person">${avatar(item.name)}<div>${button(safe(item.name),'view','tm-text',`data-id="${item.id}"`)}<small>${item.id}</small></div></div></td><td class="tm-phone">${safe(item.phone)||'—'}</td><td>${badge(item.status)}</td>${isSales() ? `${permission().rateRead ? `<td class="tm-number">${pct(item.commission)}</td>` : ''}<td>${agentText(item.agent)}</td>${permission().rateRead ? `<td class="tm-number">${pct(item.share)}</td><td class="tm-number">${pct(item.profit)}</td>` : ''}<td>${accountText(item.account)}</td>` : `<td>${permission().salesRead ? button(`${related(item.id).length} 位销售员`,'relations','tm-text',`data-id="${item.id}"`) : `${related(item.id).length} 位 <small class="tm-muted">无名单权限</small>`}</td>`}<td class="tm-time">${safe(item.updated)}</td><td><div class="tm-row-actions">${button('查看','view','tm-text',`data-id="${item.id}"`)}${canWrite() ? button('编辑','edit','tm-text',`data-id="${item.id}"`) : ''}${canStatus() ? button(item.status === 'ENABLED' ? '停用' : '启用','status',item.status === 'ENABLED' ? 'tm-text tm-danger' : 'tm-text',`data-id="${item.id}"`) : ''}</div></td></tr>`).join('');
+      const heads = isSales() ? ['姓名','联系电话','状态',...(permission().rateRead ? [['自身提成','tm-number']] : []),...(permission().salaryRead ? [['基本工资（CNY）','tm-number']] : []),'所属代理',...(permission().rateRead ? [['销售员提成分配','tm-number'],['公司利润分配','tm-number']] : []),'关联账号','更新时间','操作'] : ['名称','联系电话','状态','关联销售员','更新时间','操作'];
+      const rows = items.slice((f.page-1)*size, f.page*size).map(item => `<tr><td><div class="tm-person">${avatar(item.name)}<div>${button(safe(item.name),'view','tm-text',`data-id="${item.id}"`)}<small>${item.id}</small></div></div></td><td class="tm-phone">${safe(item.phone)||'—'}</td><td>${badge(item.status)}</td>${isSales() ? `${permission().rateRead ? `<td class="tm-number">${pct(item.commission)}</td>` : ''}${permission().salaryRead ? `<td class="tm-number">${salaryText(item.baseSalary)}</td>` : ''}<td>${agentText(item.agent)}</td>${permission().rateRead ? `<td class="tm-number">${pct(item.share)}</td><td class="tm-number">${pct(item.profit)}</td>` : ''}<td>${accountText(item.account)}</td>` : `<td>${permission().salesRead ? button(`${related(item.id).length} 位销售员`,'relations','tm-text',`data-id="${item.id}"`) : `${related(item.id).length} 位 <small class="tm-muted">无名单权限</small>`}</td>`}<td class="tm-time">${safe(item.updated)}</td><td><div class="tm-row-actions">${button('查看','view','tm-text',`data-id="${item.id}"`)}${canWrite() ? button('编辑','edit','tm-text',`data-id="${item.id}"`) : ''}${canStatus() ? button(item.status === 'ENABLED' ? '停用' : '启用','status',item.status === 'ENABLED' ? 'tm-text tm-danger' : 'tm-text',`data-id="${item.id}"`) : ''}</div></td></tr>`).join('');
       body = table(heads, rows, titles[state.kind])+`<footer class="tm-pagination"><span>共 ${items.length} 份档案 · 每页 ${size} 条</span><div class="tm-actions">${button('上一页','prev','',f.page === 1 ? 'disabled' : '')}<span aria-live="polite">${f.page} / ${pages}</span>${button('下一页','next','',f.page === pages ? 'disabled' : '')}</div></footer>`;
     }
     return `${filters()}<section class="tm-panel tm-list-panel"><div class="tm-list-title"><h2>${isSales() ? '销售员' : '代理'}列表</h2><span>${isSales() ? '提成基数：利润' : '关联数量包含停用销售员'}</span></div>${body}</section><p class="tm-footnote">${isSales() ? '三个比例独立配置；未关联代理时，两项分配比例不适用。' : '代理不设统一分配比例，逐人配置在销售档案中维护。'}</p>`;
@@ -110,7 +117,11 @@
   function renderDetail() {
     const item = current();
     const info = panel('基本资料','业务档案与登录账号分别维护。',metadata([['档案 ID',safe(item.id)],[isSales()?'姓名':'名称',safe(item.name)],['联系电话',safe(item.phone)||'—'],['状态',badge(item.status)],['备注',`<span class="tm-pre">${safe(item.note)||'—'}</span>`],['创建信息',`${safe(item.created)} · 设计演示员`],['更新信息',`${safe(item.updated)} · 设计演示员`]]));
-    const own = isSales() && permission().rateRead ? panel('销售员自身提成','统一按利润配置；0% 表示不计提销售员提成。',metadata([['提成基数','利润'],['销售员自身提成比例',`<strong class="tm-rate">${pct(item.commission)}</strong>`]])) : '';
+    const ownEntries = [
+      ...(permission().rateRead ? [['提成基数','利润'],['销售员自身提成比例',`<strong class="tm-rate">${pct(item.commission)}</strong>`]] : []),
+      ...(permission().salaryRead ? [['基本工资',`<strong class="tm-rate">${salaryText(item.baseSalary)}</strong><small class="tm-block">固定人民币 CNY · 修改仅影响尚未生成的工资单，不覆盖历史工资或订单快照</small>`]] : [])
+    ];
+    const own = isSales() && ownEntries.length ? panel('销售员自身提成', permission().salaryRead ? '统一按利润配置提成，同区维护固定人民币基本工资；0 与未配置明确区分。' : '统一按利润配置；0% 表示不计提销售员提成。', metadata(ownEntries)) : '';
     const allocation = isSales() ? panel('所属代理与分配设置','两个分配比例只属于本销售员与当前代理的配置。',metadata([['所属代理',agentText(item.agent)],...(permission().rateRead ? [['销售员提成分配比例',pct(item.share)],['公司利润分配比例',pct(item.profit)]] : [])])+(!permission().rateRead ? '<p class="tm-inline-note">当前权限不可查看提成比例。</p>' : '')) : renderRelations(item);
     const binding = panel('账号关联','关联只用于标明登录身份，不修改账号角色、权限或状态。',metadata([['关联账号',accountText(item.account)]]));
     return `${state.returnTo ? `<p class="tm-return">${button('返回代理档案 · '+safe(agent(state.returnTo)?.name||''),'return-agent','tm-text')}</p>` : ''}<div class="tm-detail-grid ${!isSales()?'tm-agent-details':''}">${info}${own}${isSales()?allocation+binding:binding+allocation}</div>${renderLogs(item)}`;
@@ -123,6 +134,10 @@
     return panel(`当前关联销售员 · ${people.length} 位`,'配置按销售员分别维护；修改一人不会影响其他人。',people.length ? table(heads, rows,'关联销售员') : empty('暂无关联销售员','请从销售档案设置所属代理。'));
   }
   function logValue(key,value) {
+    if (key === 'baseSalary') {
+      const text = String(value ?? '').trim();
+      return text ? (M.formatSalary(text) || text) : '未配置';
+    }
     if (value === undefined) return '未设置';
     if (M.ratioKeys.includes(key)) return value === null ? '不适用' : value === '' || value === undefined ? '数据缺失' : value+'%';
     if (key === 'agent') return value ? (agent(value)?.name||'代理不可用')+' · '+value : '未关联代理';
@@ -131,17 +146,24 @@
     return value || '未填写';
   }
   function renderLogs(item) {
-    const logs = item.logs.map(log => ({...log,changes:log.changes.filter(change => permission().rateRead || !M.ratioKeys.includes(change.key))})).filter(log => log.changes.length);
+    const canSee = key => (M.ratioKeys.includes(key) ? Boolean(permission().rateRead) : M.salaryKeys.includes(key) ? Boolean(permission().salaryRead) : true);
+    const logs = (item.logs || []).map(log => ({...log,changes:(log.changes || []).filter(change => canSee(change.key))})).filter(log => log.changes.length);
     if (!item.logs.some(log=>log.action==='新增档案')) logs.push({time:item.created,actor:'设计演示员',action:'建立档案',changes:[]});
     const rows = logs.map(log => `<li><div class="tm-log-meta"><strong>${safe(log.action)}</strong><span>${safe(log.actor)} · ${safe(log.time)}</span></div>${log.changes.map(change => `<p>${labels[change.key]}：<span>${safe(logValue(change.key,change.before))}</span> <span aria-label="变更为">→</span> <strong>${safe(logValue(change.key,change.after))}</strong></p>`).join('')}</li>`).join('');
     return panel('变化记录','仅显示当前权限允许查询的字段。',`<ol class="tm-logs">${rows}</ol>`);
   }
-  function field(key,label,help='',attrs='') {
+  function field(key,label,help='',attrs='',cls='') {
     const editable = M.editable(state.kind, permission()).includes(key);
     const error = state.errors[key];
     const value = state.draft[key];
-    const control = key === 'note' ? `<textarea id="tm-${key}" name="${key}" rows="3" maxlength="1000" ${error?'aria-invalid="true"':''} aria-describedby="tm-${key}-help${error?' tm-'+key+'-error':''}" ${!editable?'readonly':''}>${safe(value)}</textarea>` : `<div class="${M.ratioKeys.includes(key)?'tm-percent':''}"><input id="tm-${key}" name="${key}" value="${safe(value)}" ${attrs} ${!editable?'readonly':''} ${error?'aria-invalid="true"':''} aria-describedby="tm-${key}-help${error?' tm-'+key+'-error':''}">${M.ratioKeys.includes(key)?'<span aria-hidden="true">%</span>':''}</div>`;
-    return `<div class="tm-field"><label for="tm-${key}">${label}</label>${control}<small id="tm-${key}-help">${help}${!editable?' · 只读':''}</small>${error?`<p class="tm-field-error" id="tm-${key}-error">${safe(error)}</p>`:''}</div>`;
+    const isMoney = key === 'baseSalary';
+    const isRatio = M.ratioKeys.includes(key);
+    const control = key === 'note'
+      ? `<textarea id="tm-${key}" name="${key}" rows="3" maxlength="1000" ${error?'aria-invalid="true"':''} aria-describedby="tm-${key}-help${error?' tm-'+key+'-error':''}" ${!editable?'readonly':''}>${safe(value)}</textarea>`
+      : isMoney
+        ? `<div class="tm-money"><span aria-hidden="true">CNY</span><input id="tm-${key}" name="${key}" value="${safe(value)}" ${attrs} ${!editable?'readonly':''} ${error?'aria-invalid="true"':''} aria-describedby="tm-${key}-help${error?' tm-'+key+'-error':''}"></div>`
+        : `<div class="${isRatio?'tm-percent':''}"><input id="tm-${key}" name="${key}" value="${safe(value)}" ${attrs} ${!editable?'readonly':''} ${error?'aria-invalid="true"':''} aria-describedby="tm-${key}-help${error?' tm-'+key+'-error':''}">${isRatio?'<span aria-hidden="true">%</span>':''}</div>`;
+    return `<div class="tm-field ${cls}"><label for="tm-${key}">${label}</label>${control}<small id="tm-${key}-help">${help}${!editable?' · 只读':''}</small>${error?`<p class="tm-field-error" id="tm-${key}-error">${safe(error)}</p>`:''}</div>`;
   }
   function selector(key,label,html,help) {
     const editable = M.editable(state.kind, permission()).includes(key) && (key !== 'agent' || permission().agentRead);
@@ -149,8 +171,13 @@
   }
   function renderForm() {
     const d = state.draft;
-    const own = isSales() ? permission().rateRead || permission().rateWrite ? panel('销售员自身提成','与代理分配比例分别维护。',`<div class="tm-form-grid"><div class="tm-field"><span>提成基数</span><div class="tm-static">利润 <small>固定</small></div></div>${field('commission','销售员自身提成比例 *','0% 表示不计提销售员提成。','inputmode="decimal" required')}</div>`) : panel('销售员自身提成','',`<p class="tm-inline-note">当前无比例查询与维护权限。${state.id ? '保留已保存配置。' : '自身提成初始化为 0%，后续由授权人员配置。'}</p>`) : '';
-    const allocations = isSales() ? panel('所属代理与分配设置','一位销售员最多归属一位代理；两个比例的来源不同，不合并计算。',`${selector('agent','所属代理',agentText(d.agent),'仅可新关联启用代理；已有停用代理可保留。')}${state.origin?.agent && state.origin.agent !== d.agent ? `<div class="tm-change-note"><strong>${d.agent ? '更换代理' : '解除代理'} · 保存后生效</strong><p>原代理：${agentText(state.origin.agent)}${permission().rateRead ? `；原销售员提成分配 ${pct(state.origin.share)} / 公司利润分配 ${pct(state.origin.profit)}` : ''}</p><p>${d.agent ? '新代理：'+agentText(d.agent)+'。请重新填写以下两项比例。' : '解除时同时清空两项代理分配比例。'}</p></div>` : ''}${permission().rateRead || permission().rateWrite ? `<div class="tm-form-grid tm-allocation-fields">${d.agent ? field('share','销售员提成分配比例 *','代理从本销售员提成中取得的比例。','inputmode="decimal" required')+field('profit','公司利润分配比例 *','代理从本销售员对应公司利润中取得的比例。','inputmode="decimal" required') : ['销售员提成分配比例','公司利润分配比例'].map(title => `<div class="tm-field"><span>${title}</span><input aria-label="${title}" disabled placeholder="未关联代理"><small>未关联代理，不适用。</small></div>`).join('')}</div>` : '<p class="tm-inline-note">当前权限不可查看比例，也不可改绑或解除代理。</p>'}`) : '';
+    const canSeeRate = permission().rateRead || permission().rateWrite;
+    const canSeeSalary = permission().salaryRead || permission().salaryWrite;
+    const ownBody = canSeeRate || canSeeSalary
+      ? `<div class="tm-form-grid">${canSeeRate ? `<div class="tm-field"><span>提成基数</span><div class="tm-static">利润 <small>固定</small></div></div>${field('commission','销售员自身提成比例 *','必填，0% 须显式输入 0，不预填或自动补零。','inputmode="decimal" placeholder="请填写 0～100" required')}` : ''}${canSeeSalary ? field('baseSalary','基本工资（固定 CNY）','非负金额，最多两位小数；允许显式填写 0，留空表示未配置（不自动补零）。修改仅影响尚未生成的工资单，不覆盖历史工资或订单快照。','inputmode="decimal" placeholder="留空表示未配置，0 请显式填写" autocomplete="off"',canSeeRate ? 'tm-field-wide' : '') : ''}</div>`
+      : `<p class="tm-inline-note">当前无提成比例与基本工资的查询及维护权限。${state.id ? '保存其他资料时保留已保存配置，不会覆盖。' : '新增销售员须由具备提成配置维护权限的人员明确填写自身提成比例，不会默认补 0%。'}</p>`;
+    const own = isSales() ? panel('销售员自身提成', canSeeSalary ? '与代理分配比例分别维护；同区维护固定人民币基本工资。' : '与代理分配比例分别维护。', ownBody) : '';
+    const allocations = isSales() ? panel('所属代理与分配设置','一位销售员最多归属一位代理；两个比例的来源不同，不合并计算。',`${selector('agent','所属代理',agentText(d.agent),'仅可新关联启用代理；已有停用代理可保留。')}${state.origin?.agent && state.origin.agent !== d.agent ? `<div class="tm-change-note"><strong>${d.agent ? '更换代理' : '解除代理'} · 保存后生效</strong><p>原代理：${agentText(state.origin.agent)}${permission().rateRead ? `；原销售员提成分配 ${pct(state.origin.share)} / 公司利润分配 ${pct(state.origin.profit)}` : ''}</p><p>${d.agent ? '新代理：'+agentText(d.agent)+'。请重新填写以下两项比例。' : '解除时同时清空两项代理分配比例。'}</p></div>` : ''}${permission().rateRead || permission().rateWrite ? `<div class="tm-form-grid tm-allocation-fields">${d.agent ? field('share','销售员提成分配比例 *','代理从本销售员提成中取得的比例，0% 须显式输入 0。','inputmode="decimal" placeholder="请填写 0～100" required')+field('profit','公司利润分配比例 *','代理从本销售员对应公司利润中取得的比例，0% 须显式输入 0。','inputmode="decimal" placeholder="请填写 0～100" required') : ['销售员提成分配比例','公司利润分配比例'].map(title => `<div class="tm-field"><span>${title}</span><input aria-label="${title}" disabled placeholder="未关联代理"><small>未关联代理，不适用。</small></div>`).join('')}</div>` : '<p class="tm-inline-note">当前权限不可查看比例，也不可改绑或解除代理。</p>'}`) : '';
     return `<form id="tm-edit-form" novalidate>${state.feedback ? `<div class="tm-feedback tm-error" role="alert">${state.feedback}</div>` : ''}<fieldset ${state.busy?'disabled':''}><div class="tm-editor">${panel('基本资料','档案状态由独立启停操作维护。',`<div class="tm-form-grid">${field('name',(isSales()?'姓名':'名称')+' *','首尾空白自动移除，最多 128 个字符。','required maxlength="128" autocomplete="name"')}${field('phone','联系电话','选填，保留区号与分隔符。','type="tel" maxlength="64" autocomplete="tel"')}</div>${field('note','备注','选填，最多 1000 个字符，按纯文本保存。')}`)}${own}${allocations}${panel('账号关联','业务档案可以独立存在，不要求具有登录账号。',selector('account','关联账号',accountText(d.account),'同一账号可各绑定一份销售员和代理档案；停用档案仍占用同类绑定。'))}</div><footer class="tm-savebar"><span role="status">${state.busy ? '正在保存，请勿重复提交…' : dirty() ? '有尚未保存的修改' : '资料与关系在保存后统一生效'}</span><div class="tm-actions">${button('取消','back')}<button type="submit" class="tm-button tm-primary">${state.busy?'保存中…':'保存档案'}</button></div></footer></fieldset></form>`;
   }
   function openModal(title, body, confirmText, action) {
@@ -173,7 +200,8 @@
     if (!canWrite()) return;
     state.id=id;
     state.origin=current() ? M.copy(current()) : null;
-    state.draft=state.origin ? M.copy(state.origin) : M.prepare(state.kind,null, {name:'',phone:'',note:'',account:'',commission:'0',agent:'',share:null,profit:null}, permission());
+    state.draft=state.origin ? M.copy(state.origin) : M.prepare(state.kind,null, {name:'',phone:'',note:'',account:'',commission:'',baseSalary:'',agent:'',share:null,profit:null}, permission());
+    if (isSales() && state.draft.baseSalary === undefined) state.draft.baseSalary = '';
     state.baseline=M.copy(state.draft);
     state.mode='edit'; state.errors={}; state.feedback=''; render(); focusHeading();
   }
@@ -213,7 +241,7 @@
     if (!canStatus()) return;
     const item=store[state.kind].find(item=>item.id===id);
     const disabling=item.status==='ENABLED';
-    openModal(`${disabling?'停用':'启用'}${isSales()?'销售员':'代理'}档案？`,`<p><strong>${safe(item.name)} · ${item.id}</strong></p><p>${!isSales() ? `当前关联 ${related(item.id).length} 位销售员（包含停用档案）。` : ''}${disabling?'停用后保留全部关系、账号绑定与配置。':'启用后恢复该业务档案。'}不会改变${isSales()?'所属代理或登录账号':'关联销售员或登录账号'}的状态。</p>`,disabling?'确认停用':'确认启用',() => {
+    openModal(`${disabling?'停用':'启用'}${isSales()?'销售员':'代理'}档案？`,`<p><strong>${safe(item.name)} · ${item.id}</strong></p><p>${!isSales() ? `当前关联 ${related(item.id).length} 位销售员（包含停用档案）。` : ''}${disabling ? (isSales() ? '停用后保留全部关系、账号绑定与配置。' : '停用后保留全部关系、账号绑定与配置；停用期间新订单正常创建但不挂该代理且无佣金，旧订单快照不变。') : '启用后恢复该业务档案。'}不会改变${isSales()?'所属代理或登录账号':'关联销售员或登录账号'}的状态。</p>`,disabling?'确认停用':'确认启用',() => {
       const previous=M.copy(item); item.status=disabling?'DISABLED':'ENABLED'; item.updated=now(); item.version++; recordChange(item,previous,disabling?'停用档案':'启用档案'); render(); announce(`${item.name}已${disabling?'停用':'启用'}（演示）`);
     });
   }
@@ -236,7 +264,7 @@
     if (outcome==='conflict' && current()) {current().phone='02-2788-6600'; current().version++; current().updated=now();}
     if (state.origin && current().version !== state.origin.version) {
       const latest=current();
-      const changed=['name','phone','note',...(permission().rateRead ? ['commission','agent','share','profit'] : []),'account','status'].filter(key=>state.origin[key]!==latest[key]);
+      const changed=['name','phone','note',...(permission().rateRead ? ['commission','agent','share','profit'] : []),...(permission().salaryRead ? ['baseSalary'] : []),'account','status'].filter(key=>state.origin[key]!==latest[key]);
       state.feedback=`<strong>档案已被他人修改，本次未保存。</strong><p>${changed.map(key=>`${labels[key]}：${safe(logValue(key,state.origin[key]))} → ${safe(logValue(key,latest[key]))}`).join('；')||'版本已更新，请重新读取确认。'}</p>${button('重新读取最新档案','reload','', '')}<p>重新读取会放弃当前草稿，读取前会再次确认。</p>`;
       render(); return;
     }
@@ -303,5 +331,18 @@
     else if(action==='reload') openModal('读取最新档案？','<p>当前草稿将被替换为最近保存的档案。请先核对页面中的变化。</p>','重新读取',()=>edit(state.id));
   });
   window.ERPModules ||= {};
-  window.ERPModules.team={navigate(page) {state.kind=page==='my-salespeople'?'salespeople':page;state.mode=page==='my-salespeople'?'own':'list';state.id='';state.draft=null;state.returnTo=null;state.feedback='';render();},leave,isDirty:dirty,orderIdentity:(login,time)=>M.orderIdentity(store,login,time),payrollPeople:()=>store.salespeople.filter(s=>s.status==='ENABLED').map(s=>({id:s.id,name:s.name}))};
+  window.ERPModules.team={navigate(page) {
+    state.kind=page==='my-salespeople'?'salespeople':page;
+    state.mode=page==='my-salespeople'?'own':'list';
+    state.id='';state.draft=null;state.returnTo=null;state.feedback='';
+    if (page==='salespeople' && queuedSalesId) {
+      const targetId=queuedSalesId; queuedSalesId='';
+      if (store.salespeople.some(s=>s.id===targetId)) {
+        if (canWrite()) { edit(targetId); return; }
+        if (canRead()) { showDetail(targetId); return; }
+      }
+    }
+    queuedSalesId='';
+    render();
+  },leave,isDirty:dirty,queueSalesperson:id=>{queuedSalesId=id||'';},orderIdentity:(login,time)=>M.orderIdentity(store,login,time),resolveSales:login=>M.resolveSales(store,login),resolveAgent:login=>M.resolveAgent(store,login),accounts:()=>store.accounts.map(a=>({id:a.id,login:a.login,name:a.name,status:a.status})),demoBindSales:(accountId,salesId,stamp)=>M.demoBindSales(store,accountId,salesId,stamp),demoUnbindSales:(accountId,stamp)=>M.demoUnbindSales(store,accountId,stamp),demoToggleSales:(salesId,stamp)=>M.demoToggleSales(store,salesId,stamp),demoSetBaseSalary:(salesId,value,stamp)=>{const target=M.demoSetBaseSalary(store,salesId,value,stamp);if(!root.hidden&&!dirty())render();return target;},rateTable:()=>M.rateTable(store),payrollProfiles:()=>M.payrollProfiles(store),payrollPeople:()=>store.salespeople.filter(s=>s.status==='ENABLED').map(s=>({id:s.id,name:s.name,baseSalary:String(s.baseSalary??'').trim()}))};
 })();

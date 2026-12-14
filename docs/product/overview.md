@@ -6,19 +6,21 @@
 
 ## 当前范围
 
+[需求设计文档索引](../requirements/README.md)列出各功能的业务边界、验收入口与跨模块流程。
+
 | 模块 | 业务内容 | 设计资料 |
 | --- | --- | --- |
 | 商品管理 | 类目、商品档案、结构化规格、SKU、单位、采购价、售价、图片、人工库存与快照 | [需求与 V8 验收](../requirements/product-management/product-management-design.md) |
 | 销售管理 | 报价、个人与公共模板、优惠、客户版、历史快照与转单状态 | [需求与 V14 验收](../requirements/sales-management/quotation-implementation-plan.md) |
 | 销售管理 | 订单归属、四类建单、逐笔收款、成本归集、财务完结、未完结取消及正式商品锁定／备注维护 | [订单需求](../requirements/sales-management/order-management-plan.md)、[订单交互原型](../../prototypes/index.html#order/list)；本轮取消及修改边界仅文档，UI 待同步，普通字段不新增限制，完结与入账分开 |
 | 销售管理（问题订单） | 独立关联原订单，记录问题、原因、原币溯源损失、人民币损失与赔付；默认公司承担，例外扣成只保留待处理入口 | [问题订单原型](../../prototypes/index.html#order/problem-orders)、[问题订单需求](../requirements/sales-management/problem-order-management-plan.md)、[人民币赔付流程](../workflows/problem-order-to-compensation.md) |
-| 采购管理 | 独立采购、供应商基本及收款资料、垫付拆分、唯一审批、付款约定、独立验收及核票 | [采购与供应商主需求](../requirements/purchasing-management/purchase-supplier-management-plan.md)统一业务与验收；[采购流程](../workflows/purchase-to-payment.md)说明流转；[现有原型](../../prototypes/index.html#purchasing/purchases)本轮未修改 |
-| 财务管理 | 服务商收款审核、收款账户与成本项配置；公司 CNY 账户、完结及最终利润、付款、流水、提成及月度发放 | [收款审核原型](../../prototypes/index.html#finance/reviews)与同一[订单规划](../requirements/sales-management/order-management-plan.md)；新增闭环范围见[UI 说明](../requirements/finance-management/finance-ui-spec.md) |
-| 财务管理 | 采购报销（已确认完整）：独立列表、财务核对、凭证补正与实付回写；核对通过后生成付款单 | [报销单](../../prototypes/index.html#finance/reimbursements)、[UI 说明](../requirements/finance-management/finance-ui-spec.md)；其他报销后续另定 |
+| 采购管理 | 独立采购、供应商基本及收款资料、垫付拆分、唯一审批、付款约定、独立验收及核票 | [采购与供应商主需求](../requirements/purchasing-management/purchase-supplier-management-plan.md)汇总业务与验收入口；[采购流程](../workflows/purchase-to-payment.md)说明流转；[现有原型](../../prototypes/index.html#purchasing/purchases)本轮未修改 |
+| 财务管理 | 服务商收款审核、收款账户与成本项配置；公司 CNY 账户、完结及最终利润、付款、流水、提成及月度发放 | [收款审核原型](../../prototypes/index.html#finance/reviews)与[客户收款审核](../requirements/finance-management/receipt-review.md)、[订单完结与入账](../requirements/finance-management/order-posting.md)；新增闭环范围见[UI 说明](../requirements/finance-management/finance-ui-spec.md) |
+| 财务管理 | 采购报销（已确认完整）：独立列表、财务核对、凭证补正与实付回写；核对通过后生成付款单 | [报销单](../../prototypes/index.html#finance/reimbursements)、[采购报销需求与交互](../requirements/finance-management/purchase-reimbursements.md)；其他报销后续另定 |
 | 财务管理（闭环设计） | 公司 CNY 账户与流水、服务商实际结算入账、采购及费用付款、订单完结记录与公司最终利润、提成及月度发放 | [财务闭环详细计划](../requirements/finance-management/finance-management-plan.md)及[首轮交互原型](../../prototypes/index.html#order/list)；建议口径待确认，订单入账自动计提、次月全额发放，正常发放及资金更正按现行需求执行，例外扣成只保留待处理；正式启账及复杂异常另核对 |
 | 团队管理 | 销售员与代理档案、一对多归属、逐销售员分配配置、可选账号绑定及代理本人查看「我的销售」 | [档案实施方案](../requirements/team-management/salesperson-agent-implementation-plan.md)、[UI 规范](../requirements/team-management/salesperson-agent-ui-spec.md)、[交互原型](../../prototypes/index.html#team/salespeople) |
 | 官网管理 | 独立维护对外展示的商品、多语言内容与图片附件 | 暂无独立设计文档或原型 |
-| 系统管理 | 团队角色权限，以及采用独立认证的密码库 | 暂无独立设计文档或原型 |
+| 系统管理 | 团队角色权限，以及采用独立认证的密码库 | [角色与数据范围](../requirements/system-management/access-control.md)沿用现有授权能力，系统登录和密码库暂无独立设计文档或原型 |
 
 ## 明确边界
 
@@ -36,7 +38,7 @@
 - 问题、原因和损失由独立问题订单维护，入口见[问题订单原型](../../prototypes/index.html#order/problem-orders)，默认公司承担；原订单移除损失调整及提成退回入口，只保留原快照和只读问题关联。原销售币种及金额只溯源，无汇率或转换过程；有效确认的新增人民币损失影响经营结果，实际人民币赔付影响公司账户和流水，不能重复计损。赔付直接手填收款户名、银行、账号及 CNY 金额。原销售／代理提成不自动重算，例外扣销售提成只在问题单明确记录金额及依据，执行未落地前保持待处理。原型演示不代表正式资金或后端联调通过。
 - 团队管理维护档案及配置，订单创建读取已保存身份和提成比例；当前代理停用仍可建单，本单不挂代理且无佣金，原档案关系及旧单不变；冻结本单适用快照，不向旧单自动同步。销售员提成基数统一为利润，最多归属一位代理，两个代理分配比例按销售员分别设置；「销售提成」与「代理佣金」为两个独立菜单。在销售员现有提成配置区增加基本工资（CNY）；工资仅基本工资＋归上月完结、已入账的全部销售提成，正常在上月订单入账完成后、次月 15 日前生成并于 15 日发放，任务失败后从销售薪资手动补生成缺失单据，同人同月不重复、不覆盖已有工资，生成不自动出账。代理佣金独立月结、次月 15 日全额发放，无历史提成补录或逐单核对；完整规则见[提成到发放](../workflows/commission-to-payout.md)。本轮只更新文档，UI 待同步。
 
-- 权限以[财务第 3.1 节](../requirements/finance-management/finance-management-plan.md#31-现有系统权限如何复用)为跨模块依据：销售仅本人订单，结算、成本、比例及利润依据完整可见，可查关联采购、商品参考采购价及本人工资发放；公司余额、流水及他人当前比例须另授查询权限，财务可配置。采购由发起人维护，财务／管理员也可维护；审核、完结、入账、付款等由当前财务／管理员角色执行，可同人兼任及切换角色后自审。代理只读查冻结归属本代理的订单明细、成本及利润，改绑不迁移历史。管理员可维护工资、比例及归属；离职停用不影响原订单和利润分配，本版无销售接管。规则仅文档交接，UI 待同步。
+- 权限以[跨模块角色与数据范围](../requirements/system-management/access-control.md)为跨模块依据：销售仅本人订单，结算、成本、比例及利润依据完整可见，可查关联采购、商品参考采购价及本人工资发放；公司余额、流水及他人当前比例须另授查询权限，财务可配置。采购由发起人维护，财务／管理员也可维护；审核、完结、入账、付款等由当前财务／管理员角色执行，可同人兼任及切换角色后自审。代理只读查冻结归属本代理的订单明细、成本及利润，改绑不迁移历史。管理员可维护工资、比例及归属；离职停用不影响原订单和利润分配，本版无销售接管。规则仅文档交接，UI 待同步。
 
 - 公司资金已明确充足，采购照常支付；保留既有账户与付款校验，不把筹资、补充资金或原型未同步列为首版设计缺口。
 
@@ -50,6 +52,6 @@
 
 - 现行业务基准：商品／报价／订单／采购与供应商／团队／问题订单需求、财务计划及对应流程；统一视觉基准为 DESIGN.md，工作区结构见统一原型工作区。
 - “已确认”用于已批准规则；“建议／待定”不得按已批准实现。亏损与零利润的销售提成、代理佣金均为 0，仍正常完结、入账及留流水；普通字段及附件复用现有能力，不新增定版门槛。代理公司分配基数等未另确认内容保留原建议，例外责任执行后续设计。
-- 采购及供应商业务统一维护于独立主需求，供应商维护按权限、建档必须填齐收款资料、停用不影响已有业务，采购人由系统记录；采购取消已按简单规则定稿，无 SKU 手工采购数量最多两位小数、单位选填；供应商改收款资料时确认是否同步已生成未付款单，已付事实保留；流程与 UI 引用主需求，未确认的演示行为不升为业务规则。
+- 采购及供应商业务按[采购需求索引](../requirements/purchasing-management/purchase-supplier-management-plan.md)分项维护，供应商维护按权限、建档必须填齐收款资料、停用不影响已有业务，采购人由系统记录；采购取消已按简单规则定稿，无 SKU 手工采购数量最多两位小数、单位选填；供应商改收款资料时确认是否同步已生成未付款单，已付事实保留；流程与 UI 引用主需求，未确认的演示行为不升为业务规则。
 - UI 原型仍在设计中。本轮仅清理文档，不能将归档验证或演示数据视作现行需求已实现、已联调或已验收。
 - 旧方案、修订追加说明及历史验证统一见[历史归档索引](../history/README.md)，仅供追溯，不覆盖现行需求。

@@ -378,13 +378,13 @@
   }
   function productFields(p,editing=false) {
     return `<div class="pd-grid">
-      ${label('商品名称',field('name',p.name,'required maxlength="200" placeholder="例如 两门金属衣柜"'),'',true)}
+      ${label('商品名称',field('name',p.name,'required maxlength="256" placeholder="例如 两门金属衣柜"'),'',true)}
       ${label('商品编码',field('code',p.code,'required maxlength="64" '+(editing?'disabled':'placeholder="例如 CAB-002"')),editing?'创建后固定。':'',true)}
       ${label('商品分类',select('catId',catOptions(),p.catId,'required'),'可归入任意有效层级。',true)}
-      ${label('品牌',field('brand',p.brand,'maxlength="100" placeholder="选填"'))}
+      ${label('品牌',field('brand',p.brand,'maxlength="128" placeholder="选填"'))}
       ${editing?'':label('商品状态',select('status',statuses,p.status))}
       ${label('排序',field('sort',p.sort,'type="number" min="0" step="1" required'))}
-      <div class="pd-all">${label('简要说明',`<textarea name="description" maxlength="1000" rows="3" placeholder="选填">${safe(p.description)}</textarea>`)}</div>
+      <div class="pd-all">${label('简要说明',`<textarea name="description" maxlength="2048" rows="3" placeholder="选填">${safe(p.description)}</textarea>`)}</div>
     </div>`;
   }
   function imageEditor(imgs,owner='商品') {
@@ -821,9 +821,17 @@
     return code;
   };
   function validateBasics(obj,creating) {
-    return {name:requiredText(obj.name,'商品名称'),code:creating?newCode(obj.code,'product','商品编码'):obj.code,
-      catId:category(obj.catId)?obj.catId:(()=>{throw Error('请选择商品分类。');})(),brand:String(obj.brand||'').trim(),
-      description:String(obj.description||'').trim(),status:obj.status,sort:order(obj.sort)};
+    const name=requiredText(obj.name,'商品名称');
+    if([...name].length>256) throw Error('商品名称最多 256 个字符。');
+    const code=creating?newCode(obj.code,'product','商品编码'):obj.code;
+    if(creating&&[...code].length>64) throw Error('商品编码最多 64 个字符。');
+    const brand=String(obj.brand||'').trim();
+    if([...brand].length>128) throw Error('品牌最多 128 个字符。');
+    const description=String(obj.description||'').trim();
+    if([...description].length>2048) throw Error('简要说明最多 2048 个字符。');
+    return {name,code,
+      catId:category(obj.catId)?obj.catId:(()=>{throw Error('请选择商品分类。');})(),brand,
+      description,status:obj.status,sort:order(obj.sort)};
   }
   function validateDimensions(dims) {
     const names=new Set();
@@ -970,8 +978,8 @@
     const u=modal.u;
     const editing=modal.type==='unit-edit';
     return modalContents(editing?'编辑计量单位':'新增计量单位',`<div class="pd-grid">
-      ${label('单位名称',field('name',u.name,'maxlength="64" required'),'',true)}
-      ${label('单位编码',field('code',u.code,'maxlength="64" '+(editing?'disabled':'required')),'',true)}
+      ${label('单位名称',field('name',u.name,'maxlength="32" required'),'',true)}
+      ${label('单位编码',field('code',u.code,'maxlength="32" '+(editing?'disabled':'required')),'',true)}
       ${label('排序',field('sort',u.sort,'type="number" min="0" step="1"'))}</div>`);
   }
   function dimensionModal() {
@@ -1215,8 +1223,10 @@
         const u=f.u;
         const edited=f.type==='unit-edit';
         const name=requiredText(formData.name,'单位名称');
+        if([...name].length>32) throw Error('单位名称最多 32 个字符。');
         if(units.some(s=>s.name===name&&s.id!==u.id)) throw Error('单位名称「'+name+'」已使用。');
         const code=edited?u.code:newCode(formData.code,'unit','单位编码');
+        if(!edited&&[...code].length>32) throw Error('单位编码最多 32 个字符。');
         const next={id:u.id, name, code, sort:order(formData.sort)};
         if(edited) {
           if(u.name!==name) products.filter(p=>p.skus.some(s=>s.unitId===u.id)||p.dimensions.some(d=>d.unitId===u.id)).forEach(p=>bump(p));

@@ -180,3 +180,15 @@
 
 #erp-order-prototype .od-goods-photo { width:96px; }
 #erp-order-prototype .od-goods-photo .erp-product-thumb { margin-inline:auto; }
+#erp-order-prototype .od-wrap { white-space:normal; min-width:220px; overflow-wrap:anywhere; }
+#erp-order-prototype .od-danger-btn { background:var(--danger); border-color:var(--danger); color:var(--surface); }
+#erp-order-prototype .od-danger-btn:hover { background:var(--danger); filter:brightness(.94); }
+#erp-order-prototype .od-cancel-banner { padding:14px 18px; border:1px solid color-mix(in srgb,var(--danger) 35%,var(--border)); border-radius:10px; background:color-mix(in srgb,var(--danger) 6%,var(--surface)); margin-bottom:16px; display:grid; gap:6px; font-size:13px; line-height:1.6; }
+#erp-order-prototype .od-cancel-banner strong { color:var(--danger); font-size:14px; }
+#erp-order-prototype .od-cancel-banner p { margin:0; }
+#erp-order-prototype .od-cancel-banner small { margin:0; }
+#erp-order-prototype .od-note-rows { display:grid; gap:12px; }
+#erp-order-prototype .od-note-row { padding:12px 14px; border:1px solid var(--border); border-radius:10px; background:var(--surface-muted); display:grid; gap:8px; }
+#erp-order-prototype .od-note-row-meta { display:grid; gap:2px; }
+#erp-order-prototype .od-note-row-meta strong { font-size:13px; }
+#erp-order-prototype .od-note-row-meta small { margin:0; }

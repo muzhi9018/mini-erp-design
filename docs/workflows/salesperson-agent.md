@@ -1,6 +1,8 @@
 # 销售员与代理档案维护流程
 
-业务规则见[实施方案](../requirements/team-management/salesperson-agent-implementation-plan.md)，界面及前端交接见 [UI 规范](../requirements/team-management/salesperson-agent-ui-spec.md)。本流程维护当前档案、配置及本人查询边界，不执行实际计提或结算。管理员可维护基本工资、三个比例、代理归属及账号绑定；销售的本人订单、工资和代理查单范围见[财务权限规则](../requirements/finance-management/finance-management-plan.md#31-现有系统权限如何复用)。
+业务规则见[实施方案](../requirements/team-management/salesperson-agent-implementation-plan.md)，界面及前端交接见 [UI 规范](../requirements/team-management/salesperson-agent-ui-spec.md)。本流程维护当前档案、配置及本人查询边界，不执行实际计提或结算。管理员可维护基本工资、三个比例、代理归属及账号绑定；销售的本人订单、工资和代理查单范围见[跨模块角色与数据范围](../requirements/system-management/access-control.md)。
+
+分项需求见[销售档案](../requirements/team-management/salespeople.md)、[代理档案](../requirements/team-management/agents.md)和[我的销售](../requirements/team-management/my-salespeople.md)。
 
 ## 建档
 

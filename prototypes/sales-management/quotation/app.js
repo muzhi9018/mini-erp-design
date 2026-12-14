@@ -6,7 +6,7 @@
     const dialog = root.querySelector('.qt-dialog');
     const toast = root.querySelector('.qt-toast');
     const icons = () => globalThis.lucide?.createIcons({attrs: {width: 16, height: 16}});
-    const iconText = {search:'⌕', 'chevron-right':'›', 'chevron-left':'‹', x:'×', plus:'+', 'arrow-left':'←', files:'▤', bookmark:'◇', layers:'≡', 'repeat-2':'⇄', 'trash-2':'×', info:'ⓘ', 'circle-alert':'!', scan:'⛶'};
+    const iconText = {search:'⌕', 'chevron-right':'›', 'chevron-left':'‹', x:'×', plus:'+', 'arrow-left':'←', files:'▤', bookmark:'◇', layers:'≡', 'repeat-2':'⇄', 'trash-2':'×', info:'ⓘ', 'circle-alert':'!', scan:'⛶', 'minimize-2':'⤡'};
     const icon = name => `<i data-lucide="${name}" aria-hidden="true">${iconText[name] || ''}</i>`;
     const escape = value => String(value ?? '').replace(/[&<>"']/g, char => ({'&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;', "'":'&#39;'}[char]));
     const clone = value => JSON.parse(JSON.stringify(value));
@@ -191,7 +191,12 @@
         return `<button type="button" class="${cls}" data-act="${action}" ${id != null ? `data-id="${escape(id)}"` : ''} ${aria ? `aria-label="${escape(aria)}"` : ''} ${aria && !label ? `data-tooltip="${escape(aria)}"` : ''} ${disabled ? 'disabled' : ''} ${extra}>${glyph ? icon(glyph) : ''}${escape(label)}</button>`;
     }
     const status = (label, kind = '') => `<span class="qt-status ${kind ? `qt-${kind}` : ''}">${escape(label)}</span>`;
-    const quoteStatus = quote => status(quote.generated ? '已生成订单' : '未生成订单',quote.generated ? 'green' : '');
+    const linkedOrder = quote => quote.orderId ? window.ERPModules?.order?.orderInfo?.(quote.orderId) : null;
+    const quoteStatus = quote => {
+        const linked = linkedOrder(quote);
+        if (quote.generated && linked?.cancelled) return `${status('已生成订单','green')} ${status('关联订单已取消','amber')}`;
+        return status(quote.generated ? '已生成订单' : '未生成订单',quote.generated ? 'green' : '');
+    };
     const link = (label,action,id) => button(label,action,{id,look:'link'});
     const banner = (text, kind = '') => `<div class="qt-banner ${kind ? `qt-${kind}` : ''}" ${kind === 'error' ? 'role="alert"' : ''}>${icon(kind ? 'circle-alert' : 'info')}<span>${escape(text)}</span></div>`;
     function field(label, attrs, value, options = {}) {
@@ -453,7 +458,8 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         const quote = quoteBy(state.quote);
         const ccy = currencyOf(quote);
         const computed = calculate(quote);
-        const actions = `${button(quote.generated ? '查看关联订单' : '转为订单','to-order',{id:quote.id,disabled:quote.generated && !quote.orderId})}${quote.generated ? '' : button('删除','delete',{id:quote.id,glyph:'trash-2',look:'danger'}) + button('修改报价','edit',{id:quote.id,glyph:'pencil'})}${button('生成新报价','copy',{id:quote.id,glyph:'copy'})}${button('查看客户版','view-paper',{id:quote.id,glyph:'eye',look:'primary'})}`;
+        const linked = linkedOrder(quote);
+        const actions = `${button(quote.generated ? (linked?.cancelled ? '查看已取消订单' : '查看关联订单') : '转为订单','to-order',{id:quote.id,disabled:quote.generated && !quote.orderId})}${quote.generated ? '' : button('删除','delete',{id:quote.id,glyph:'trash-2',look:'danger'}) + button('修改报价','edit',{id:quote.id,glyph:'pencil'})}${button('生成新报价','copy',{id:quote.id,glyph:'copy'})}${button('查看客户版','view-paper',{id:quote.id,glyph:'eye',look:'primary'})}`;
         const customers = Object.entries(customerFields).map(([key,label]) => `<div><dt>${label}</dt><dd>${escape(quote.customer[key]) || '—'}</dd></div>`).join('');
         const rows = quote.rows.map((row,index) => `<tr class="qt-line">
             <td class="qt-muted qt-number">${String(index + 1).padStart(2,'0')}</td>
@@ -466,7 +472,12 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         </tr>`).join('');
         const left = `<div class="qt-stack">${panel(`${sectionHeading('客户资料')}<dl class="qt-facts qt-customer-grid">${customers}</dl>`)}<section class="qt-panel"><div class="qt-row qt-sectionbar"><h2>商品明细</h2><span class="qt-muted">${quote.rows.length} 行 · ${ccy}</span></div>${quoteLineTable(rows)}</section>${quote.note ? panel(sectionHeading('报价备注') + `<p class="qt-prose">${escape(quote.note)}</p>`) : ''}</div>`;
         const summary = `<aside class="qt-panel qt-pad qt-summary"><h2>报价汇总</h2><div class="qt-summary-discount"><span class="qt-muted">整单优惠方式</span><strong>${discountText(quote.discount,ccy)}</strong></div>${displayTotals(computed,ccy)}</aside>`;
-        return heading(quote.title,`${quote.number} · ${dated(quote.date)}`,actions,{crumb:'报价详情',badge:quoteStatus(quote)}) + work(`${quote.generated ? banner('此报价已生成订单，可查看客户版或生成新报价。') : ''}<div class="qt-editor">${left}${summary}</div>`);
+        const lockBanner = quote.generated
+            ? linked?.cancelled
+                ? banner(`此报价关联订单 ${linked.number} 已取消；原报价继续保持锁定，不可修改、删除或再次转单。如需重新交易，请点击「生成新报价」建立独立新报价后再转单。`,'error')
+                : banner('此报价已生成订单，可查看客户版或生成新报价。')
+            : '';
+        return heading(quote.title,`${quote.number} · ${dated(quote.date)}`,actions,{crumb:'报价详情',badge:quoteStatus(quote)}) + work(`${lockBanner}<div class="qt-editor">${left}${summary}</div>`);
     }
     const discountText = (discount,ccy,showCode = false) => {
         if (!discount?.value.trim() || discount.mode === 'none') return '—';
@@ -723,165 +734,144 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         closeDialog();
         inform(`已保存到${scopeName[t.scope]}，可继续编辑报价。`);
     }
+    const traditional = {
+        报价单号:'報價單號', 报价时间:'報價時間', 未编号:'未編號', 客户信息:'客戶資訊',
+        客户名称:'客戶名稱', 联系人:'聯絡人', 联系电话:'聯絡電話', 收货地址:'收貨地址',
+        商品明细:'商品明細', 序号:'序號', 商品:'商品', 单价:'單價', 数量:'數量', 优惠:'優惠',
+        金额:'金額', 备注:'備註', 原价:'原價', 型号:'型號', 展开:'展開', 收起:'收起',
+        报价备注:'報價備註', 商品原价合计:'商品原價合計', 商品优惠:'商品優惠', 商品小计:'商品小計',
+        整单优惠:'整單優惠', 报价总额:'報價總額', 报价金额汇总:'報價金額彙總'
+    };
+    const paperLabel = (quote,text) => quote?.locale === 'zh-TW' ? traditional[text] || text : text;
+    function paperSpecs(quote, product) {
+        const t = text => paperLabel(quote,text);
+        const parts = String(product.spec || '').split(/\s*·\s*/).map(part => part.trim()).filter(Boolean);
+        const model = String(product.model || '').trim();
+        const items = [];
+        if (model && !parts.some(part => part.includes(model))) items.push(`${t('型号')} ${model}`);
+        items.push(...parts);
+        return items.length ? `<ul class="qt-doc-specs" role="list">${items.map(item => `<li>${escape(item)}</li>`).join('')}</ul>` : '';
+    }
     function paperView() {
         const {from,shot,quote} = state.paper;
+        const t = text => paperLabel(quote,text);
         const preview = from === 'editor';
-        const canSaveTemplate = preview && state.draft.mode !== 'edit';
-        const controls = `<div class="qt-paper-tools qt-gutter qt-row qt-between"><div class="qt-row">${button(preview ? '返回编辑' : '返回详情','paper-back',{glyph:'arrow-left'})}<strong>${preview ? '客户版预览' : '客户版报价单'}</strong><span class="qt-muted" id="qt-doc-count"></span></div><div class="qt-row">${canSaveTemplate ? button('另存为模板','save-template-dialog',{glyph:'bookmark'}) : ''}${button('进入截图视图','paper-shot',{glyph:'scan'})}${preview ? button('保存报价单','save-quote',{glyph:'save',look:'primary'}) : ''}</div></div>`;
-        return `<div class="${shot ? 'qt-screenshot' : ''}">${shot ? `<div class="qt-shotbar">${button('退出截图视图','paper-shot',{glyph:'minimize-2'})}</div>` : controls}<div class="qt-docs" aria-label="${escape(quote.title)} 客户版"></div></div>`;
-    }
-    const traditional = {
-        报价对象:'報價對象', 收货地址:'收貨地址', 未编号:'未編號', 序号:'序號', '商品 / 型号规格':'商品 / 型號規格',
-        '数量 / 单位':'數量 / 單位', 单价:'單價', 优惠:'優惠', 金额:'金額', 备注:'備註', '行备注（续）':'行備註（續）',
-        商品原价合计:'商品原價合計', 商品优惠:'商品優惠', 商品小计:'商品小計', 整单优惠:'整單優惠', 报价总额:'報價總額',
-        报价备注:'報價備註', '（续）':'（續）'
-    };
-    const paperLabel = (quote,text) => quote.locale === 'zh-TW' ? traditional[text] || text : text;
-    function paperSkeleton(quote, first) {
-        const t = text => paperLabel(quote,text);
-        const [name,contact,phone] = ['name','contact','phone'].map(key => quote.customer[key].trim()).map(escape);
-        const {issuer:org} = quote;
-        const contactLine = [contact,phone].filter(Boolean).join(' · ');
-        const address = quote.customer.address.trim();
-        const customer = name || contactLine || address ? `<div class="qt-recipient">${name || contactLine ? `<span class="qt-sheet-small">${t('报价对象')}</span><div>${name ? `<strong>${name}</strong>` : ''}${contactLine ? `<div>${contactLine}</div>` : ''}</div>` : ''}${address ? `<span class="qt-sheet-small">${t('收货地址')}</span><div>${escape(address)}</div>` : ''}</div>` : '';
-        const company = `<div><div class="qt-brand"><span class="qt-brand-mark" aria-hidden="true">森</span>${escape(org.name)}</div>${first ? `<div class="qt-sheet-small">${escape(org.phone)}${org.email ? ` · ${escape(org.email)}` : ''}</div>` : ''}</div>`;
-        const number = escape(quote.number || t('未编号'));
-        const meta = `<div class="qt-sheet-meta"><h2>${escape(quote.title)}</h2><div class="qt-mono">${number}</div><div class="qt-sheet-small qt-number">${dated(quote.date)}</div></div>`;
-        const columns = '<colgroup><col style="width:6%"><col style="width:37%"><col style="width:14%"><col style="width:13%"><col style="width:14%"><col style="width:16%"></colgroup>';
-        const headers = ths([t('序号'),t('商品 / 型号规格'),...[t('数量 / 单位'),t('单价'),t('优惠'),t('金额')].map(label => [label,'qt-end'])]);
-        const frame = document.createElement('div');
-        frame.className = 'qt-sheet-frame';
-        frame.innerHTML = `<article class="qt-sheet" lang="${quote.locale === 'zh-TW' ? 'zh-TW' : 'zh-CN'}"><div class="qt-sheet-body"><header class="qt-sheet-head ${first ? '' : 'qt-cont'}">${company}${meta}</header>${first ? customer : ''}<table class="qt-sheet-table">${columns}<thead><tr>${headers}</tr></thead><tbody></tbody></table></div><footer class="qt-sheet-footer"><span>${number} · ${currencyOf(quote)}</span><span data-page-number></span></footer></article>`;
-        return {frame, body:frame.querySelector('.qt-sheet-body'), rows:frame.querySelector('tbody')};
-    }
-    function paperLine(quote,row,result,index,note,continuation = false) {
-        const product = row.product;
-        const number = String(index+1).padStart(2,'0');
-        const tr = document.createElement('tr');
-        if (continuation) {
-            tr.innerHTML = `<td class="qt-sheet-small qt-number">${number}</td><td colspan="5"><p class="qt-sheet-note"><strong>${paperLabel(quote,'行备注（续）')}</strong>　${escape(note)}</p></td>`;
-        } else {
-            tr.innerHTML = `<td class="qt-sheet-small qt-number">${number}</td><td><strong>${escape(product.name)}</strong><div class="qt-sheet-small">${escape(product.model)} · ${escape(product.spec)}</div><div class="qt-sheet-small qt-mono">${escape(product.id)}</div>${note ? `<p class="qt-sheet-note"><strong>${paperLabel(quote,'备注')}</strong>　${escape(note)}</p>` : ''}</td><td class="qt-end">${escape(row.qty)} ${escape(product.unit)}</td><td class="qt-end qt-sheet-money">${priceText(product.price,product.currency)}${currencyLine(product.currency)}</td><td class="qt-end${row.discount.mode === 'amount' ? ' qt-sheet-money' : ''}">${discountText(row.discount,product.currency,true)}</td><td class="qt-end qt-sheet-money"><strong>${money(result.value,product.currency)}</strong>${currencyLine(result.value == null ? '' : product.currency)}</td>`;
-        }
-        return tr;
-    }
-    function paperTotals(quote,result,note,continued = false,withTotals = true) {
-        const t = text => paperLabel(quote,text);
+        const canSaveTemplate = preview && state.draft?.mode !== 'edit';
         const ccy = currencyOf(quote);
-        const discount = (name,value,detail = '') => value > 0n || detail ? `<div><dt>${name}${detail ? ` · ${detail}` : ''}</dt><dd class="qt-number">${value > 0n ? '−' : ''}${money(value,ccy)}</dd></div>` : '';
+        const result = calculate(quote);
+        const org = quote.issuer || issuer;
+        const contactLine = [org.phone, org.email].filter(Boolean).join(' · ');
+        const numberText = quote.number || t('未编号');
+        const controls = `<div class="qt-paper-tools"><div class="qt-paper-tools-inner qt-row qt-between"><div class="qt-row">${button(preview ? '返回编辑' : '返回详情','paper-back',{glyph:'arrow-left'})}<strong>${preview ? '客户版预览' : '客户版报价单'}</strong><span class="qt-muted qt-mono">${escape(quote.number || '未编号')}</span><span class="qt-muted">· ${quote.rows.length} 项商品</span></div><div class="qt-row">${canSaveTemplate ? button('另存为模板','save-template-dialog',{glyph:'bookmark'}) : ''}${button('进入截图视图','paper-shot',{glyph:'scan'})}${preview ? button('保存报价单','save-quote',{glyph:'save',look:'primary'}) : ''}</div></div></div>`;
+        const customerEntries = [
+            ['name', t('客户名称'), ''],
+            ['contact', t('联系人'), ''],
+            ['phone', t('联系电话'), ''],
+            ['address', t('收货地址'), 'qt-doc-address']
+        ].map(([key,label,cls]) => [label, String(quote.customer?.[key] || '').trim(), cls]).filter(([,value]) => value);
+        const customerSection = customerEntries.length ? `<section class="qt-doc-section qt-doc-customer" aria-labelledby="qt-doc-customer-title"><h2 id="qt-doc-customer-title">${t('客户信息')}</h2><dl class="qt-doc-customer-fields${customerEntries.length === 4 ? ' qt-doc-customer-full' : ''}">${customerEntries.map(([label,value,cls]) => `<div${cls ? ` class="${cls}"` : ''}><dt>${label}</dt><dd>${escape(value)}</dd></div>`).join('')}</dl></section>` : '';
+        const rowsHtml = quote.rows.map((row,index) => {
+            const product = row.product;
+            const lineResult = result.lines[index];
+            const thumb = selection?.picture?.(product) ? selection.thumbnail(product) : '';
+            const origLine = lineResult?.original != null && lineResult.value !== lineResult.original
+                ? `<span class="qt-doc-secondary">${t('原价')} ${money(lineResult.original,product.currency)}</span>` : '';
+            const noteText = row.note?.trim() ? row.note : '';
+            const noteId = `qt-doc-remark-${index + 1}`;
+            const noteHtml = !noteText
+                ? '—'
+                : shot
+                    ? `<div class="qt-doc-remark-row"><p class="qt-doc-remark">${escape(noteText)}</p></div>`
+                    : `<div class="qt-doc-remark-row"><p class="qt-doc-remark" id="${noteId}">${escape(noteText)}</p><button type="button" class="qt-doc-note-toggle" data-act="paper-note-toggle" data-id="${index + 1}" aria-controls="${noteId}" aria-expanded="false" hidden>${t('展开')}</button></div>`;
+            return `<tr role="row">
+                <td role="cell" class="qt-doc-index">${String(index + 1).padStart(2,'0')}</td>
+                <td role="cell" class="qt-doc-product"><div class="qt-doc-product-info">${thumb}<div><strong>${escape(product.name)}</strong><span class="qt-doc-sku">${escape(product.id)}</span>${paperSpecs(quote,product)}</div></div></td>
+                <td role="cell" class="qt-doc-numeric"><span class="qt-doc-cell-label" aria-hidden="true">${t('单价')}</span>${priceText(product.price,product.currency)}<span class="qt-doc-secondary">${escape(product.currency)}</span></td>
+                <td role="cell" class="qt-doc-numeric"><span class="qt-doc-cell-label" aria-hidden="true">${t('数量')}</span>${escape(row.qty)} ${escape(product.unit)}</td>
+                <td role="cell" class="qt-doc-numeric"><span class="qt-doc-cell-label" aria-hidden="true">${t('优惠')}</span>${discountText(row.discount,product.currency,false)}</td>
+                <td role="cell" class="qt-doc-numeric"><span class="qt-doc-cell-label" aria-hidden="true">${t('金额')}</span><strong>${money(lineResult?.value,product.currency)}</strong>${origLine}</td>
+                <td role="cell" class="qt-doc-line-note"><span class="qt-doc-cell-label" aria-hidden="true">${t('备注')}</span>${noteHtml}</td>
+            </tr>`;
+        }).join('');
+        const discountRow = (name,value,detail = '') => value > 0n || detail ? `<div><dt>${name}${detail ? ` · ${detail}` : ''}</dt><dd>${value > 0n ? '−' : ''}${money(value,ccy)}</dd></div>` : '';
         const orderFold = quote.discount.mode === 'rate' && quote.discount.value.trim() ? foldText(quote.discount.value) : '';
         const final = money(result.final);
-        const amountRows = `<dl class="qt-sheet-total"><div><dt>${t('商品原价合计')}</dt><dd class="qt-number">${money(result.original,ccy)}</dd></div>${discount(t('商品优惠'),result.original-result.subtotal)}<div><dt>${t('商品小计')}</dt><dd class="qt-number">${money(result.subtotal,ccy)}</dd></div>${discount(t('整单优惠'),result.subtotal-result.final,orderFold)}<div class="qt-final"><dt>${t('报价总额')}</dt><dd class="qt-number">${totalSymbol(result.final,ccy)}<strong${final.length > 13 ? ' class="qt-long-money"' : ''}>${final}</strong></dd></div></dl>`;
-        const el = document.createElement('section');
-        el.className = 'qt-sheet-bottom';
-        el.innerHTML = `<div>${note ? `<strong>${t('报价备注')}${continued ? t('（续）') : ''}</strong><p class="qt-sheet-note">${escape(note)}</p>` : ''}</div>${withTotals ? amountRows : ''}`;
-        return el;
+        const noteBlock = quote.note?.trim() ? `<section aria-labelledby="qt-doc-note-title"><h2 id="qt-doc-note-title">${t('报价备注')}</h2><p class="qt-doc-note-body">${escape(quote.note)}</p></section>` : '<div></div>';
+        const totalsBlock = `<dl class="qt-doc-totals" aria-label="${t('报价金额汇总')}"><div><dt>${t('商品原价合计')}</dt><dd>${money(result.original,ccy)}</dd></div>${discountRow(t('商品优惠'),result.original - result.subtotal)}<div><dt>${t('商品小计')}</dt><dd>${money(result.subtotal,ccy)}</dd></div>${discountRow(t('整单优惠'),result.subtotal - result.final,orderFold)}<div class="qt-doc-total"><dt>${t('报价总额')}</dt><dd${final.length > 13 ? ' class="qt-doc-long-money"' : ''}>${totalSymbol(result.final,ccy)}${final}</dd></div></dl>`;
+        const docHtml = `<div class="qt-doc-shell"><article class="qt-doc" lang="${quote.locale === 'zh-TW' ? 'zh-TW' : 'zh-CN'}" aria-labelledby="qt-doc-title">
+            <header class="qt-doc-heading">
+                <div>
+                    <div class="qt-doc-issuer"><span class="qt-doc-mark" aria-hidden="true">${escape((org.name || '築').slice(0,1))}</span><span>${escape(org.name)}</span></div>
+                    <h1 id="qt-doc-title">${escape(quote.title)}</h1>
+                    ${contactLine ? `<p class="qt-doc-issuer-contact">${escape(contactLine)}</p>` : ''}
+                </div>
+                <dl class="qt-doc-meta">
+                    <div><dt>${t('报价单号')}</dt><dd class="qt-mono">${escape(numberText)}</dd></div>
+                    <div><dt>${t('报价时间')}</dt><dd><time datetime="${escape(quote.date)}">${dated(quote.date)}</time></dd></div>
+                </dl>
+            </header>
+            ${customerSection}
+            <section class="qt-doc-section qt-doc-items" aria-labelledby="qt-doc-items-title">
+                <h2 id="qt-doc-items-title">${t('商品明细')}</h2>
+                <table role="table" aria-labelledby="qt-doc-items-title">
+                    <colgroup><col style="width:6%"><col style="width:30%"><col style="width:11%"><col style="width:9%"><col style="width:10%"><col style="width:14%"><col style="width:20%"></colgroup>
+                    <thead role="rowgroup"><tr role="row"><th role="columnheader" scope="col" class="qt-doc-index">${t('序号')}</th><th role="columnheader" scope="col">${t('商品')}</th><th role="columnheader" scope="col" class="qt-doc-numeric">${t('单价')}</th><th role="columnheader" scope="col" class="qt-doc-numeric">${t('数量')}</th><th role="columnheader" scope="col" class="qt-doc-numeric">${t('优惠')}</th><th role="columnheader" scope="col" class="qt-doc-numeric">${t('金额')}</th><th role="columnheader" scope="col">${t('备注')}</th></tr></thead>
+                    <tbody role="rowgroup">${rowsHtml}</tbody>
+                </table>
+            </section>
+            <div class="qt-doc-section qt-doc-closing">${noteBlock}${totalsBlock}</div>
+        </article></div>`;
+        return `<div class="qt-paper-page${shot ? ' qt-screenshot' : ''}">${shot ? `<div class="qt-shotbar">${button('退出截图视图','paper-shot',{glyph:'minimize-2'})}</div>` : controls}<div class="qt-docs" aria-label="${escape(quote.title)} 客户版">${docHtml}</div></div>`;
     }
-    function layoutPaper() {
-        const target = root.querySelector('.qt-docs');
+    let paperRemarkObserver = null;
+    function mountPaperRemarks() {
+        paperRemarkObserver?.disconnect?.();
+        paperRemarkObserver = null;
+        if (state.view !== 'paper' || !state.paper || state.paper.shot) return;
         const quote = state.paper.quote;
-        const result = calculate(quote);
-        const measurement = document.createElement('div');
-        measurement.className = 'qt-measure';
-        target.append(measurement);
-        const pages = [];
-        let page;
-        let entries = 0;
-        const nextPage = () => {
-            page = paperSkeleton(quote,pages.length === 0);
-            measurement.append(page.frame);
-            pages.push(page);
-            entries = 0;
+        const rows = [...root.querySelectorAll('.qt-doc-remark-row')];
+        if (!rows.length) return;
+        const expandText = paperLabel(quote,'展开');
+        const collapseText = paperLabel(quote,'收起');
+        const updateRow = row => {
+            const remark = row.querySelector('.qt-doc-remark');
+            const toggle = row.querySelector('.qt-doc-note-toggle');
+            if (!remark || !toggle) return;
+            const lineHeight = parseFloat(globalThis.getComputedStyle?.(remark).lineHeight) || 20;
+            const collapsedHeight = Math.ceil(2 * lineHeight);
+            const expanded = toggle.getAttribute('aria-expanded') === 'true';
+            remark.classList.remove('qt-doc-remark-collapsed');
+            // 按备注可用的整列宽度判断溢出，避免按钮自己挤出第三行。
+            toggle.style.position = 'absolute';
+            const overflows = remark.scrollHeight > collapsedHeight + 1;
+            toggle.style.removeProperty('position');
+            toggle.hidden = !overflows;
+            if (!overflows) {
+                toggle.setAttribute('aria-expanded','false');
+                toggle.textContent = expandText;
+                remark.classList.remove('qt-doc-remark-collapsed');
+            } else {
+                remark.classList.toggle('qt-doc-remark-collapsed',!expanded);
+                toggle.textContent = expanded ? collapseText : expandText;
+            }
         };
-        const fits = (parent,node,measured = page) => {
-            parent.append(node);
-            if (measured.body.scrollHeight <= measured.body.clientHeight + 1) return true;
-            node.remove();
-            return false;
-        };
-        function splitText(text, makeNode, parent) {
-            const letters = Array.from(text);
-            let low = 1;
-            let high = letters.length;
-            let best = 0;
-            while (low <= high) {
-                const middle = Math.floor((low + high) / 2);
-                const probe = makeNode(letters.slice(0,middle).join(''));
-                if (fits(parent,probe)) { probe.remove(); best = middle; low = middle + 1; }
-                else high = middle - 1;
-            }
-            const consumed = Math.max(best,1);
-            parent.append(makeNode(letters.slice(0,consumed).join('')));
-            return letters.slice(consumed).join('');
+        if (typeof ResizeObserver === 'function') {
+            paperRemarkObserver = new ResizeObserver(entries => entries.forEach(entry => updateRow(entry.target)));
+            rows.forEach(row => { paperRemarkObserver.observe(row); updateRow(row); });
+        } else {
+            rows.forEach(updateRow);
         }
-        nextPage();
-        quote.rows.forEach((row,index) => {
-            const create = (note,continued) => paperLine(quote,row,result.lines[index],index,note,continued);
-            if (!fits(page.rows,create(row.note,false))) {
-                if (entries) nextPage();
-                if (!fits(page.rows,create(row.note,false))) {
-                    if (pages.length === 1) {
-                        const continuation = paperSkeleton(quote,false);
-                        measurement.append(continuation.frame);
-                        if (fits(continuation.rows,create(row.note,false),continuation)) {
-                            pages.push(continuation);
-                            page = continuation;
-                            entries = 1;
-                            return;
-                        }
-                        continuation.frame.remove();
-                    }
-                    let remaining = splitText(row.note,note => create(note,false),page.rows);
-                    while (remaining) {
-                        nextPage();
-                        if (fits(page.rows,create(remaining,true))) break;
-                        remaining = splitText(remaining,note => create(note,true),page.rows);
-                    }
-                }
-            }
-            entries++;
-        });
-        const totals = (note,continued,withTotals) => paperTotals(quote,result,note,continued,withTotals);
-        if (!fits(page.body,totals(quote.note,false,true))) {
-            nextPage();
-            let remaining = quote.note;
-            let continued = false;
-            while (!fits(page.body,totals(remaining,continued,true))) {
-                remaining = splitText(remaining,note => totals(note,continued,false),page.body);
-                continued = true;
-                nextPage();
-            }
-        }
-        pages.forEach(({frame},index) => {
-            frame.querySelector('[data-page-number]').textContent = `${index+1} / ${pages.length}`;
-            target.append(frame);
-        });
-        measurement.remove();
-        const count = root.querySelector('#qt-doc-count');
-        if (count) count.textContent = `共 ${pages.length} 页`;
-        scalePaper();
     }
-    function scalePaper() {
-        const target = root.querySelector('.qt-docs');
-        if (!target || root.hidden || !target.clientWidth) return;
-        const fitHeight = state.paper.shot ? Math.max(200,window.innerHeight - 106) / 1123 : 1;
-        const scale = Math.min(1,(target.clientWidth - 24)/794,fitHeight);
-        target.querySelectorAll('.qt-sheet-frame').forEach(frame => {
-            frame.style.width = `${794*scale}px`;
-            frame.style.height = `${1123*scale}px`;
-            frame.firstElementChild.style.transform = `scale(${scale})`;
-        });
-    }
-    new ResizeObserver(scalePaper).observe(root);
-    window.addEventListener('resize',scalePaper);
 
     const renderers = {list:renderList, editor, detail:quoteDetail, paper:paperView, templates:templateList, 'template-detail':templateDetail, 'template-editor':templateEditor};
     function render() {
+        paperRemarkObserver?.disconnect?.();
+        paperRemarkObserver = null;
         const content = renderers[state.view]();
         screen.innerHTML = content;
         if (state.view === 'editor') syncEditor();
         if (state.view === 'template-editor') syncTemplate();
-        if (state.view === 'paper') layoutPaper();
+        if (state.view === 'paper') mountPaperRemarks();
         icons();
         const view = state.view === 'paper' ? state.paper.from : state.view;
         root.dispatchEvent(new CustomEvent('erp:section', {bubbles:true, detail:{module:'quotation', page:view.startsWith('template')?'templates':'list', paper:state.view==='paper'}}));
@@ -1107,6 +1097,15 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         'view-paper':id => { state.paper = {from:'detail',quote:clone(quoteBy(id)),shot:false}; go('paper'); },
         'paper-back':() => { const view = state.paper.from; state.paper = null; go(view); },
         'paper-shot':() => { state.paper.shot = !state.paper.shot; toast.hidden = true; go('paper'); },
+        'paper-note-toggle':id => {
+            const remark = root.querySelector(`#qt-doc-remark-${id}`);
+            const toggle = root.querySelector(`[data-act="paper-note-toggle"][data-id="${id}"]`);
+            if (!remark || !toggle) return;
+            const expanded = toggle.getAttribute('aria-expanded') !== 'true';
+            remark.classList.toggle('qt-doc-remark-collapsed',!expanded);
+            toggle.setAttribute('aria-expanded',String(expanded));
+            toggle.textContent = paperLabel(state.paper?.quote,expanded ? '收起' : '展开');
+        },
         'template-new':() => makeTemplateDraft(),
         'template-detail':id => { state.template = id; go('template-detail'); },
         'template-edit':id => makeTemplateDraft(id),

@@ -2,6 +2,8 @@
 
 本页梳理跨模块的操作顺序，详细规则分别见 [商品需求](../requirements/product-management/product-management-design.md) 和 [报价需求](../requirements/sales-management/quotation-implementation-plan.md)。
 
+选品与历史版本见[商品快照](../requirements/product-management/product-snapshots.md)，套用与交付分别见[报价模板](../requirements/sales-management/quotation-templates.md)和[客户版](../requirements/sales-management/customer-quotation.md)。
+
 ## 1. 准备商品
 
 1. 维护类目与计量单位，填写商品基本资料和图片。

@@ -2,7 +2,7 @@
 
 更新日期：2026-12-11。本文维护现行工作区结构、路由、模块接口及验证要求；业务规则以对应现行需求与流程为准。本轮只整理文档，不修改 UI、导航或资源。
 
-采购与供应商业务统一依据[独立主需求](../requirements/purchasing-management/purchase-supplier-management-plan.md)，跨模块流转见[采购流程](../workflows/purchase-to-payment.md)，页面呈现见财务 UI 文档。本轮仅调整文档归属及引用，现有采购／供应商入口、路由和资源保持。
+采购与供应商的功能需求见[采购模块索引](../requirements/purchasing-management/purchase-supplier-management-plan.md)，跨模块流转见[采购流程](../workflows/purchase-to-payment.md)，页面呈现见[采购单 UI](../requirements/purchasing-management/purchase-ui-spec.md)与[财务 UI](../requirements/finance-management/finance-ui-spec.md)。本轮仅调整文档归属及引用，现有采购／供应商入口、路由和资源保持。
 
 历史结构调整、旧方案及检查结果已移至[工作区归档](../history/workspace-change-records.md)，不作为本轮实现或验收证明。
 

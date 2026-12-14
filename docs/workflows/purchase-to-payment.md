@@ -1,18 +1,18 @@
 # 采购审批、付款、验收与发票闭环
 
-更新日期：2026-12-11。本文按[采购与供应商主需求](../requirements/purchasing-management/purchase-supplier-management-plan.md)说明操作衔接、并行分支及单据流。采购资料、供应商、业务规则、验收口径与待讨论事项统一在主需求维护；本文不另设业务口径。供应商改收款资料时按主需求确认是否同步已生成未付款单，已付事实不覆盖。本轮仅整理文档及引用，不修改 UI 原型。
+更新日期：2026-12-11。本文按[采购与供应商主需求](../requirements/purchasing-management/purchase-supplier-management-plan.md)说明操作衔接、并行分支及单据流。采购与供应商的规则及验收分别在各功能需求中维护；本文不另设业务口径。供应商改收款资料时按主需求确认是否同步已生成未付款单，已付事实不覆盖。本轮仅整理文档及引用，不修改 UI 原型。
 
 ## 1 业务边界
 
 采购独立推进，可选关联一张订单；无订单采购属于公司内部支出，正常审批、付款、验收及核票，不记任何订单成本或提成。审批后员工报销、供应商付款、收货及核票并行衔接，按采购明确约定控制付款阶段。来源及规则入口如下：
 
-| 业务 | 主需求依据 |
+| 业务 | 功能需求 |
 | --- | --- |
-| 独立采购、取消订单后继续采购及解除关联 | [第 2.1 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#21-独立采购与订单取消后的关联处理) |
-| 供应商联系、收款资料及历史引用 | [第 3 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#3-供应商档案) |
-| 垫付拆分、唯一审批、付款条件及下游单据 | [第 4.1～4.3 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#41-采购单及唯一业务审批) |
-| 验收、核票、成本、进度及变更 | [第 4.4～4.7 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#44-收货验收与成本) |
-| 权限与角色切换、验收及待讨论项 | [第 5～7 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#5-角色数据范围与操作记录) |
+| 独立采购、取消订单后继续采购及解除关联 | [采购关联](../requirements/purchasing-management/purchase-orders.md#独立采购与订单取消后的关联处理) |
+| 供应商联系、收款资料及历史引用 | [供应商档案](../requirements/purchasing-management/suppliers.md) |
+| 垫付拆分、唯一审批、付款条件及下游单据 | [采购审批与付款约定](../requirements/purchasing-management/purchase-orders.md#采购单及唯一业务审批)、[报销单](../requirements/finance-management/purchase-reimbursements.md)、[付款管理](../requirements/finance-management/payments.md) |
+| 验收、核票、成本、进度及变更 | [验收与核票](../requirements/purchasing-management/purchase-fulfillment.md)、[采购变更](../requirements/purchasing-management/purchase-orders.md#采购变更与资金异常) |
+| 权限与角色切换 | [采购角色与权限](../requirements/purchasing-management/purchase-supplier-management-plan.md#角色数据范围与操作记录) |
 
 ## 2 并行业务流程
 
@@ -57,7 +57,7 @@ flowchart TD
 
 ## 3 付款约定与单据流
 
-付款条件以[主需求第 4.1 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#41-采购单及唯一业务审批)为准；下图说明同一采购如何衔接全额供应商应付、独立报销及员工／供应商付款，并共同核销。
+付款条件以[采购审批与付款约定](../requirements/purchasing-management/purchase-orders.md#采购单及唯一业务审批)为准；下图说明同一采购如何衔接全额供应商应付、独立报销及员工／供应商付款，并共同核销。
 
 ```mermaid
 flowchart LR
@@ -79,26 +79,26 @@ flowchart LR
 
 ## 4 审批及角色
 
-采购发起人维护本人采购，财务、管理员也可维护。业务审批、报销核对及实际支付可由同一人承担，销售自审须先切换到财务或管理员角色；角色、可见范围及操作记录按[主需求第 5 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#5-角色数据范围与操作记录)执行。供应商档案按对应新增、修改、启停权限控制；有权限即可操作，建档须填齐收款资料，停用仅影响后续选择，既有业务继续。采购人即系统记录的实际创建者，不另设负责人关系。
+采购发起人维护本人采购，财务、管理员也可维护。业务审批、报销核对及实际支付可由同一人承担，销售自审须先切换到财务或管理员角色；角色、可见范围及操作记录按[采购角色与权限](../requirements/purchasing-management/purchase-supplier-management-plan.md#角色数据范围与操作记录)执行。供应商档案按对应新增、修改、启停权限控制；有权限即可操作，建档须填齐收款资料，停用仅影响后续选择，既有业务继续。采购人即系统记录的实际创建者，不另设负责人关系。
 
 ### 4.1 订单取消、采购独立处理与解除关联
 
-订单取消后，原采购及其下游继续独立处理；采购维护人员显式解除关联并留痕，操作不改变既有资金事实或迁移成本。完整规则已归并至[主需求第 2.1 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#21-独立采购与订单取消后的关联处理)。采购自身按[主需求第 4.8 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#48-采购取消)取消：无实际款项、收货／验收及成本时填原因取消；已有实际业务、付款结果待核对或关联订单已完结时禁止普通取消。未执行待办终止，历史保留，不生成银行退款或冲账。有效取消的无业务采购不再阻塞订单完结，原关联历史仍可查。
+订单取消后，原采购及其下游继续独立处理；采购维护人员显式解除关联并留痕，操作不改变既有资金事实或迁移成本。完整规则已归并至[采购关联](../requirements/purchasing-management/purchase-orders.md#独立采购与订单取消后的关联处理)。采购自身按[采购取消](../requirements/purchasing-management/purchase-orders.md#采购取消)取消：无实际款项、收货／验收及成本时填原因取消；已有实际业务、付款结果待核对或关联订单已完结时禁止普通取消。未执行待办终止，历史保留，不生成银行退款或冲账。有效取消的无业务采购不再阻塞订单完结，原关联历史仍可查。
 
 ## 5 收货与发票的独立处理
 
-采购审批后，实际收货与发票取得分别在原采购登记；验收异常继续跟进，按采购来源归集的成本不重复计入。发票资料核对按约定影响相应付款，已通过报销不因补票重审。完整字段、差异状态与成本条件见[主需求第 4.4、4.5 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#44-收货验收与成本)。
+采购审批后，实际收货与发票取得分别在原采购登记；验收异常继续跟进，按采购来源归集的成本不重复计入。发票资料核对按约定影响相应付款，已通过报销不因补票重审。完整字段、差异状态与成本条件见[验收与核票](../requirements/purchasing-management/purchase-fulfillment.md)。
 
 无 SKU 的手工采购项数量最多两位小数，单位可留空；有 SKU 来源精度的带入行沿用来源规则，单位自身不配置精度。金额小计及总额仍两位，本轮不改原型。
 
 ## 6 核心校验与回写
 
-P01～P35 验收场景及金额核对口径已集中到[主需求第 6 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#6-验收口径)，原编号保持。生成不出账，实付后才回写同一采购、报销、供应商应付及公司资金，不新增独立核销单。
+P01～P35 的场景按功能维护，见[采购验收索引](../requirements/purchasing-management/purchase-supplier-management-plan.md#6-验收口径)，原编号保持。生成不出账，实付后才回写同一采购、报销、供应商应付及公司资金，不新增独立核销单。
 
 ## 7 进度与完成
 
-分别跟进公司付款、收货验收、发票核对；应付资金结清、采购履约和整单闭环分别判断，完整口径见[主需求第 4.6 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#46-进度核销与完成口径)。订单须收款审核完成并收齐，所有关联采购均付款付清、验收通过、票据核对完成且无变更或差异，再核对服务商人民币结算及来源成本后完结；无采购不强制造单。未维护状态不能绕过；完结先待入账，手动或满 10 天自动入账时才加余额、计提并锁定最终快照，入账前修改留痕。
+分别跟进公司付款、收货验收、发票核对；应付资金结清、采购履约和整单闭环分别判断，完整口径见[采购完成条件](../requirements/purchasing-management/purchase-fulfillment.md#进度核销与完成口径)。订单须收款审核完成并收齐，所有关联采购均付款付清、验收通过、票据核对完成且无变更或差异，再核对服务商人民币结算及来源成本后完结；无采购不强制造单。未维护状态不能绕过；完结先待入账，手动或满 10 天自动入账时才加余额、计提并锁定最终快照，入账前修改留痕。
 
 ## 8 原型与待验证范围
 
-交互与现有入口见[财务 UI](../requirements/finance-management/finance-ui-spec.md)，旧检查见[财务归档](../history/finance-prototype-records.md)。原型演示和历史验证均不证明主需求已完整实现或正式验收。未明确的业务问题只在[主需求第 7 节](../requirements/purchasing-management/purchase-supplier-management-plan.md#7-待讨论事项)讨论，正式权限、资金、并发与附件由实现项目落实；本轮不改 UI、菜单、路由或资源。
+交互与现有入口见[采购单 UI](../requirements/purchasing-management/purchase-ui-spec.md)和[财务 UI](../requirements/finance-management/finance-ui-spec.md)，旧检查见[财务归档](../history/finance-prototype-records.md)。原型演示和历史验证均不证明主需求已完整实现或正式验收。未明确的业务问题只在[采购决策记录](../requirements/purchasing-management/purchase-supplier-management-plan.md#7-待讨论事项)讨论，正式权限、资金、并发与附件由实现项目落实；本轮不改 UI、菜单、路由或资源。

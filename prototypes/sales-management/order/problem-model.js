@@ -75,22 +75,47 @@
     return { total, used, available: total > used ? total - used : 0n };
   }
 
-  function normalizeNumbers(store, o, d, excludeId = '') {
+  function centsToYuan(value) {
+    if (value === '' || value == null) return '';
+    const n = BigInt(value);
+    return `${n / 100n}.${String(n % 100n).padStart(2, '0')}`;
+  }
+
+  function normalizeNumbers(store, o, d, excludeId = '', { requireCnyLoss = false } = {}) {
     const saleLossAmount = optionalAmount(d.saleLossAmount, `${o.currency} 销售币种损失`);
-    const cnyLoss = F.amount(d.cnyLossAmount === '' || d.cnyLossAmount == null ? '0' : d.cnyLossAmount);
+    const cnyRaw = String(d.cnyLossAmount ?? '').trim();
     const lossSourceType = ['new', 'existing', 'mixed'].includes(d.lossSourceType) ? d.lossSourceType : 'new';
-    let newCnyLoss = cnyLoss;
-    if (lossSourceType === 'existing') newCnyLoss = 0n;
-    else if (lossSourceType === 'mixed') newCnyLoss = F.amount(d.newCnyLossAmount === '' || d.newCnyLossAmount == null ? '0' : d.newCnyLossAmount);
-    if (newCnyLoss > cnyLoss) fail('本次新增计损金额不能超过本问题人民币确认损失。');
+    const needCompensation = d.needCompensation === true || d.needCompensation === 'true' || d.needCompensation === 'yes' || d.needCompensation === 'on';
+    const deductCommission = d.deductCommission === true || d.deductCommission === 'true' || d.deductCommission === 'yes' || d.deductCommission === 'on';
     const existingSourceRef = String(d.existingSourceRef || '').trim();
     if (lossSourceType !== 'new' && !existingSourceRef) fail('请填写已在原订单成本或其他来源体现的说明。');
 
-    const needCompensation = d.needCompensation === true || d.needCompensation === 'true' || d.needCompensation === 'yes' || d.needCompensation === 'on';
+    let cnyLoss = null;
+    if (!cnyRaw) {
+      if (requireCnyLoss) fail('确认时必须明确填写人民币损失金额（非负，最多两位小数）；0 须显式填写，不能留空。');
+      if (needCompensation || deductCommission) fail('需要赔付或例外扣成时，请先明确填写人民币损失金额。');
+    } else {
+      cnyLoss = F.amount(cnyRaw);
+    }
+
+    let newCnyLoss = cnyLoss;
+    if (lossSourceType === 'existing') {
+      newCnyLoss = cnyLoss == null ? null : 0n;
+    } else if (lossSourceType === 'mixed') {
+      const mixedRaw = String(d.newCnyLossAmount ?? '').trim();
+      if (!mixedRaw) {
+        if (requireCnyLoss) fail('计损来源为部分新增时，请明确填写本次新增计损金额（0 须显式填写）。');
+        newCnyLoss = null;
+      } else {
+        if (cnyLoss == null) fail('请先明确填写人民币损失金额。');
+        newCnyLoss = F.amount(mixedRaw);
+      }
+    }
+    if (cnyLoss != null && newCnyLoss != null && newCnyLoss > cnyLoss) fail('本次新增计损金额不能超过本问题人民币确认损失。');
+
     const compensationTotal = needCompensation ? F.positive(d.compensationTotal) : 0n;
     if (needCompensation && compensationTotal > cnyLoss) fail('人民币确认赔付总额不能超过人民币确认损失，请先核对损失组成。');
 
-    const deductCommission = d.deductCommission === true || d.deductCommission === 'true' || d.deductCommission === 'yes' || d.deductCommission === 'on';
     let deductAmount = 0n;
     let deductReason = '';
     if (deductCommission) {
@@ -105,9 +130,9 @@
     }
     return {
       saleLossAmount,
-      cnyLossAmount: cnyLoss.toString(),
+      cnyLossAmount: cnyLoss == null ? '' : cnyLoss.toString(),
       lossSourceType,
-      newCnyLossAmount: newCnyLoss.toString(),
+      newCnyLossAmount: newCnyLoss == null ? '' : newCnyLoss.toString(),
       existingSourceRef,
       needCompensation,
       compensationTotal: compensationTotal.toString(),
@@ -132,7 +157,7 @@
     const reason = String(d.reason || '').trim();
     if (!title || !discoveredDate || !description || !reason) fail('请填写问题标题、发现日期、问题描述及产生原因（未明可填写“待核实”）。');
     const type = TYPES.includes(d.type) ? d.type : '其他';
-    const nums = normalizeNumbers(store, o, d, existing?.id || '');
+    const nums = normalizeNumbers(store, o, d, existing?.id || '', { requireCnyLoss: Boolean(existing?.confirmed) });
     const financialChanged = existing?.confirmed && (
       existing.confirmed.cnyLossAmount !== nums.cnyLossAmount ||
       existing.confirmed.newCnyLossAmount !== nums.newCnyLossAmount ||
@@ -202,14 +227,65 @@
     const po = find(store, id);
     if (!po || ['已关闭', '已作废'].includes(po.processStatus)) fail('当前问题单不可确认。');
     const o = store.orders.find(x => x.id === po.orderId);
-    if (d && d.cnyLossAmount != null) {
-      const nums = normalizeNumbers(store, o, { ...po, ...d }, po.id);
+    const lockFields = ['cnyLossAmount', 'newCnyLossAmount', 'lossSourceType', 'needCompensation', 'compensationTotal', 'deductCommission', 'deductAmount'];
+    const hasOverride = d && lockFields.some(k => Object.hasOwn(d, k));
+    if (po.confirmed) {
+      if (hasOverride) {
+        const merged = {
+          saleLossAmount: centsToYuan(po.saleLossAmount),
+          cnyLossAmount: centsToYuan(po.cnyLossAmount),
+          lossSourceType: po.lossSourceType,
+          newCnyLossAmount: centsToYuan(po.newCnyLossAmount),
+          existingSourceRef: po.existingSourceRef,
+          needCompensation: po.needCompensation,
+          compensationTotal: po.needCompensation ? centsToYuan(po.compensationTotal) : '',
+          deductCommission: po.deductCommission,
+          deductAmount: po.deductCommission ? centsToYuan(po.deductAmount) : '',
+          deductReason: po.deductReason,
+          ...d
+        };
+        let candidate;
+        try {
+          candidate = normalizeNumbers(store, o, merged, po.id, { requireCnyLoss: true });
+        } catch {
+          fail('已确认问题单不能在确认时直接修改金额或方案，请先编辑并填写变更原因后再重新确认。');
+        }
+        const tampered =
+          candidate.cnyLossAmount !== po.cnyLossAmount ||
+          candidate.newCnyLossAmount !== po.newCnyLossAmount ||
+          candidate.lossSourceType !== po.lossSourceType ||
+          candidate.needCompensation !== po.needCompensation ||
+          candidate.compensationTotal !== po.compensationTotal ||
+          candidate.deductCommission !== po.deductCommission ||
+          candidate.deductAmount !== po.deductAmount;
+        if (tampered) fail('已确认问题单不能在确认时直接修改金额或方案，请先编辑并填写变更原因后再重新确认。');
+      }
+      if (po.cnyLossAmount === '' || po.cnyLossAmount == null) fail('确认时必须明确填写人民币损失金额（非负，最多两位小数）；0 须显式填写，不能留空。');
+      if (po.lossSourceType === 'mixed' && (po.newCnyLossAmount === '' || po.newCnyLossAmount == null)) fail('计损来源为部分新增时，请明确填写本次新增计损金额（0 须显式填写）。');
+    } else if (hasOverride) {
+      const merged = {
+        saleLossAmount: centsToYuan(po.saleLossAmount),
+        cnyLossAmount: centsToYuan(po.cnyLossAmount),
+        lossSourceType: po.lossSourceType,
+        newCnyLossAmount: centsToYuan(po.newCnyLossAmount),
+        existingSourceRef: po.existingSourceRef,
+        needCompensation: po.needCompensation,
+        compensationTotal: po.needCompensation ? centsToYuan(po.compensationTotal) : '',
+        deductCommission: po.deductCommission,
+        deductAmount: po.deductCommission ? centsToYuan(po.deductAmount) : '',
+        deductReason: po.deductReason,
+        ...d
+      };
+      const nums = normalizeNumbers(store, o, merged, po.id, { requireCnyLoss: true });
       const pay = paymentTotals(store, po);
       if (pay.hasUnknown) fail('存在结果待核对的赔付交易，请先核实原交易。');
       if (BigInt(nums.compensationTotal) < pay.paid) fail('确认赔付总额不能低于当前已付净额。');
       Object.assign(po, nums);
       if (d.lossComposition != null) po.lossComposition = String(d.lossComposition).trim();
       if (d.compensationNote != null) po.compensationNote = String(d.compensationNote).trim();
+    } else {
+      if (po.cnyLossAmount === '' || po.cnyLossAmount == null) fail('确认时必须明确填写人民币损失金额（非负，最多两位小数）；0 须显式填写，不能留空。');
+      if (po.lossSourceType === 'mixed' && (po.newCnyLossAmount === '' || po.newCnyLossAmount == null)) fail('计损来源为部分新增时，请明确填写本次新增计损金额（0 须显式填写）。');
     }
     const pay = paymentTotals(store, po);
     if (pay.hasUnknown) fail('存在结果待核对的赔付交易，请先核实原交易。');
@@ -317,10 +393,10 @@
     }
     const trial = structuredClone(store);
     const trialPayment = createPayment(trial, problemId, d, stamp, actor);
-    P.execute(trial, trialPayment.id, { amount: d.amount, account: d.account, time: d.time, proof: d.proof, note: d.note }, stamp, transaction, false);
+    P.execute(trial, trialPayment.id, { amount: d.amount, account: d.account, time: d.time, proof: d.proof, note: d.note }, stamp, transaction, false, actor);
     // 校验通过后再提交真实状态，保证失败零半笔写入
     const payment = createPayment(store, problemId, d, stamp, actor);
-    const ledger = P.execute(store, payment.id, { amount: d.amount, account: d.account, time: d.time, proof: d.proof, note: d.note }, stamp, transaction, false);
+    const ledger = P.execute(store, payment.id, { amount: d.amount, account: d.account, time: d.time, proof: d.proof, note: d.note }, stamp, transaction, false, actor);
     return { payment, ledger };
   }
 
@@ -363,7 +439,8 @@
 
   function companyPlannedShare(po) {
     const src = po.confirmed || po;
-    const loss = BigInt(src.cnyLossAmount || '0');
+    if (src.cnyLossAmount === '' || src.cnyLossAmount == null) return null;
+    const loss = BigInt(src.cnyLossAmount);
     const deduct = src.deductCommission ? BigInt(src.deductAmount || '0') : 0n;
     return loss > deduct ? loss - deduct : 0n;
   }
