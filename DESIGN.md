@@ -93,6 +93,16 @@
 
 客户版预览与截图沿用独立的返回工具栏；历史独立原型不批量迁移面包屑。
 
+### 3.3 统一页内页签（Tabs）
+
+所有业务页面内部的同级视图切换与状态页签（如商品档案状态、报价模板范围、订单详情分区、付款管理业务分组及后续新增页面）统一采用 **Ant Design `Tabs` 默认底线风格**；本节优先于各模块此前分散的软底色块或旧版底线写法。
+
+- **结构与底线**：通栏 `1px solid var(--border)` 底部分隔线，页签水平排列，桌面项间距 `24px`（窄屏 `16px`），单个页签不设外框、圆角或背景填充。
+- **文字与选中态**：字号 `13px`，常规高度约 `40px`（上下内边距 `10px`～`12px`、左右 `0`）；未选中用 `--text-secondary`，悬停转为 `--action`；选中项使用 `--action` 文字、字重 `600`，底部紧贴 `2px` 平直 `--action` 指示线（不得叠加普通按钮圆角导致底线两端上翘）。
+- **数量徽标**：需展示计数时统一在文案右侧（间距 `6px`）使用无边框轻量胶囊徽标（`tabular-nums`，字号 `11px`，字重 `600`，高 `18px`，圆角 `999px`）；未选中用 `--surface-muted` 底＋`--text-secondary` 字，选中用 `--action` 淡混色底（约 `12%`）＋`--action` 字。不再使用纯裸数字或括号 `(3)` 拼接。
+- **放置位置**：面板外页签（如付款管理、订单详情）置于页面背景之上，底部距下方内容 `16px`～`20px`；面板内页签（如商品档案、报价模板）置于业务面板顶部并左右留白 `16px`～`22px`，以自身 `1px` 底线自然衔接下方筛选区或正文。
+- **语义与响应式**：使用 `role="tablist"`、`role="tab"` 与 `aria-selected`，支持键盘方向键切换与可见焦点；窄屏（`≤800px`）按业务需要换行或容器内横向滚动，不撑宽整页；深浅主题统一随公共 Token 切换。
+
 ## 4. 组件
 
 | 组件 | 默认约定 |
@@ -105,7 +115,7 @@
 | 订单／报价商品缩略图 | 优先 SKU 自身主图，缺失或加载失败时回退同一资料／快照中的商品主图，仍无图则显示固定占位；不回查当前主档替换历史图。两处选品缩略图 `48 × 48px`、正常行高 `76px`，共用 `product-selection.css`；订单编辑图片桌面使用 `120px` 宽、跨商品信息与行备注的等高区域，原图在框内等比居中，窄屏为 `72px` 方框；报价编辑图片在商品项容器宽 `>1100px` 时宽 `96px`、高至少 `96px` 并跨两行伸展，容器宽 `≤1100px` 时宽 `64px`；订单详情商品明细为 `48px`。图片保持比例，不因有图、缺图或加载失败改变选品行高。 |
 | Dialog | 常规宽 `520px`，正文超高时内部滚动，标题、关闭与底部操作可达；具体业务弹窗按页面规格 |
 | Drawer | 适合保留列表上下文的并行查看；进入与退出方向一致，关闭后回到触发位置 |
-| Tabs / Breadcrumb | 页签标明当前项，页面标题区说明所在模块与返回路径 |
+| Tabs / Breadcrumb | 页内页签统一采用 [3.3 统一页内页签（Tabs）](#33-统一页内页签tabs)（Ant Design `Tabs` 底线风＋轻量数字徽标）；面包屑遵循 [3.2 统一面包屑](#32-统一面包屑) |
 | Dropdown / Popover | 与触发器保持空间关联，支持键盘关闭和焦点恢复 |
 | Tag / Feedback | 状态同时使用文字与颜色，重要结果不只靠颜色或短暂提示表达 |
 
@@ -144,13 +154,13 @@
 | --- | --- |
 | 入口与外壳 | [prototypes/index.html](prototypes/index.html)、[prototypes/styles.css](prototypes/styles.css)、[prototypes/app.js](prototypes/app.js)；原生 HTML、普通 CSS、JavaScript IIFE、字符串模板与 DOM 事件委托，无构建步骤。 |
 | 公共基础层 | [tokens.css](prototypes/_shared/styles/tokens.css)、[base.css](prototypes/_shared/styles/base.css)；没有独立 `components/` 组件库目录，没有 Tailwind、CSS Modules、Sass 或 React／Ant Design 运行依赖。 |
-| 公共 UI | `_shared/styles/` 下的 `page-header.css`、`breadcrumb.css`、`date-range.css`、`product-selection.css`；`_shared/scripts/` 下的同名业务工具 `breadcrumb.js`、`date-range.js`、`product-selection.js`，分别暴露 `window.ERPBreadcrumb`、`window.ERPDateRange`、`window.ERPProductSelection`。页头仅有 CSS，不存在 `page-header.js`。 |
+| 公共 UI | `_shared/styles/` 下的 `page-header.css`、`breadcrumb.css`、`date-range.css`、`product-selection.css`、`tabs.css`；`_shared/scripts/` 下的同名业务工具 `breadcrumb.js`、`date-range.js`、`product-selection.js`，分别暴露 `window.ERPBreadcrumb`、`window.ERPDateRange`、`window.ERPProductSelection`。页头与页签仅有 CSS，不存在 `page-header.js`／`tabs.js`。 |
 | 新增报价单 | [quotation/app.js](prototypes/sales-management/quotation/app.js) 中的报价编辑渲染与 [quotation/styles.css](prototypes/sales-management/quotation/styles.css)；根节点 `#erp-quote-prototype`，类前缀 `qt-`，动作 `data-act`，字段绑定 `data-bind`。 |
 | 订单与财务 | [order/app.js](prototypes/sales-management/order/app.js)、[order/styles.css](prototypes/sales-management/order/styles.css)、同目录 `model.js`、`mock-data.js`；共用 `#erp-order-prototype`，类前缀 `od-`，动作 `data-od`。 |
 | 财务闭环与最小采购 | [closure/app.js](prototypes/finance-management/closure/app.js)、同目录 `model.js`、`mock-data.js`、`styles.css`，采购审批付款另用 `procurement-model.js`／`procurement.js`；复用订单根节点与 `od-` 基础样式，局部类 `fn-`，动作 `data-fn`，由订单模块注入现有工具。 |
 | 团队档案 | [people/app.js](prototypes/team-management/people/app.js)、[people/styles.css](prototypes/team-management/people/styles.css)、同目录 `model.js`、`mock-data.js`；根节点 `#erp-team-prototype`，类前缀 `tm-`，动作 `data-action`。 |
 
-- CSS 按入口现有顺序加载：`tokens.css` → `base.css` → 各模块样式 → `breadcrumb.css` → `page-header.css` → `product-selection.css` → `date-range.css` → 外壳 `styles.css`。公共页头、面包屑等后置规则负责覆盖模块旧声明。脚本使用 `defer`，公共工具先于使用它的模块，`model.js`／`mock-data.js` 先于模块 `app.js`，外壳路由脚本最后加载；沿用入口现有 `?v=…` 资源版本参数。
+- CSS 按入口现有顺序加载：`tokens.css` → `base.css` → 各模块样式 → `breadcrumb.css` → `page-header.css` → `product-selection.css` → `date-range.css` → `tabs.css` → 外壳 `styles.css`。公共页头、面包屑、页签等后置规则负责覆盖模块旧声明。脚本使用 `defer`，公共工具先于使用它的模块，`model.js`／`mock-data.js` 先于模块 `app.js`，外壳路由脚本最后加载；沿用入口现有 `?v=…` 资源版本参数。
 - 基础控件是原生 `button/input/select/textarea/table/dialog`；各模块已有 `button`／`btn`、`field`、`panel`、`table`、`empty` 模板函数，继续在对应模块内复用，不把它们描述成已安装的第三方组件库。日期区间仿 Ant Design RangePicker 交互，实际实现为公共原生组件。
 - 图标：外壳采用入口内的 SVG `symbol` 与 `<use href="#app-icon-…">`，`.app-icon` 为 `20 × 20px`、描边 `1.7`。报价采用 `i[data-lucide]`，入口从 `https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js` 异步加载，`lucide.createIcons({attrs:{width:16,height:16}})`；`iconText` 保留字符回退。订单／团队主要使用文字按钮，公共选品占位图和日历使用内联 SVG，不要求给每个按钮添加图标。
 
@@ -294,7 +304,7 @@
 
 1. **禁止跨模块泄漏样式或复制应用外壳。** 业务选择器限定在对应根节点；公共规则只放现有 `_shared/` 或外壳中。新页接入现有挂载点与导航，不用 iframe 装载业务模块，不复制顶部栏／侧栏；订单 `.od-proof-frame` 的 PDF 凭证预览不属于业务模块嵌套。
 2. **禁止用新固定背景色绕开公共主题。** 页面、面板、表头、输入与弹窗复用公共背景／边框 Token；报价现有局部映射和 `--cta` 保留。项目并没有“禁止所有 hex”的现行约束：Token 定义、报价局部状态色、遮罩／阴影、日历选中态和团队下拉箭头 SVG 都有固定值，不因文档整理批量改色。
-3. **禁止绕开共用交互。** 日期区间不拆回两个独立边框；面包屑不另写斜线／重复图标／直接覆盖 Hash；选品复用现有筛选和缩略图回退。调整报价明细不能采用历史记录中的旧比例、旧图片尺寸或丢掉当前备注 `subgrid` 对齐；保留单据各自的金额对齐、精度、草稿和查询生效方式。
+3. **禁止绕开共用交互。** 日期区间不拆回两个独立边框；面包屑不另写斜线／重复图标／直接覆盖 Hash；页内页签统一遵循 [3.3 统一页内页签（Tabs）](#33-统一页内页签tabs)，不再混用软底色块与底线样式，也不得给底线页签叠加普通按钮圆角边框；选品复用现有筛选和缩略图回退。调整报价明细不能采用历史记录中的旧比例、旧图片尺寸或丢掉当前备注 `subgrid` 对齐；保留单据各自的金额对齐、精度、草稿和查询生效方式。
 4. **禁止移除键盘与状态语义。** 不用纯样式代替 `disabled/readonly/aria-invalid/aria-describedby`；不能只用颜色表示错误或状态；不把加载失败渲染成空列表。仅当组合框已有 `:focus-within` 可见焦点时保留内部 input 的 `outline:0`，不能全局清除焦点；图标按钮保留可访问名称。
 5. **禁止静默丢弃草稿或提前改变导航。** 继续调用模块 `leave()`／`isDirty()`，确认后才切换页面和地址；模拟失败保留输入，不因换主题重绘。敏感字段按已有权限分支裁剪，不能靠隐藏 CSS 或禁用输入宣称实现正式授权；模拟保存不描述成真实持久化。
 6. **禁止将动态值未经转义插入 HTML。** 沿用模块 `safe()`／`escape()`；公共 `ERPBreadcrumb` 的 `label` 自动转义，`control` 只接收已有模板函数生成的可信按钮 HTML。模块 helper 中有些参数本来就是 HTML 片段，不能把用户原文直接当该片段传入。

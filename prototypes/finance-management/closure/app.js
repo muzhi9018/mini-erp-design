@@ -235,24 +235,63 @@ window.createFinanceWorkspace = function(ctx) {
       const c=F.commission(settlement-cost.total,o.commissionSnapshot);const positiveWithNegFinal=BigInt(c.profit)>0n&&BigInt(c.final)<0n;if(negRow)negRow.hidden=!positiveWithNegFinal;box.innerHTML=profitSummary({...c,settlementAmount:settlement.toString(),cost:cost.total.toString(),version:o.closed?.version || 1}, true)+notice(`提成前利润 ${money(c.profit)}；中间六位：S ${money6(c.originalSales)}、A1 ${money6(c.a1)}、A2 ${money6(c.a2)}；最终两位：销售 ${money(c.sales)}、代理 ${money(c.agent)}、公司 ${money(c.final)}。${BigInt(c.profit)<=0n?' 提成前利润非正，销售提成与代理佣金均记录 0，正常完结与入账。':''}`);
     }catch(e){if(negRow)negRow.hidden=true;box.innerHTML=notice(safe(e.message));}
   }
-  function personnelContent(){
-    const rows=sources().filter(s=>s.batch&&s.batch.state!=='已撤销'&&matches(s.description+' '+s.order,s.party)).map(s=>{
+  const personnelItems=()=>sources().filter(s=>s.batch&&s.batch.state!=='已撤销');
+  function personnelAction(s,st){
+    return st.hasPaid
+      ?''
+      :st.unresolved
+        ?link('核对结果','resolve-payment',s.id)
+        :st.paused
+          ?link('重核原单','payout-reconcile',s.id)
+          :st.status==='待申请'||st.status==='已驳回'
+            ?link('提交发放复核','request',s.id)
+            :st.status==='待复核'
+              ?link('发放复核','review-payment',s.id)
+              :button('整单全额发放','pay',s.id,'od-link',st.status!=='待付款');
+  }
+  function personnelContent(role='sales'){
+    const isSales=role!=='agent';
+    const v=state.filters.payments;
+    const all=state.scene==='empty'?[]:personnelItems().filter(s=>s.batch.role===(isSales?'sales':'agent'));
+    if(!all.length){
+      return empty(
+        isSales?'暂无销售工资发放单':'暂无代理佣金发放单',
+        isSales?'销售工资按完结月份在“销售薪资”生成，基本工资＋上月完结订单销售提成复核通过后，次月 15 日整单全额发放；此处不手工建单。':'代理佣金按完结月份在“代理发放”归集生成结算单，复核通过后次月 15 日整单全额发放；此处不手工建单。',
+        button(isSales?'前往销售薪资':'前往代理发放','nav',isSales?'payroll':'agent-payouts')
+      );
+    }
+    const rows=all.filter(s=>{
       const st=F.payoutState(f,s.batch);
-      const action=st.hasPaid
-        ?''
-        :st.unresolved
-          ?link('核对结果','resolve-payment',s.id)
-          :st.paused
-            ?link('重核原单','payout-reconcile',s.id)
-            :st.status==='待申请'||st.status==='已驳回'
-              ?link('提交发放复核','request',s.id)
-              :st.status==='待复核'
-                ?link('发放复核','review-payment',s.id)
-                :button('整单全额发放','pay',s.id,'od-link',st.status!=='待付款');
+      return matches(`${s.id} ${s.description} ${s.batch.month} ${s.order}`,s.party)&&(!v.docStatus||v.docStatus===st.status);
+    }).map(s=>{
+      const st=F.payoutState(f,s.batch);
+      const action=personnelAction(s,st);
       const amountSub=st.hasPaid&&st.realRefunded>0n?`<small>净发放 ${money(st.netPaid)}（退回 ${money(-st.realRefunded)}）</small>`:'';
-      return row(cell(link(s.description,'source',s.id)+`<small>计划 ${s.batch.payoutDate||F.payoutDate(s.batch.month)} 发放</small>`),cell(s.type),cell(recipientText(st.recipientSnapshot)),cell(`<span class="od-number" style="display:block">${money(s.amount)}</span>${amountSub}`),cell(tag(st.status)),cell(`<div class="od-actions">${action}${link('发放记录','payment-records',s.id)}</div>`));
+      const sourceMeta=isSales
+        ?`${safe(s.batch.month)} 月结 · 销售薪资<small>基本工资 ${money(s.batch.baseSalary||'0')} ＋ 提成 ${money(s.batch.commissionTotal||'0')}</small>`
+        :`${safe(s.batch.month)} 月结 · 代理发放<small>${s.batch.entries?.length?`共 ${s.batch.entries.length} 笔订单佣金`:'代理佣金独立结算'}</small>`;
+      return row(
+        cell(link(s.description,'source',s.id)+`<small>计划 ${safe(s.batch.payoutDate||F.payoutDate(s.batch.month))} 发放</small>`),
+        cell(safe(s.party)+(s.batch.personId?`<small>${safe(s.batch.personId)}</small>`:'')),
+        cell(sourceMeta),
+        cell(recipientText(st.recipientSnapshot)),
+        cell(`<span class="od-number" style="display:block">${money(s.amount)}</span>${amountSub}`),
+        cell(tag(st.status)),
+        cell(`<div class="od-actions">${link('详情','source',s.id)}${action}${link('发放记录','payment-records',s.id)}</div>`)
+      );
     });
-    return notice('销售工资由基本工资＋上月完结订单销售提成组成，代理佣金独立月结；归完结月份、次月 15 日整单全额发放。实际发放后收款资料与发放状态锁定，退回与记账更正请从原资金流水处理。')+list(['工资／佣金单据','业务类型','收款资料',['整单应发'],'状态','操作'],rows,'工资与佣金发放');
+    if(!rows.length){
+      return empty(
+        isSales?'暂无符合条件的销售工资发放单':'暂无符合条件的代理佣金发放单',
+        isSales?'请调整工资单号、归属月份、销售员或发放状态筛选条件，或重置筛选后查看。':'请调整佣金结算单号、归属月份、代理或发放状态筛选条件，或重置筛选后查看。',
+        '<button type="button" class="od-btn" data-pr="reset">重置筛选</button>'
+      );
+    }
+    return list(
+      [isSales?'工资单号':'佣金结算单号',isSales?'销售员':'代理','归属与来源','收款资料',['整单应发'],'状态','操作'],
+      rows,
+      isSales?'销售工资发放单':'代理佣金发放单'
+    );
   }
   const purchasePage=()=>proc.purchasePage();
   const reimbursementsPage=()=>proc.reimbursementsPage();
@@ -366,14 +405,14 @@ window.createFinanceWorkspace = function(ctx) {
     reconcile:id=>show('reconcile','余额核对',notice('按指定时点核对已登记的实际收支，差额留痕；需更正时回到来源记录。')+form(field('核对时点 *','time',time().replace(' ','T'),'type="datetime-local"')+field('银行余额（CNY） *','bank','','inputmode="decimal"')+field('差异原因 / 处理说明 *','note',''))+'<div id="fn-reconcile-preview" aria-live="polite"></div>',button('保存核对记录','save-reconcile','','od-primary'),{id}),
     'save-reconcile':()=>submit(d=>{const a=f.accounts.find(a=>a.id===state.modal.id),bank=F.amount(d.bank);if(!d.time||d.time<a.opened)throw Error('核对时点不得早于账户启账时点。');if(!d.note.trim())throw Error('请填写差异原因或核对说明。');const book=F.balance(f,a.id,d.time);f.checks.push({account:a.id,time:d.time,bank:bank.toString(),book:book.toString(),difference:(bank-book).toString(),note:d.note,actor:actorName(),role:roleName()});finish('余额核对已保存，账面余额未被覆盖。');}),
     proof:addProof,
-    'completion-draft':()=>submit(d=>{f.drafts[state.modal.id]={...d,proof:state.modal.proof};showDetail(state.modal.id,'closing');finish('完结草稿已保存，未入账、未计提、未完结。');}),
-    'save-completion':()=>submit(d=>{const o=store.orders.find(o=>o.id===state.modal.id),s=F.complete(store,o,{...d,proof:state.modal.proof,revision:state.modal.revision,actor:actorName(),role:roleName()},time());delete f.drafts[o.id];closeDialog(true);showDetail(o.id,'closing');document.getElementById('main-content').scrollTop=0;toast(`订单已完结并进入「待入账」（计划 ${s.plannedBookAt} 自动入账）；尚未增加公司余额或生成正式提成。`);}),
+    'completion-draft':()=>submit(d=>{f.drafts[state.modal.id]={...d,proof:state.modal.proof};if(state.mode==='detail')showDetail(state.modal.id,'closing');finish('完结草稿已保存，未入账、未计提、未完结。');}),
+    'save-completion':()=>submit(d=>{const o=store.orders.find(o=>o.id===state.modal.id),s=F.complete(store,o,{...d,proof:state.modal.proof,revision:state.modal.revision,actor:actorName(),role:roleName()},time());delete f.drafts[o.id];closeDialog(true);if(state.mode==='detail'){showDetail(o.id,'closing');document.getElementById('main-content').scrollTop=0;}else render();toast(`订单已完结并进入「待入账」（计划 ${s.plannedBookAt} 自动入账）；尚未增加公司余额或生成正式提成。`);}),
     'revise-booking':id=>openReviseBooking(id),
     'rev-add-cost':()=>{if(state.modal?.kind!=='finance-revise-booking')return;const first=store.costItems.find(c=>c.enabled&&!c.system);state.modal.manualCosts.push({id:'',name:first?.name||'运输费',amount:'',time:time().slice(0,10),note:''});state.modalDirty=true;renderManualCostsEditor();preview();},
     'rev-remove-cost':idx=>{if(state.modal?.kind!=='finance-revise-booking')return;state.modal.manualCosts.splice(Number(idx),1);state.modalDirty=true;renderManualCostsEditor();preview();},
-    'save-revise-booking':()=>submit(d=>{const o=store.orders.find(o=>o.id===state.modal.id),s=F.revisePendingBooking(store,o,{...d,proof:state.modal.proof,expectedVersion:state.modal.expectedVersion,manualCosts:state.modal.manualCosts,actor:actorName(),role:roleName()},time());closeDialog(true);showDetail(o.id,'closing');toast(`入账前财务数据已修订为 V${s.version}，原完结时间及 10 天计划不变。`);}),
+    'save-revise-booking':()=>submit(d=>{const o=store.orders.find(o=>o.id===state.modal.id),s=F.revisePendingBooking(store,o,{...d,proof:state.modal.proof,expectedVersion:state.modal.expectedVersion,manualCosts:state.modal.manualCosts,actor:actorName(),role:roleName()},time());closeDialog(true);if(state.mode==='detail')showDetail(o.id,'closing');else render();toast(`入账前财务数据已修订为 V${s.version}，原完结时间及 10 天计划不变。`);}),
     'manual-book':id=>openManualBook(id),
-    'confirm-manual-book':()=>{if(!access().finance)return;const simFail=state.outcome==='failure'?'模拟手动入账失败（账务写入异常），请核对后重试。':'';if(simFail)state.outcome='success';submit(()=>{const o=store.orders.find(o=>o.id===state.modal.id);const res=F.bookOrder(store,o,{source:'manual',actor:actorName(),role:roleName(),time:time(),expectedVersion:state.modal.expectedVersion,simulateFailure:simFail});closeDialog(true);showDetail(o.id,'closing');document.getElementById('main-content').scrollTop=0;toast(res.alreadyBooked?'本单已完成入账，未重复记账。':`手动入账成功（V${res.closed.bookedVersion}，流水 ${res.ledger.id}），财务结果及提成已锁定。`);});},
+    'confirm-manual-book':()=>{if(!access().finance)return;const simFail=state.outcome==='failure'?'模拟手动入账失败（账务写入异常），请核对后重试。':'';if(simFail)state.outcome='success';submit(()=>{const o=store.orders.find(o=>o.id===state.modal.id);const res=F.bookOrder(store,o,{source:'manual',actor:actorName(),role:roleName(),time:time(),expectedVersion:state.modal.expectedVersion,simulateFailure:simFail});closeDialog(true);if(state.mode==='detail'){showDetail(o.id,'closing');document.getElementById('main-content').scrollTop=0;}else render();toast(res.alreadyBooked?'本单已完成入账，未重复记账。':`手动入账成功（V${res.closed.bookedVersion}，流水 ${res.ledger.id}），财务结果及提成已锁定。`);});},
     'auto-book':id=>triggerAutoBook(id),
     'completion-record':id=>{const s=completion(id);if(s)leave(()=>showDetail(s.orderId,'closing'));},
     request:openRequest,
@@ -430,29 +469,66 @@ window.createFinanceWorkspace = function(ctx) {
       if(!access().financePages&&!access().ledgerQuery)return;
       const rs=F.ledgerRefundState(f,id);if(!rs)return;
       const l=rs.entry,canWrite=access().finance,showBalance=access().balanceQuery;
-      const refTable=rs.refunds.length
-        ?`<div class="fn-payroll-confirm-section"><h3>关联真实退款／退回记录（${rs.refunds.length} 笔 · 累计 ${money(rs.refundedAmount)}）</h3>${table(['退回流水号','公司账户','实际发生时间',['退回金额'],'凭证','原因'],rs.refunds.map(x=>{const amt=BigInt(x.amount)<0n?-BigInt(x.amount):BigInt(x.amount);return row(cell(link(x.id,'ledger-detail',x.id)),cell(safe(x.accountSnapshot?.title||'—')),cell(safe(date(x.time))),num(amt),cell(safe(x.proof||'—')),cell(`<span class="od-wrap">${safe(x.note||'—')}</span>`));}).join(''),'关联真实退款记录')}</div>`
-        :`<div class="fn-payroll-confirm-section"><h3>关联真实退款／退回记录</h3><p class="fn-payroll-confirm-note">${rs.isReplacement||rs.isSuperseded?'当前有效收付尚无真实退款／退回记录；记账账户更正不计入真实退回。':'尚无真实退款／退回记录。'}</p></div>`;
-      const refundSummary=`<div class="fn-commission-metrics">${stat('原实际收付',money(rs.originalAmount),rs.directionLabel+(rs.effective?` · 有效流水 ${rs.effective.id}`:''))}${stat('累计真实已退',money(rs.refundedAmount),rs.refunds.length?`共 ${rs.refunds.length} 笔真实退回（更正不计入）`:'尚无真实退回（更正不计入）')}${stat('剩余可退金额',money(rs.remainingAmount),rs.exhausted?'已全额退回，不可再退':rs.canRefund?'当前可退上限':'本条记录不可直接办理退款')}</div>`;
-      const metaRows=[
-        ['类型',l.type],['公司账户',l.accountSnapshot.title],['金额',money(l.amount)],
-        ...(showBalance?[['入账后余额',money(l.balance)]]:[]),
-        ['实际发生时间',date(l.time)],['系统入账时间',l.booked],['来源',l.source],['往来对象',l.party],
-        ['登记 / 确认',`${l.actor}${l.role?`（${l.role}）`:''} / ${l.confirmer}${l.role?`（${l.role}）`:''}`],
-        ['凭证',l.proof],['备注',l.note||'—'],
-        ...(rs.isSuperseded&&rs.effective?[['当前有效记录',`${rs.effective.id}（${rs.effective.accountSnapshot?.title||'—'}）`]]:[]),
-        ...(rs.isReplacement&&rs.origin?[['原更正流水',`${rs.origin.id}（原账户 ${rs.origin.accountSnapshot?.title||'—'}）`]]:[]),
-        ...(rs.isReversal&&rs.origin?[['更正来源流水',`${rs.origin.id}${rs.effective?` → 有效记录 ${rs.effective.id}`:''}`]]:[]),
-        ...(rs.isRefund&&rs.origin?[['关联原有效流水',`${rs.origin.id}（${rs.origin.accountSnapshot?.title||'—'}）`]]:[])
+      const rawAmt=BigInt(l.amount||'0'),isIncome=rawAmt>0n,isExpense=rawAmt<0n;
+      const heroTone=isIncome?'is-in':isExpense?'is-out':'is-zero';
+      const dirBadge=isIncome?'<span class="od-badge od-success">实际收入</span>':isExpense?'<span class="od-badge od-rejected">实际支出</span>':'<span class="od-badge">零金额</span>';
+      const statusBadge=rs.isSuperseded?'<span class="od-badge od-warning">已更正账户</span>'
+        :rs.isReplacement?'<span class="od-badge od-success">更正有效记录</span>'
+        :rs.isReversal?'<span class="od-badge od-warning">记账反向更正</span>'
+        :rs.isRefund?'<span class="od-badge od-warning">真实退款</span>'
+        :'';
+      const relItems=[
+        ...(rs.isSuperseded&&rs.effective?[['当前有效记录',rs.effective.id,`账户 ${rs.effective.accountSnapshot?.title||'—'}`]]:[]),
+        ...(rs.isReplacement&&rs.origin?[['原更正流水',rs.origin.id,`原账户 ${rs.origin.accountSnapshot?.title||'—'}`]]:[]),
+        ...(rs.isReversal&&rs.origin?[['更正来源流水',rs.origin.id,rs.effective?`有效记录 ${rs.effective.id}`:'']]:[]),
+        ...(rs.isRefund&&rs.origin?[['关联原有效流水',rs.origin.id,`账户 ${rs.origin.accountSnapshot?.title||'—'}`]]:[])
       ];
+      const relBar=relItems.length
+        ?`<div class="fn-lg-rel-bar">${relItems.map(([label,targetId,extra])=>`<div class="fn-lg-rel-item"><span>${label}</span>${link(targetId,'ledger-detail',targetId)}${extra?`<small>${safe(extra)}</small>`:''}</div>`).join('')}</div>`
+        :'';
+      const accountTitle=l.accountSnapshot?.title||'—';
+      const chips=`<span class="fn-ex-src-item"><span>公司账户</span><strong>${safe(accountTitle)}</strong></span><span class="fn-ex-src-item"><span>来源</span><strong class="fn-cm-code">${safe(l.source||'—')}</strong></span>`;
+      const balanceBox=showBalance
+        ?`<div class="fn-lg-balance-box"><span>入账后账户余额</span><strong>${money(l.balance)}</strong></div>`
+        :'';
+      const heroCard=`<section class="fn-po-card fn-lg-hero ${heroTone}" aria-label="流水金额与账户摘要"><header class="fn-ex-card-head"><div class="fn-ex-doc-meta"><span class="od-badge">${safe(l.type)}</span>${dirBadge}${statusBadge}</div><div class="fn-ex-src-chips">${chips}</div></header><div class="fn-lg-hero-body"><div class="fn-lg-hero-amount"><span>本笔流水金额（CNY）</span><strong class="fn-lg-amount-val ${heroTone}">${money(l.amount)}</strong></div>${balanceBox}</div>${relBar}</section>`;
+      const actorText=`${l.actor||'—'}${l.role?`（${l.role}）`:''} / ${l.confirmer||'—'}${l.role?`（${l.role}）`:''}`;
+      const kvItems=[
+        ['实际发生时间',date(l.time),'fn-pd-mono'],
+        ['系统入账时间',l.booked||'—','fn-pd-mono'],
+        ['往来对象',l.party||'—',''],
+        ['登记 / 确认',actorText,'']
+      ];
+      const proofIcon='<svg class="fn-po-icon fn-po-icon-sm" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.75h5.5L13 5.25v9H4z"/><path d="M9.5 1.75v3.5H13"/><path d="M6.25 8.5h4.5M6.25 11h3"/></svg>';
+      const infoCard=`<section class="fn-po-card" aria-label="账务与凭证明细"><header class="fn-po-card-head"><div class="fn-po-card-title"><div><h3>账务与凭证明细</h3></div></div></header><div class="fn-po-card-body fn-lg-detail-body"><dl class="fn-lg-kv-grid">${kvItems.map(([k,v,cls])=>`<div><dt>${k}</dt><dd class="${cls}">${safe(v)}</dd></div>`).join('')}</dl><div class="fn-lg-note-grid"><div class="fn-lg-note-box"><span class="fn-lg-note-label">${proofIcon}回单 / 凭证</span><p>${safe(l.proof||'—')}</p></div><div class="fn-lg-note-box"><span class="fn-lg-note-label">备注说明</span><p class="${l.note?'':'od-muted'}">${safe(l.note||'无备注')}</p></div></div></div></section>`;
+      const refundBadge=rs.refunds.length
+        ?`<span class="fn-po-count-badge">${rs.exhausted?'已全额退回':`已退 ${rs.refunds.length} 笔 · ${money(rs.refundedAmount)}`}</span>`
+        :'<span class="fn-po-count-badge">尚无退回</span>';
+      const refundPct=rs.originalAmount>0n&&rs.refundedAmount>0n
+        ?Math.min(100,Number((rs.refundedAmount*100n)/rs.originalAmount))
+        :0;
+      const refundMeter=refundPct>0
+        ?`<span class="fn-pd-meter is-prob" role="progressbar" aria-valuenow="${refundPct}" aria-valuemin="0" aria-valuemax="100" aria-label="真实退回占比 ${refundPct}%"><i style="width:${refundPct}%"></i></span>`
+        :'';
+      const refundRecordsHtml=rs.refunds.length
+        ?`<div class="fn-cm-table-body fn-lg-refund-table">${table(['退回流水号','公司账户','实际发生时间',['退回金额'],'凭证','原因'],rs.refunds.map(x=>{const amt=BigInt(x.amount)<0n?-BigInt(x.amount):BigInt(x.amount);return row(cell(link(x.id,'ledger-detail',x.id)),cell(safe(x.accountSnapshot?.title||'—')),cell(safe(date(x.time))),num(amt),cell(safe(x.proof||'—')),cell(`<span class="od-wrap">${safe(x.note||'—')}</span>`));}).join(''),'关联真实退款记录')}</div>`
+        :`<div class="fn-lg-refund-empty"><div class="fn-cm-empty"><strong>尚无真实退款 / 退回记录</strong><span>${rs.isReplacement||rs.isSuperseded?'当前有效收付尚无真实退款／退回记录；记账账户更正不计入真实退回。':canWrite?'如需登记真实资金退回，可通过底部「实际 CNY 退款 / 退回」办理。':'当前为只读权限，仅展示已发生的真实退回记录。'}</span></div></div>`;
+      const refundCard=`<section class="fn-po-card" aria-label="真实退款与退回进度"><header class="fn-po-card-head"><div class="fn-po-card-title"><div><h3>真实退款 / 退回进度</h3><p>记账账户更正不计入真实退回，累计退回不超过原实际收付</p></div></div>${refundBadge}</header><div class="fn-po-card-body fn-ex-summary-body"><div class="fn-ex-amount-grid"><div class="fn-ex-metric"><span>原实际收付</span><strong>${money(rs.originalAmount)}</strong><small>${safe(rs.directionLabel)}${rs.effective?` · 有效流水 ${safe(rs.effective.id)}`:''}</small></div><div class="fn-ex-metric${rs.refundedAmount>0n?' is-warn':''}"><span>累计真实已退</span><strong>${money(rs.refundedAmount)}</strong><small>${rs.refunds.length?`共 ${rs.refunds.length} 笔真实退回（更正不计入）`:'尚无真实退回（更正不计入）'}</small></div><div class="fn-ex-metric${rs.canRefund&&rs.remainingAmount>0n?' is-rem':''}"><span>剩余可退金额</span><strong>${money(rs.remainingAmount)}</strong><small>${rs.exhausted?'已全额退回，不可再退':rs.canRefund?'当前可退上限':'本条记录不可直接办理退款'}</small></div></div>${refundMeter}</div>${refundRecordsHtml}</section>`;
       const tip=!canWrite
         ?(!showBalance?'当前仅获资金流水只读查询权限（未获公司账户余额查询权限），已隐藏公司账户入账后余额，且不可执行记账更正或退款登记。':'当前为只读查询权限，仅可查看资金流水与真实退款进度，不可执行记账更正或退款登记。')
         :rs.blockReason||(rs.isReplacement?`记账更正后的当前有效记录（无新增银行收付），记账更正不计入真实退回；剩余可退 ${money(rs.remainingAmount)}。`:'原流水保持留存；真实退款与误录更正分别处理。');
+      const tipTone=!canWrite?'is-info':rs.blockReason?'is-warn':'is-info';
+      const tipLabel=!canWrite?'只读权限':rs.blockReason?'操作限制':'账务留存';
+      const tipBanner=`<div class="fn-pd-banner ${tipTone}"><span>${tipLabel}</span><p>${safe(tip)}</p></div>`;
       const footerActions=(canWrite
         ?(rs.canCorrect?button('更正记账账户','correct',id):'')
-          +(!rs.isRefund&&!rs.isReversal&&!rs.isSuperseded?button('实际 CNY 退款 / 退回','refund',id,'',!rs.canRefund,rs.canRefund?'':rs.blockReason):'')
-        :'')+(rs.isSuperseded&&rs.effective?button('查看当前有效记录','ledger-detail',rs.effective.id):'');
-      show('ledger','流水详情 · '+l.id,metadata(metaRows)+refundSummary+refTable+notice(tip),footerActions,{id});
+          +(!rs.isRefund&&!rs.isReversal&&!rs.isSuperseded?button('实际 CNY 退款 / 退回','refund',id,rs.canRefund?'od-primary':'',!rs.canRefund,rs.canRefund?'':rs.blockReason):'')
+        :'')+(rs.isSuperseded&&rs.effective?button('查看当前有效记录','ledger-detail',rs.effective.id,'od-primary'):'');
+      show('ledger','流水详情 · '+l.id,`<div class="fn-ex-layout">${heroCard}${infoCard}${refundCard}${tipBanner}</div>`,footerActions,{id});
+      const headClose=dialog.querySelector('.od-dialog-head [data-od="modal-close"]');
+      if(headClose){headClose.className='od-btn fn-po-close-btn';headClose.setAttribute('aria-label','关闭');headClose.textContent='×';}
+      const footClose=dialog.querySelector('.od-dialog-footer [data-od="modal-close"]');
+      if(footClose)footClose.textContent='关闭';
     },
     correct:id=>{
       if(!access().finance)return;
@@ -487,10 +563,10 @@ window.createFinanceWorkspace = function(ctx) {
     }),
 
   };
-  const commissions=window.createCommissionWorkspace({...ctx,F,f,money6,button,link,tag,num,row,cell,metadata,titleBar,filter,matches,list,show,values,form,proof,submit,finish,completion,showDetailPage,accountOptions,ledgerTable,getDetail:()=>detail,openPersonnel:id=>proc.openPersonnel(id),openProblemOrder:id=>problemOrders.openDetail(id)});
+  const commissions=window.createCommissionWorkspace({...ctx,F,f,money6,button,link,tag,num,row,cell,metadata,titleBar,filter,matches,list,show,values,form,proof,submit,finish,completion,showDetailPage,accountOptions,ledgerTable,getDetail:()=>detail,openPersonnel:(id,role)=>proc.openPersonnel(id,role),openProblemOrder:id=>problemOrders.openDetail(id)});
   Object.assign(actions,commissions.actions);
-  const proc=window.createPurchasePayments({...ctx,ledgerTable,personnelContent,openProblemOrder:id=>problemOrders.openDetail(id)});
-  const problemOrders=window.createProblemOrderWorkspace({...ctx,F,f,titleBar,show,values,form,submit,finish,openPaymentDetail:id=>proc.openPaymentDetail(id),openExecutePayment:id=>proc.openExecute(id),openResolvePayment:id=>proc.openResolve(id)});
+  const proc=window.createPurchasePayments({...ctx,ledgerTable,personnelContent,personnelItems,personnelAction,fnLink:link,openProblemOrder:id=>problemOrders.openDetail(id)});
+  const problemOrders=window.createProblemOrderWorkspace({...ctx,F,f,titleBar,show,values,form,submit,finish,openPaymentDetail:id=>proc.openPaymentDetail(id),openExecutePayment:id=>proc.openExecute(id),openResolvePayment:id=>proc.openResolve(id),openOrderPicker:cfg=>proc.openOrderPicker(cfg),orderTriggerContent:(o,locked,placeholder)=>proc.orderTriggerContent(o,locked,placeholder)});
   root.addEventListener('click',event=>{const b=event.target.closest('[data-fn]');if(!b||b.disabled||state.busy||!canAct(b.dataset.fn))return;actions[b.dataset.fn]?.(b.dataset.id);});
   root.addEventListener('input',event=>{if(!event.target.closest('[data-finance-form]'))return;state.modalDirty=true;const mcRow=event.target.closest('[data-rev-cost]');if(mcRow&&state.modal?.manualCosts){const idx=Number(mcRow.dataset.revCost),item=state.modal.manualCosts[idx],name=event.target.name||'';if(item){if(name.startsWith('mc-amount-'))item.amount=event.target.value;else if(name.startsWith('mc-time-'))item.time=event.target.value;else if(name.startsWith('mc-note-'))item.note=event.target.value;}}preview();allocationPreview();const box=dialog.querySelector('#fn-reconcile-preview');if(box){try{const d=values(),book=F.balance(f,state.modal.id,d.time);box.textContent=`同期账面 ${money(book)}；差额 ${money(F.amount(d.bank)-book)}`;}catch{box.textContent='填写有效银行余额后显示差额。';}}});
   root.addEventListener('change',event=>{if(event.target.closest('[data-finance-form]')){state.modalDirty=true;const mcRow=event.target.closest('[data-rev-cost]');if(mcRow&&state.modal?.manualCosts){const idx=Number(mcRow.dataset.revCost),item=state.modal.manualCosts[idx],name=event.target.name||'';if(item&&name.startsWith('mc-name-'))item.name=event.target.value;}preview();}});

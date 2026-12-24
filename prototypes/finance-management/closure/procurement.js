@@ -1,6 +1,6 @@
 window.createPurchasePayments=function(ctx){
   'use strict';
-  const {root,view,dialog,store,state,safe,money,rawMoney,time,field,select,notice,empty,panel,table,metadata,stat,heading,openDialog,closeDialog,modalError,save,toast,render,section,leave,ask,ledgerTable,personnelContent}=ctx;
+  const {root,view,dialog,store,state,safe,money,rawMoney,time,field,select,notice,empty,panel,table,metadata,stat,heading,openDialog,closeDialog,modalError,save,toast,render,section,leave,ask,ledgerTable,personnelContent,personnelItems,personnelAction,fnLink}=ctx;
   const P=window.PurchasePaymentModel,F=window.FinanceModel,M=window.OrderModel,f=store.finance;
   let detail=null,sequence=0,inlineThirdParty=null;
   const uid=prefix=>`${prefix}-${Date.now()}-${++sequence}`;
@@ -43,7 +43,7 @@ window.createPurchasePayments=function(ctx){
     return false;
   };
   const termsLabel=p=>BigInt(p.supplierAmount||'0')===0n?'无需公司直付':({'prepay':'先付款后收货','after-receipt':'验收后付款',deposit:'订金＋尾款'})[p.paymentTerms||'after-receipt'];
-  const tag=text=>`<span class="od-badge ${/已通过|通过|已完成|履约完成|已支付|已付清|已结清|核对完成|整单闭环/.test(text)?'od-success':/驳回|差异|异常/.test(text)?'od-rejected':'od-warning'}">${safe(text)}</span>`;
+  const tag=text=>`<span class="od-badge ${/已通过|通过|已完成|履约完成|已支付|已付清|已结清|核对完成|整单闭环|^已发放$/.test(text)?'od-success':/驳回|差异|异常|作废|撤销/.test(text)?'od-rejected':'od-warning'}">${safe(text)}</span>`;
   const button=(text,action,id='',kind='',disabled=false,title='')=>`<button type="button" class="od-btn ${kind}" data-pr="${action}" data-id="${safe(id)}" ${disabled?'disabled':''}${title?` title="${safe(title)}"`:''}>${safe(text)}</button>`;
   const link=(text,action,id,disabled=false,title='')=>button(text,action,id,'od-link',disabled,title);
   const cell=v=>`<td>${v}</td>`,num=v=>`<td class="od-number">${money(v)}</td>`;
@@ -70,20 +70,27 @@ window.createPurchasePayments=function(ctx){
     const v=state.filters[state.page],payGroup=state.page==='payments'?paymentGroup():'';
     if(state.page==='purchases')return `<form class="od-filters od-split-filters" data-filter>${field('采购单号','purchaseNumber',v.purchaseNumber||'','type="search" placeholder="输入采购单号"')}${field('第三方采购单号','thirdPartyNumber',v.thirdPartyNumber||'','type="search" placeholder="输入第三方采购单号"')}${field('订单编号','orderNumber',v.orderNumber||'','type="search" placeholder="输入订单编号"')}${field('供应商','supplier',v.supplier||'','type="search" placeholder="输入供应商名称"')}<button type="submit" class="od-btn od-primary">查询</button>${button('重置筛选','reset')}</form>`;
     if(state.page==='payments'&&payGroup==='orders'){
-      const statuses=['待执行','部分已支付','已支付','采购变更待审批','变更待确认','结果待核对','已作废'];
-      return `<form class="od-filters od-split-filters" data-filter>${field('付款单 / 来源单号','query',v.query,'type="search" placeholder="付款单、问题单、报销或采购单号"')}${field('收款对象','party',v.party,'type="search" placeholder="供应商、员工或赔付收款人"')}${select('付款类型','docType',[['','全部类型'],['supplier','供应商付款'],['employee','员工报销付款'],['problem','问题订单赔付']],v.docType||'')}${select('付款状态','docStatus',[['','全部状态'],...statuses.map(s=>[s,s])],v.docStatus||'')}<button type="submit" class="od-btn od-primary">查询</button>${button('重置筛选','reset')}</form>`;
+      const statuses=['待执行','部分已支付','已支付','待申请','待复核','待付款','已驳回','已发放','已发放（含退回）','采购变更待审批','变更待确认','调整待复核','结果待核对','已作废'];
+      return `<form class="od-filters od-split-filters" data-filter>${field('付款单 / 来源单号','query',v.query,'type="search" placeholder="付款单、问题单、报销、采购或工资单号"')}${field('收款对象','party',v.party,'type="search" placeholder="供应商、员工、代理或赔付收款人"')}${select('付款类型','docType',[['','全部类型'],['supplier','供应商付款'],['employee','员工报销付款'],['problem','问题订单赔付'],['salary','销售工资'],['agent-commission','代理佣金']],v.docType||'')}${select('付款状态','docStatus',[['','全部状态'],...statuses.map(s=>[s,s])],v.docStatus||'')}<button type="submit" class="od-btn od-primary">查询</button>${button('重置筛选','reset')}</form>`;
+    }
+    if(state.page==='payments'&&payGroup==='problem-compensations'){
+      const statuses=['待执行','部分已支付','已支付','变更待确认','结果待核对','已作废'];
+      return `<form class="od-filters od-split-filters" data-filter>${field('付款单 / 问题单 / 原订单','query',v.query,'type="search" placeholder="输入付款单、问题单或原订单号"')}${field('收款对象','party',v.party,'type="search" placeholder="输入赔付收款人或户名"')}${select('付款状态','docStatus',[['','全部状态'],...statuses.map(s=>[s,s])],v.docStatus||'')}<button type="submit" class="od-btn od-primary">查询</button>${button('重置筛选','reset')}</form>`;
     }
     if(state.page==='payments'&&payGroup==='payables'){
       const statuses=['未核销','部分核销','已结清'];
       return `<form class="od-filters od-split-filters" data-filter>${field('应付 / 采购单号','query',v.query,'type="search" placeholder="输入应付或采购单号"')}${field('供应商','party',v.party,'type="search" placeholder="输入供应商名称"')}${select('核销状态','docStatus',[['','全部状态'],...statuses.map(s=>[s,s])],v.docStatus||'')}<button type="submit" class="od-btn od-primary">查询</button>${button('重置筛选','reset')}</form>`;
     }
+    if(state.page==='payments'&&(payGroup==='employee-salary'||payGroup==='agent-commission')){
+      const isSales=payGroup==='employee-salary';
+      const statuses=['待申请','待复核','待付款','已驳回','调整待复核','结果待核对','已发放','已发放（含退回）'];
+      return `<form class="od-filters od-split-filters" data-filter>${field(isSales?'工资单号 / 月份 / 订单':'佣金单号 / 月份 / 订单','query',v.query,`type="search" placeholder="${isSales?'输入工资单号、月份或订单号':'输入佣金结算单号、月份或订单号'}"`)}${field(isSales?'销售员':'代理','party',v.party,`type="search" placeholder="${isSales?'输入销售员姓名':'输入代理名称'}"`)}${select('发放状态','docStatus',[['','全部状态'],...statuses.map(s=>[s,s])],v.docStatus||'')}<button type="submit" class="od-btn od-primary">查询</button>${button('重置筛选','reset')}</form>`;
+    }
     const queryLabel=payGroup==='reimbursement-payments'?'付款单 / 报销 / 采购单号':'采购 / 单据编号';
     const partyLabel=state.page==='reimbursements'?'垫付员工':payGroup==='reimbursement-payments'?'收款员工':'供应商 / 员工';
     const statusList=state.page==='reimbursements'
       ?['待报销核对','已驳回','待执行','部分已付','已付清','已作废']
-      :payGroup==='reimbursement-payments'
-        ?['待执行','部分已支付','已支付','采购变更待审批','待报销核对','结果待核对','已作废']
-        :['待申请','待复核','待付款','已驳回','结果待核对','因调整暂停'];
+      :['待执行','部分已支付','已支付','采购变更待审批','待报销核对','结果待核对','已作废'];
     return `<form class="od-filters" data-filter>${field(queryLabel,'query',v.query,'type="search"')}${field(partyLabel,'party',v.party,'type="search"')}${select(payGroup==='reimbursement-payments'?'付款状态':'单据状态','docStatus',[['','全部状态'],...statusList.map(s=>[s,s])],v.docStatus||'')}<button type="submit" class="od-btn od-primary">查询</button>${button('重置筛选','reset')}</form>`;
   }
   function matches(id,party,status=''){const v=state.filters[state.page];return id.toLowerCase().includes(v.query.trim().toLowerCase())&&party.toLowerCase().includes(v.party.trim().toLowerCase())&&(!v.docStatus||v.docStatus===status);}
@@ -101,14 +108,41 @@ window.createPurchasePayments=function(ctx){
     const actLabel=p.thirdPartyNumber?'修改':'填写';
     return `<div class="fn-po-ext-cell">${text}${editable?`<button type="button" class="od-btn od-link fn-po-ext-btn" data-pr="edit-third-party" data-id="${safe(id)}" aria-label="${actLabel} ${safe(displayNumber(p))} 第三方采购单号" title="${actLabel}第三方采购单号">${iconEdit}<span>${actLabel}</span></button>`:''}</div>`;
   }
+  function purchaseRowActions(o,p,id){
+    const cancelled=p.state==='已取消',edit=canEditPurchase(p)&&!o?.closed&&!p.legacy&&!cancelled;
+    const status=p.legacy||cancelled?null:P.progress(store,id);
+    const cancelReason=cancelBlockedReason(id,p,o);
+    const canUnlink=Boolean(o?.cancelled&&!p.orderUnlinked&&canEditPurchase(p));
+    const items=[{label:'详情',attr:'data-pr',act:'purchase',id}];
+    if(!cancelled&&(p.approval==='pending'||p.change)&&can('approve')){
+      items.push({label:p.change?'审批变更':'业务审批',attr:'data-pr',act:'review',id});
+    }
+    if(!cancelled&&['草稿','已驳回'].includes(p.state)&&edit){
+      items.push({label:'编辑采购',attr:'data-pr',act:'edit',id});
+    }
+    if(canUnlink){
+      items.push({label:'解除订单关联',attr:'data-pr',act:'unlink-order',id});
+    }
+    if(!cancelled&&!p.legacy&&p.approval==='approved'&&!p.change){
+      const receiptPassed=P.receiptPassed(p),invoiceDone=status?.invoice==='核对完成';
+      if(edit&&!receiptPassed)items.push({label:p.acceptance?'更新验收':'收货验收',attr:'data-pr',act:'receive',id});
+      if(canEditPurchase(p)&&!invoiceDone)items.push({label:p.invoice?'补正发票':'登记发票',attr:'data-pr',act:'invoice',id});
+      if(edit&&receiptPassed)items.push({label:'更新验收',attr:'data-pr',act:'receive',id});
+      if(canEditPurchase(p)&&invoiceDone)items.push({label:'补正发票',attr:'data-pr',act:'invoice',id});
+      if(edit)items.push({label:'发起采购变更',attr:'data-pr',act:'change',id});
+    }
+    if(!cancelled&&canCancelPurchase(p)){
+      items.push({label:'取消采购',attr:'data-pr',act:'cancel',id,danger:true,disabled:Boolean(cancelReason),title:cancelReason});
+    }
+    return ctx.rowActionMenu(`purchase:${id}`,displayNumber(p),items);
+  }
   function purchasePage(){
     if(detail?.type==='purchase')return purchaseDetail(detail.id);
     if(detail?.type==='payment')return paymentDetail(detail.id);
     const v=state.filters.purchases,has=(value,keyword)=>!keyword?.trim()||String(value||'').toLowerCase().includes(keyword.trim().toLowerCase());
     const all=entries(),rows=all.filter(({o,p})=>has(displayNumber(p)+' '+p.number,v.purchaseNumber)&&has(p.thirdPartyNumber,v.thirdPartyNumber)&&has(o?.number||'',v.orderNumber)&&has(p.supplierSnapshot?.name||'历史供应商',v.supplier)).map(({o,p,id})=>{
       const orderSub=!o?`<small>无关联订单 · 公司内部支出</small>`:p.orderUnlinked?`<small>无关联 · 原 ${safe(o.number)}（已解除）</small>`:o.cancelled?`<small>${safe(o.number)}（原订单已取消）</small>`:`<small>${safe(o.number)}</small>`;
-      const cancelReason=cancelBlockedReason(id,p,o),cancelEl=p.state==='已取消'||!canCancelPurchase(p)?'':link('取消','cancel',id,!!cancelReason,cancelReason);
-      return `<tr>${cell(link(displayNumber(p),'purchase',id)+orderSub+(p.demoLabel?`<small>${safe(p.demoLabel)}</small>`:''))}${cell(thirdPartyCell(p,id))}${cell(safe(p.supplierSnapshot?.name||'历史供应商'))}${cell(tag(p.change?'变更待审批':p.state==='已完成'?'履约完成':p.state))}${num(p.amount)}${cell(safe(({none:'不垫付',full:'全额垫付',partial:'部分垫付'})[p.advanceMode]||'历史待核对'))}${num(p.employeeAmount||'0')}${num(p.supplierAmount||'0')}${cell(`<div class="od-actions">${link('查看','purchase',id)}${cancelEl}</div>`)}</tr>`;
+      return `<tr>${cell(link(displayNumber(p),'purchase',id)+orderSub+(p.demoLabel?`<small>${safe(p.demoLabel)}</small>`:''))}${cell(thirdPartyCell(p,id))}${cell(safe(p.supplierSnapshot?.name||'历史供应商'))}${cell(tag(p.change?'变更待审批':p.state==='已完成'?'履约完成':p.state))}${num(p.amount)}${cell(safe(({none:'不垫付',full:'全额垫付',partial:'部分垫付'})[p.advanceMode]||'历史待核对'))}${num(p.employeeAmount||'0')}${num(p.supplierAmount||'0')}${cell(purchaseRowActions(o,p,id))}</tr>`;
     });
     return header('采购单','业务审批只在采购单完成；审批后锁定拆分，付款由下游自动生成。',button('新建采购单','new','','od-primary',!can('edit')))+`<div class="od-work"><div class="od-stats">${stat('全部采购单',all.length,'按当前身份可见范围统计')}${stat('待业务审批',all.filter(({p})=>p.state!=='已取消'&&(p.approval==='pending'||p.change)).length,'必要性、预算、供应商和价格')}${stat('待收货验收',all.filter(({p})=>p.state!=='已取消'&&!p.legacy&&p.approval==='approved'&&!P.receiptPassed(p)).length,'验收完成归集成本')}${stat('待报销核对',state.role==='sales'?0:f.reimbursements.filter(r=>own(r)&&r.approval==='pending'&&r.state!=='已作废').length,'核对实际垫付，不等发票')}</div><section class="od-panel">${query()}${tableOrEmpty(['采购 / 订单','第三方采购单号','供应商','审批／履约',['采购总额'],'垫付方式',['员工垫付'],['公司直付额'],'操作'],rows,'采购单列表')}</section></div>`;
   }
@@ -197,10 +231,10 @@ window.createPurchasePayments=function(ctx){
     if(t.remaining<=0n)return '本供应商应付已全部核销结清。';
     if(p.change)return '采购变更待审批，已暂停下游付款执行。';
     if(supplierPayments.some(x=>x.unknown))return '存在原付款结果待核对的供应商付款单，请先核实原交易结果。';
-    if(BigInt(p.supplierAmount||'0')===0n)return '本采购为全额员工垫付，无公司直付供应商款项；员工报销请从报销单或付款单处理。';
+    if(BigInt(p.supplierAmount||'0')===0n)return '本采购为全额员工垫付，无公司直付供应商款项；员工报销请从报销单或付款管理“员工报销”处理。';
     const plans=P.paymentPlan(store,a.purchase),pendingPlans=plans.filter(s=>!supplierPayments.some(x=>(x.stage||'full')===s.stage));
     if(pendingPlans.length)return '尚未满足供应商付款条件：'+pendingPlans.map(s=>`${s.label}（${s.issues.join('、')||'待上游触发'}）`).join('；')+'。';
-    if(supplierPayments.length&&supplierPayments.every(x=>P.paymentState(store,x)==='已支付'))return '公司直付供应商款项已全部付清；剩余未核销属于员工垫付报销，请从报销单或付款单处理，不能向供应商重复支付。';
+    if(supplierPayments.length&&supplierPayments.every(x=>P.paymentState(store,x)==='已支付'))return '公司直付供应商款项已全部付清；剩余未核销属于员工垫付报销，请从报销单或付款管理“员工报销”处理，不能向供应商重复支付。';
     return '当前没有可执行的供应商付款单。';
   }
   const reimbursementPayment=r=>P.paymentsFor(f,r.purchase).find(x=>x.kind==='employee'&&x.source===r.id)||null;
@@ -214,7 +248,7 @@ window.createPurchasePayments=function(ctx){
     if(r.state==='已付清'||(ep&&P.paymentState(store,ep)==='已支付'))return '本报销单已全部付清。';
     return '当前没有可执行的员工付款单。';
   }
-  const paymentGroups=[['orders','付款单'],['reimbursement-payments','报销付款'],['payables','供应商应付'],['personnel','工资与佣金']];
+  const paymentGroups=[['orders','付款汇总'],['reimbursement-payments','员工报销'],['payables','采购货款'],['problem-compensations','订单赔付'],['employee-salary','员工薪资'],['agent-commission','代理佣金']];
   const paymentGroup=()=>{const g=state.filters.payments.group;return paymentGroups.some(([id])=>id===g)?g:'orders';};
   function switchPaymentGroup(next){
     const v=state.filters.payments,current=paymentGroup();
@@ -224,12 +258,19 @@ window.createPurchasePayments=function(ctx){
     const saved=v.tabs[v.group]||{query:'',party:'',docType:'',docStatus:'',page:1};
     v.query=saved.query;v.party=saved.party;v.docType=saved.docType||'';v.docStatus=saved.docStatus;v.page=saved.page;
   }
+  const syncPaymentTabFilter=()=>{
+    const v=state.filters.payments;
+    v.tabs??={};
+    v.tabs[paymentGroup()]={query:v.query||'',party:v.party||'',docType:v.docType||'',docStatus:v.docStatus||'',page:v.page||1};
+  };
+  const isPersonnelExecutable=s=>F.payoutState(f,s.batch)?.status==='待付款';
   const rowActions=items=>`<div class="fn-row-actions">${items.filter(Boolean).join('')}</div>`;
   function paymentRows(){
     const v=state.filters.payments;
-    return f.paymentOrders.filter(p=>{
+    const orderRows=f.paymentOrders.filter(p=>{
       const po=p.kind==='problem'?'':P.find(store,p.purchase).p.number;
-      return (!v.docType||p.kind===v.docType)&&matches(`${p.id} ${p.source} ${po} ${p.order}`,p.party,P.paymentState(store,p));
+      const status=P.paymentState(store,p);
+      return (!v.docType||p.kind===v.docType)&&matches(`${p.id} ${p.source} ${po} ${p.order}`,p.party,status);
     }).map(p=>{
       const status=P.paymentState(store,p),paid=P.paymentPaid(f,p),isProb=p.kind==='problem',po=isProb?'':P.find(store,p.purchase).p.number;
       const sourceCell=isProb
@@ -241,6 +282,33 @@ window.createPurchasePayments=function(ctx){
       const partySub=isProb?'赔付收款人':p.kind==='employee'?'垫付员工':'供应商';
       return `<tr>${cell(link(p.id,'payment',p.id)+typeMeta)}${cell(safe(p.party)+`<small>${partySub}</small>`)}${cell(sourceCell)}${num(p.amount)}${num(paid)}${num(BigInt(p.amount)-paid)}${cell(tag(status))}${cell(rowActions([link('详情','payment',p.id),link('执行支付','execute',p.id,!can('cash')||!['待执行','部分已支付'].includes(status)),p.unknown?link('核对原结果','resolve',p.id,!can('cash')):'']))}</tr>`;
     });
+    const personnelRows=personnelItems().filter(s=>{
+      const kind=s.batch.role==='sales'?'salary':'agent-commission';
+      const st=F.payoutState(f,s.batch);
+      return (!v.docType||kind===v.docType)&&matches(`${s.id} ${s.description} ${s.batch.month} ${s.order}`,s.party,st.status);
+    }).map(s=>{
+      const st=F.payoutState(f,s.batch),isSales=s.batch.role==='sales';
+      const paid=st.hasPaid?st.netPaid:0n,rem=st.hasPaid?0n:BigInt(s.amount);
+      const paidCell=st.hasPaid&&st.realRefunded>0n
+        ?`<td class="od-number">${money(st.netPaid)}<small>退回 ${money(-st.realRefunded)}</small></td>`
+        :num(paid);
+      const primaryAct=personnelAction(s,st);
+      const typeMeta=`<small class="fn-type-meta"><i class="fn-po-dot is-pay" aria-hidden="true"></i>${safe(s.type)} · 整单发放</small>`;
+      const sourceCell=`${safe(s.batch.month)} 月结 · ${isSales?'销售薪资':'代理发放'}<small>计划 ${safe(s.batch.payoutDate||F.payoutDate(s.batch.month))} 发放</small>`;
+      return `<tr>${cell(fnLink(s.description,'source',s.id)+typeMeta)}${cell(safe(s.party)+`<small>${isSales?'销售员':'代理'}</small>`)}${cell(sourceCell)}${num(s.amount)}${paidCell}${num(rem)}${cell(tag(st.status))}${cell(rowActions([fnLink('详情','source',s.id),primaryAct,fnLink('发放记录','payment-records',s.id)]))}</tr>`;
+    });
+    return [...orderRows,...personnelRows];
+  }
+  function problemCompensationRows(){
+    return f.paymentOrders.filter(p=>p.kind==='problem').filter(p=>{
+      const status=P.paymentState(store,p);
+      return matches(`${p.id} ${p.source} ${p.order}`,p.party,status);
+    }).map(p=>{
+      const status=P.paymentState(store,p),paid=P.paymentPaid(f,p),rem=BigInt(p.amount)-paid;
+      const orderCell=p.orderId?link(p.order,'problem-source-order',p.orderId):safe(p.order||'—');
+      const partyCell=`${safe(p.party)}<small>${safe(p.recipient?.bank||'—')} · <span class="fn-cm-code">${safe(p.recipient?.number||'—')}</span></small>`;
+      return `<tr>${cell(link(p.id,'payment',p.id)+`<small>${p.offlineRecorded?'线下已付补记':'问题订单赔付'}</small>`)}${cell(link(p.source,'problem-order',p.source))}${cell(orderCell)}${cell(partyCell)}${num(p.amount)}${num(paid)}${num(rem)}${cell(tag(status))}${cell(rowActions([link('详情','payment',p.id),link('执行支付','execute',p.id,!can('cash')||!isExecutable(p)),p.unknown?link('核对原结果','resolve',p.id,!can('cash')):'']))}</tr>`;
+    });
   }
   function reimbursementPaymentRows(){
     return f.paymentOrders.filter(p=>p.kind==='employee').filter(p=>{
@@ -251,11 +319,36 @@ window.createPurchasePayments=function(ctx){
       return `<tr>${cell(link(p.id,'payment',p.id))}${cell(link(p.source,'bill',p.source))}${cell(link(po,'purchase',p.purchase))}${cell(safe(p.party))}${num(p.amount)}${num(paid)}${num(BigInt(p.amount)-paid)}${cell(tag(status))}${cell(rowActions([link('详情','payment',p.id),link('执行支付','execute',p.id,!can('cash')||!isExecutable(p)),p.unknown?link('核对原结果','resolve',p.id,!can('cash')):'']))}</tr>`;
     });
   }
+  function billRowActions(r){
+    const {p}=P.find(store,r.purchase),voided=r.state==='已作废',paused=Boolean(p.change);
+    const ep=reimbursementPayment(r),epExec=Boolean(ep&&isExecutable(ep));
+    const showPay=!['buyer','sales'].includes(state.role)&&r.approval==='approved'&&Boolean(ep);
+    const payReason=!can('cash')?'需要财务或管理员角色才可执行支付':reimbursementBlockedReason(r);
+    const canAudit=!voided&&r.approval!=='approved'&&can('bill');
+    const canCorrectProof=!voided&&r.approval!=='approved'&&can('edit')&&own(r);
+    const canInvoice=!voided&&canEditPurchase(p);
+    const invoiceLabel=p.invoice?'补正发票':'补充发票';
+    const items=[{label:'详情',attr:'data-pr',act:'bill',id:r.id}];
+    if(!voided){
+      if(r.approval==='pending'){
+        if(canAudit)items.push({label:'财务报销核对',attr:'data-pr',act:'audit',id:r.id,disabled:paused,title:paused?'采购变更待审批，已暂停下游报销核对。':''});
+        if(canCorrectProof)items.push({label:'补正垫付凭证',attr:'data-pr',act:'advance-proof',id:r.id,disabled:paused,title:paused?'采购变更待审批，暂停补正垫付凭证。':''});
+      }else if(r.approval==='rejected'){
+        if(canCorrectProof)items.push({label:'补正垫付凭证',attr:'data-pr',act:'advance-proof',id:r.id,disabled:paused,title:paused?'采购变更待审批，暂停补正垫付凭证。':''});
+        if(canAudit)items.push({label:'财务报销核对',attr:'data-pr',act:'audit',id:r.id,disabled:paused,title:paused?'采购变更待审批，已暂停下游报销核对。':''});
+      }else if(showPay){
+        if(ep.unknown)items.push({label:'核对原结果',attr:'data-pr',act:'resolve',id:ep.id,disabled:!can('cash'),title:!can('cash')?'需要财务或管理员角色才可核对原付款结果':''});
+        if(epExec&&can('cash'))items.push({label:'执行支付',attr:'data-pr',act:'pay-bill',id:r.id});
+      }
+      if(canInvoice&&!paused)items.push({label:invoiceLabel,attr:'data-pr',act:'invoice',id:r.purchase});
+      if(showPay&&!(epExec&&can('cash')))items.push({label:'执行支付',attr:'data-pr',act:'pay-bill',id:r.id,disabled:true,title:payReason});
+      if(canInvoice&&paused)items.push({label:invoiceLabel,attr:'data-pr',act:'invoice',id:r.purchase,disabled:true,title:'采购变更待审批，变更审批期间不能修改票据。'});
+    }
+    return ctx.rowActionMenu(`bill:${r.id}`,r.id,items);
+  }
   function billRows(){
     return f.reimbursements.filter(r=>own(r)&&matches(r.id+' '+P.find(store,r.purchase).p.number,r.person,r.state)).map(r=>{
-      const ep=reimbursementPayment(r),epExec=!!ep&&isExecutable(ep),showPay=!['buyer','sales'].includes(state.role)&&r.approval==='approved'&&!!ep;
-      const reason=!can('cash')?'需要财务或管理员角色才可执行支付':reimbursementBlockedReason(r);
-      return `<tr>${cell(link(r.id,'bill',r.id)+`<small>${safe(P.find(store,r.purchase).p.number)}</small>`)}${cell(safe(r.person))}${num(r.amount)}${num(r.paid)}${num(BigInt(r.amount)-BigInt(r.paid))}${cell(tag(r.state))}${cell(rowActions([link('详情 / 报销','bill',r.id),link('财务报销核对','audit',r.id,!can('bill')||r.approval==='approved'||r.state==='已作废'),showPay?link('执行支付','pay-bill',r.id,!can('cash')||!epExec,!can('cash')||!epExec?reason:''):'',showPay&&ep.unknown?link('核对原结果','resolve',ep.id,!can('cash')):'']))}</tr>`;
+      return `<tr>${cell(link(r.id,'bill',r.id)+`<small>${safe(P.find(store,r.purchase).p.number)}</small>`)}${cell(safe(r.person))}${num(r.amount)}${num(r.paid)}${num(BigInt(r.amount)-BigInt(r.paid))}${cell(tag(r.state))}${cell(billRowActions(r))}</tr>`;
     });
   }
   function payableRows(){
@@ -269,37 +362,63 @@ window.createPurchasePayments=function(ctx){
     P.sync(store);if(detail?.type==='bill')return billDetail(detail.id);
     const records=f.reimbursements.filter(own),active=records.filter(r=>r.state!=='已作废');
     const summary=`<div class="od-stats">${stat(state.role==='buyer'?'本人报销金额':'报销金额',money(M.sum(active.map(r=>r.amount))),'来自已审批采购的实际垫付')}${stat('已实际报销',money(M.sum(records.map(r=>r.paid))),'按员工付款单实付回写')}${stat('待报销核对',active.filter(r=>r.approval==='pending').length,'核对垫付凭证、金额和员工')}${stat('已驳回',active.filter(r=>r.approval==='rejected').length,'补正凭证后回原核对节点')}</div>`;
-    return header('报销单',state.role==='buyer'?'查看本人采购报销、补正凭证及实际到账回执。':state.role==='sales'?'查看本人作为实际垫付员工的采购报销、补正凭证及实付回执；不执行审批或付款。':'处理采购报销核对与凭证补正，核对通过后自动生成员工付款单。')+`<div class="od-work">${summary}${notice('当前仅支持采购报销。采购审批通过且有员工实际垫付时自动生成；不等收货或发票。核对通过后自动生成员工付款单，可在本页或付款管理点击“执行支付”；原报销单继续保留并同步回写实付。')}<section class="od-panel">${query()}${tableOrEmpty(['报销单 / 采购','垫付员工',['报销金额'],['已付'],['未付'],'状态','操作'],billRows(),'采购报销单','暂无报销单')}</section></div>`;
+    return header('报销单',state.role==='buyer'?'查看本人采购报销、补正凭证及实际到账回执。':state.role==='sales'?'查看本人作为实际垫付员工的采购报销、补正凭证及实付回执；不执行审批或付款。':'处理采购报销核对与凭证补正，核对通过后自动生成员工付款单。')+`<div class="od-work">${summary}${notice('当前仅支持采购报销。采购审批通过且有员工实际垫付时自动生成；不等收货或发票。核对通过后自动生成员工付款单，可在本页或付款管理“员工报销”／“付款汇总”点击“执行支付”；原报销单继续保留并同步回写实付。')}<section class="od-panel">${query()}${tableOrEmpty(['报销单 / 采购','垫付员工',['报销金额'],['已付'],['未付'],'状态','操作'],billRows(),'采购报销单','暂无报销单')}</section></div>`;
   }
   function paymentsPage(){
     P.sync(store);if(detail){if(detail.type==='payment')return paymentDetail(detail.id);if(detail.type==='payable')return payableDetail(detail.id);}
-    const group=paymentGroup(),isEmptyScene=state.scene==='empty',allOrders=isEmptyScene?[]:f.paymentOrders,allPayables=isEmptyScene?[]:f.payables,allEmpPayments=allOrders.filter(p=>p.kind==='employee');
+    const v=state.filters.payments,group=paymentGroup(),isEmptyScene=state.scene==='empty',allOrders=isEmptyScene?[]:f.paymentOrders,allPayables=isEmptyScene?[]:f.payables,allEmpPayments=allOrders.filter(p=>p.kind==='employee'),allCompPayments=allOrders.filter(p=>p.kind==='problem'),allPersonnel=isEmptyScene?[]:personnelItems();
+    const allSalaryPayments=allPersonnel.filter(s=>s.batch.role==='sales'),allAgentPayments=allPersonnel.filter(s=>s.batch.role==='agent');
+    const pendingCompCount=allCompPayments.filter(isExecutable).length;
+    const pendingSalaryCount=allSalaryPayments.filter(isPersonnelExecutable).length;
+    const pendingAgentCount=allAgentPayments.filter(isPersonnelExecutable).length;
+    const totalOrdersCount=allOrders.length+allPersonnel.length;
+    const totalExecCount=allOrders.filter(isExecutable).length+pendingSalaryCount+pendingAgentCount;
     const empContent=allEmpPayments.length
       ?(()=>{const rows=reimbursementPaymentRows();return rows.length?table(['付款单号','源报销单号','源采购单号','收款员工',['锁定金额'],['已付'],['未付'],'付款状态','操作'],rows.join(''),'报销付款单'):empty('暂无符合条件的报销付款单','请调整单号、收款员工或付款状态筛选条件，或重置筛选后查看。',button('重置筛选','reset'));})()
       :empty('暂无报销付款单','采购报销须先在“报销单”完成财务核对通过后，才会自动生成员工报销付款单进入本页签；此处不提供手工新建付款单。',button('前往报销单','reimbursements'));
+    const compContent=allCompPayments.length
+      ?(()=>{const rows=problemCompensationRows();return rows.length?table(['付款单号','源问题单','关联原订单','收款对象 / 账号快照',['锁定金额'],['已付'],['未付'],'付款状态','操作'],rows.join(''),'问题订单赔付付款单'):empty('暂无符合条件的问题订单赔付','请调整付款单、问题单、原订单、收款对象或付款状态筛选条件，或重置筛选后查看。',button('重置筛选','reset'));})()
+      :empty('暂无问题订单赔付付款单','问题单经财务确认并安排赔付后，对应待执行赔付付款单会自动进入本页签与“付款汇总”；此处不提供手工新建付款单。',button('前往问题订单','problem-orders'));
+    const orderRows=isEmptyScene?[]:paymentRows();
+    const orderContent=orderRows.length
+      ?table(['付款单 / 类型','收款对象','业务来源',['锁定金额'],['已执行'],['未执行'],'状态','操作'],orderRows.join(''),'统一付款单')
+      :(v.query||v.party||v.docType||v.docStatus)
+        ?empty('暂无符合条件的付款单','请调整单号、收款对象、付款类型或付款状态筛选条件，或重置筛选后查看。',button('重置筛选','reset'))
+        :empty('暂无付款单','采购审批、报销核对、问题单赔付安排或工资／佣金月结生成后，对应付款与发放单会自动汇总到此处。');
     const content=group==='orders'
-      ?tableOrEmpty(['付款单 / 类型','收款对象','业务来源',['锁定金额'],['已执行'],['未执行'],'状态','操作'],isEmptyScene?[]:paymentRows(),'统一付款单','暂无付款单')
+      ?orderContent
       :group==='reimbursement-payments'
         ?empContent
         :group==='payables'
           ?tableOrEmpty(['供应商应付','往来供应商',['账面全额'],['已核销'],['未核销'],['已安排核销'],'状态','操作'],isEmptyScene?[]:payableRows(),'供应商应付')
-          :isEmptyScene?empty('暂无工资或佣金发放记录','切回正常数据体验完整财务闭环。'):personnelContent();
-    const summary=`<div class="od-stats">${stat('供应商应付账面全额',money(M.sum(allPayables.map(a=>a.amount))),'只有供应商应付，不建立员工应付')}${stat('已实际核销',money(M.sum(allPayables.map(a=>a.paid))),'付款执行后才生效')}${stat('付款单',allOrders.length,'上游条件满足后生成')}${stat('待执行付款单',allOrders.filter(p=>['待执行','部分已支付'].includes(P.paymentState(store,p))).length,'无独立付款审批节点')}</div>`;
+          :group==='problem-compensations'
+            ?compContent
+            :group==='employee-salary'
+              ?personnelContent('sales')
+              :personnelContent('agent');
+    const summary=`<div class="od-stats">${stat('供应商应付账面全额',money(M.sum(allPayables.map(a=>a.amount))),'只有供应商应付，不建立员工应付')}${stat('已实际核销',money(M.sum(allPayables.map(a=>a.paid))),'付款执行后才生效')}${stat('付款单',totalOrdersCount,'采购、报销、赔付及工资／佣金全类型汇总')}${stat('待执行付款单',totalExecCount,pendingCompCount?`含待赔付 ${pendingCompCount} 笔 · 工资佣金按整单发放`:'采购／赔付可分笔，工资／佣金整单发放')}</div>`;
     const hint=group==='reimbursement-payments'
-      ?'本页签专门承接采购报销核对通过后自动生成的员工报销付款单（与“付款单”汇总视图及报销单来源入口共用同一付款单，不重复建单或支付）。尚未核对通过或已驳回的报销留在独立“报销单”页面处理。'
+      ?'本页签承接采购报销核对通过后自动生成的员工报销付款单（与“付款汇总”及报销单来源入口共用同一付款单，不重复建单或支付）。尚未核对通过或已驳回的报销留在独立“报销单”页面处理。'
       :group==='payables'
         ?'同一采购按采购全额形成一条供应商应付。点击“执行支付”只关联本采购已生成且可执行的供应商付款单（不含员工垫付部分）；存在多个可支付阶段时须先选定单号与阶段。'
-        :'“付款单”汇总展示供应商付款、员工报销付款及问题订单赔付；员工报销付款同时在独立“报销付款”页签展示，问题订单赔付与源问题单共用同一付款单及剩余额度，不进入报销、供应商应付或工资分类。';
-    const tabCounts={orders:allOrders.filter(isExecutable).length,'reimbursement-payments':allEmpPayments.filter(isExecutable).length,payables:allPayables.filter(a=>P.payableTotals(f,a).remaining>0n).length};
-    const tabsHtml=paymentGroups.map(([id,label])=>{const count=tabCounts[id]||0;return `<button type="button" class="od-btn ${group===id?'od-selected':''}" aria-pressed="${group===id}" data-pr="group" data-id="${safe(id)}"><span class="fn-tab-label">${safe(label)}</span>${count?`<span class="fn-tab-badge" aria-label="待处理 ${count} 笔">${count}</span>`:''}</button>`;}).join('');
-    return header('付款管理','上游条件满足后进入付款执行；采购报销在独立报销单页面核对。')+`<div class="od-work">${summary}<nav class="od-tabs" aria-label="付款业务分组">${tabsHtml}</nav>${notice(hint)}<section class="od-panel">${query()}${content}</section></div>`;
+        :group==='problem-compensations'
+          ?'问题单安排赔付后，赔付付款单在此显示（与“付款汇总”及问题单共用同一付款单）。可分笔支付，实付后同步回写问题单、账户余额和资金流水，不重复计损。'
+          :group==='employee-salary'
+            ?'仅展示销售工资发放单（基本工资＋上月完结订单销售提成），与“付款汇总”共用同一发放单；复核通过后按整单全额发放，实付后收款资料与状态锁定。'
+            :group==='agent-commission'
+              ?'仅展示代理佣金结算发放单（独立月结），与“付款汇总”共用同一发放单；复核通过后按整单全额发放，实付后收款资料与状态锁定。'
+              :'供应商付款、员工报销和问题订单赔付可分笔支付。销售工资和代理佣金复核通过后，按整单全额发放。';
+    const tabCounts={orders:totalExecCount,'reimbursement-payments':allEmpPayments.filter(isExecutable).length,payables:allPayables.filter(a=>P.payableTotals(f,a).remaining>0n).length,'problem-compensations':pendingCompCount,'employee-salary':pendingSalaryCount,'agent-commission':pendingAgentCount};
+    const tabsHtml=paymentGroups.map(([id,label])=>{const count=tabCounts[id]||0;return `<button type="button" role="tab" aria-selected="${group===id}" data-pr="group" data-id="${safe(id)}"><span>${safe(label)}</span>${count?`<span class="erp-tab-badge" aria-label="待处理 ${count} 笔">${count}</span>`:''}</button>`;}).join('');
+    return header('付款管理','查看全部付款，按业务类型处理待付款项并核对实付记录。')+`<div class="od-work">${summary}<div class="od-tabs fn-payment-tabs erp-tabs erp-tabs-wrap" role="tablist" aria-label="付款业务分组">${tabsHtml}</div>${notice(hint)}<section class="od-panel">${query()}${content}</section></div>`;
   }
   function billDetail(id){
     const r=f.reimbursements.find(r=>r.id===id);if(!r||(!isFinanceRead()&&!(['buyer','sales'].includes(state.role)&&own(r))))return empty('无此报销单的访问权限','仅可查看本人作为实际垫付员工的报销范围。');const {p}=P.find(store,r.purchase),payments=f.paymentOrders.filter(x=>x.source===r.id),ep=reimbursementPayment(r),epExec=!!ep&&isExecutable(ep),showPay=!['buyer','sales'].includes(state.role)&&r.approval==='approved'&&!!ep,reason=!can('cash')?'需要财务或管理员角色才可执行支付':reimbursementBlockedReason(r),status=P.progress(store,r.purchase),paidLogs=f.ledger.filter(l=>payments.some(x=>x.id===l.source));
     const records=['buyer','sales'].includes(state.role)?table(['付款时间',['实付金额'],'凭证'],paidLogs.map(l=>`<tr>${cell(safe(l.time))}${num(-BigInt(l.amount))}${cell(safe(l.proof))}</tr>`).join(''),'本人报销实付记录'):paidLogs.length?ledgerTable(paidLogs):empty('尚未实际报销','财务核对垫付事实后，由财务执行付款单。');
-    const headerActions=button('财务报销核对','audit',r.id,showPay?'':'od-primary',!can('bill')||r.approval==='approved'||r.state==='已作废')+(showPay?button('执行支付','pay-bill',r.id,'od-primary',!can('cash')||!epExec,!can('cash')||!epExec?reason:''):'')+(showPay&&ep.unknown?button('核对原结果','resolve',ep.id,'',!can('cash')):'');
+    const paused=Boolean(p.change);
+    const headerActions=button('财务报销核对','audit',r.id,showPay?'':'od-primary',!can('bill')||r.approval==='approved'||r.state==='已作废'||paused,paused?'采购变更待审批，已暂停下游报销核对。':'')+(showPay?button('执行支付','pay-bill',r.id,'od-primary',!can('cash')||!epExec,!can('cash')||!epExec?reason:''):'')+(showPay&&ep.unknown?button('核对原结果','resolve',ep.id,'',!can('cash')):'');
     const payHint=showPay&&!epExec&&r.state!=='已付清'?notice(reimbursementBlockedReason(r)):'';
-    return header(r.id,'员工已实际支付，采购审批后可先报销；收货及发票后续跟进。',headerActions)+`<div class="od-work">${payHint}${panel('报销资料',`<div class="od-panel-body">${metadata([['采购单',p.number],['供应商',p.supplierSnapshot.name],['采购总额',money(p.amount)],['锁定报销金额',money(r.amount)],['实际垫付员工',r.person],['垫付凭证',p.advanceProof],['状态',r.state],['已付金额',money(r.paid)],['未付金额',money(BigInt(r.amount)-BigInt(r.paid))],['收款户名',r.recipient.holder],['银行',r.recipient.bank],['收款账号',r.recipient.number]])}</div>`,button('补正垫付凭证','advance-proof',r.id,'',!can('edit')||r.approval==='approved'||r.state==='已作废'))}${panel('后补发票与履约',`<div class="od-panel-body">${metadata([['收货验收',status.receipt],['发票进度',status.invoice],['发票编号',p.invoice?.number||'待补票'],['公司抬头',p.invoice?.title||'待补齐'],['发票检查',P.invoiceIssues(f,p).join('；')||'资料一致']])}${notice('发票统一保存在采购单；后补或补正发票不会让已通过的报销重新审批，也不会重复生成应付或付款。')}</div>`,button('补充 / 补正发票','invoice',r.purchase,'',!canEditPurchase(p)||r.state==='已作废'))}${panel('报销实付与回执',records)}${panel('报销核对记录',`<div class="od-panel-body">${logs(r.history)}</div>`)}${canViewPurchaseEntry(r.purchase)?button('查看来源采购','purchase',r.purchase):''}${state.role==='buyer'?'':payments.map(x=>button(x.id,'payment',x.id)).join('')}</div>`;
+    return header(r.id,'员工已实际支付，采购审批后可先报销；收货及发票后续跟进。',headerActions)+`<div class="od-work">${payHint}${panel('报销资料',`<div class="od-panel-body">${metadata([['采购单',p.number],['供应商',p.supplierSnapshot.name],['采购总额',money(p.amount)],['锁定报销金额',money(r.amount)],['实际垫付员工',r.person],['垫付凭证',p.advanceProof],['状态',r.state],['已付金额',money(r.paid)],['未付金额',money(BigInt(r.amount)-BigInt(r.paid))],['收款户名',r.recipient.holder],['银行',r.recipient.bank],['收款账号',r.recipient.number]])}</div>`,button('补正垫付凭证','advance-proof',r.id,'',!can('edit')||!own(r)||r.approval==='approved'||r.state==='已作废'||paused,paused?'采购变更待审批，暂停补正垫付凭证。':''))}${panel('后补发票与履约',`<div class="od-panel-body">${metadata([['收货验收',status.receipt],['发票进度',status.invoice],['发票编号',p.invoice?.number||'待补票'],['公司抬头',p.invoice?.title||'待补齐'],['发票检查',P.invoiceIssues(f,p).join('；')||'资料一致']])}${notice('发票统一保存在采购单；后补或补正发票不会让已通过的报销重新审批，也不会重复生成应付或付款。')}</div>`,button('补充 / 补正发票','invoice',r.purchase,'',!canEditPurchase(p)||r.state==='已作废'||paused,paused?'采购变更待审批，变更审批期间不能修改票据。':''))}${panel('报销实付与回执',records)}${panel('报销核对记录',`<div class="od-panel-body">${logs(r.history)}</div>`)}${canViewPurchaseEntry(r.purchase)?button('查看来源采购','purchase',r.purchase):''}${state.role==='buyer'?'':payments.map(x=>button(x.id,'payment',x.id)).join('')}</div>`;
   }
 
   function executionTable(logs,salesReadOnly=false){
@@ -330,28 +449,29 @@ window.createPurchasePayments=function(ctx){
       ?button('回查采购','purchase',payment.purchase)
       :(isProb?button('回查问题单','problem-order',payment.source)+(payment.orderId?button('查看原订单','problem-source-order',payment.orderId):'') :(canViewPurchaseEntry(payment.purchase)?button('回查采购','purchase',payment.purchase):'')+(isEmp?button('查看来源报销','bill',payment.source):''))+(payment.unknown?button('核对原结果','resolve',id,'',!can('cash')):'')+button('执行支付','execute',id,'od-primary',!can('cash')||!['待执行','部分已支付'].includes(status));
     const dotCls=isProb?'is-prob':isEmp?'is-emp':'is-comp';
-    const statsHtml=`<div class="od-stats fn-pd-stats fn-pay-stats"><div class="od-stat"><span><i class="fn-po-dot ${dotCls}" aria-hidden="true"></i>锁定付款金额</span><strong>${money(payment.amount)}</strong><small>${isProb?'问题单赔付额度':'上游锁定'} · 已执行 ${execPct}%</small><div class="fn-pd-meter ${isEmp?'is-emp':''}" aria-hidden="true"><i style="width:${execPct}%"></i></div></div><div class="od-stat"><span>已执行净额</span><strong>${money(paid)}</strong><small>${records.length?(isSalesReadOnly?`共 ${records.length} 笔实际付款记录`:`共 ${records.length} 笔实际流水`):(isSalesReadOnly?'待实际支付':'待执行不扣减公司余额')}</small></div><div class="od-stat ${rem===0n?'is-settled':'is-due'}"><span>当前未执行金额</span><strong>${money(rem)}</strong><small>${rem===0n?'本付款单已全额支付':'剩余可执行额度'}</small></div></div>`;
+    const statsHtml=`<div class="od-stats fn-pd-stats fn-pay-stats"><div class="od-stat"><span><i class="fn-po-dot ${dotCls}" aria-hidden="true"></i>锁定付款金额</span><strong>${money(payment.amount)}</strong><small>${isProb?'问题单赔付额度':'上游锁定'} · 已执行 ${execPct}%</small><div class="fn-pd-meter ${isEmp?'is-emp':isProb?'is-prob':''}" aria-hidden="true"><i style="width:${execPct}%"></i></div></div><div class="od-stat"><span>已执行净额</span><strong>${money(paid)}</strong><small>${records.length?(isSalesReadOnly?`共 ${records.length} 笔实际付款记录`:`共 ${records.length} 笔实际流水`):(isSalesReadOnly?'待实际支付':'待执行不扣减公司余额')}</small></div><div class="od-stat ${rem===0n?'is-settled':'is-due'}"><span>当前未执行金额</span><strong>${money(rem)}</strong><small>${rem===0n?'本付款单已全额支付':'剩余可执行额度'}</small></div></div>`;
     const banner=payment.unknown
-      ?`<div class="fn-pd-banner is-warn"><span>结果待核对</span><p>原交易结果尚未核实，暂未登记出账或核销；核实前禁止重复支付。</p></div>`
+      ?`<div class="fn-pd-banner is-warn"><span>结果待核对</span><p>${isProb?'原赔付交易结果尚未核实，暂未登记公司出账或回写问题单；核实前禁止重复支付。':'原交易结果尚未核实，暂未登记出账或核销；核实前禁止重复支付。'}</p></div>`
       :isProb&&probOrder?.financeStatus==='变更待确认'
         ?`<div class="fn-pd-banner is-warn"><span>变更待确认</span><p>源问题单 ${safe(payment.source)} 存在待财务重新确认的金额变更，当前暂停付款执行。</p></div>`
         :!isProb&&purchase?.change
           ?`<div class="fn-pd-banner is-warn"><span>变更暂停</span><p>来源采购单 ${safe(po)} 存在待审批变更，当前暂停付款执行。</p></div>`
           :status==='已作废'
-            ?`<div class="fn-pd-banner is-err"><span>已作废</span><p>因上游变更或问题单作废，本未执行付款单已作废并保留留痕。</p></div>`
+            ?`<div class="fn-pd-banner is-err"><span>已作废</span><p>${isProb?'因源问题单变更或作废，本未执行赔付付款单已作废并保留留痕。':'因上游变更，本未执行付款单已作废并保留留痕。'}</p></div>`
             :status==='已支付'
-              ?`<div class="fn-pd-banner is-ok"><span>已支付</span><p>${isProb?'款项已全额实付，源问题单赔付进度及公司账户余额已同步回写（不重复扣利润）。':'款项已全额实付，对应供应商应付核销及来源单据已同步回写。'}</p></div>`
+              ?`<div class="fn-pd-banner is-ok"><span>已支付</span><p>${isProb?'款项已全额实付，已同步回写源问题单实付进度、公司账户余额与资金流水，不重复计损或二次扣减利润。':'款项已全额实付，对应供应商应付核销及来源单据已同步回写。'}</p></div>`
               :'';
     const metaFields=isProb
-      ?`<div><dt>付款状态</dt><dd>${tag(status)}</dd></div><div><dt>付款类型</dt><dd><span class="fn-type-inline"><i class="fn-po-dot is-prob" aria-hidden="true"></i>问题订单赔付</span></dd></div><div><dt>源问题单</dt><dd class="fn-pay-src-val">${link(payment.source,'problem-order',payment.source)}${probOrder?tag(probOrder.processStatus):''}</dd></div><div><dt>关联原订单</dt><dd class="fn-pd-mono">${safe(payment.order)}</dd></div><div><dt>收款对象</dt><dd>${safe(payment.party)}</dd></div><div><dt>业务口径</dt><dd>独立赔付 · 不计入应付／报销／工资</dd></div>`
+      ?`<div><dt>付款状态</dt><dd>${tag(status)}</dd></div><div><dt>付款类型</dt><dd><span class="fn-type-inline"><i class="fn-po-dot is-prob" aria-hidden="true"></i>问题订单赔付</span></dd></div><div><dt>源问题单</dt><dd class="fn-pay-src-val">${link(payment.source,'problem-order',payment.source)}${probOrder?tag(probOrder.processStatus):''}</dd></div><div><dt>关联原订单</dt><dd class="fn-pd-mono">${payment.orderId?link(payment.order,'problem-source-order',payment.orderId):safe(payment.order)}</dd></div><div><dt>收款对象</dt><dd>${safe(payment.party)}</dd></div><div><dt>业务口径</dt><dd>独立赔付 · 不核销采购应付，不计入报销／工资</dd></div>`
       :isEmp
         ?`<div><dt>付款状态</dt><dd>${tag(status)}</dd></div><div><dt>付款类型</dt><dd><span class="fn-type-inline"><i class="fn-po-dot is-emp" aria-hidden="true"></i>员工报销付款</span></dd></div><div><dt>源报销单</dt><dd class="fn-pay-src-val">${isSalesReadOnly?`<strong>${safe(payment.source)}</strong>`:link(payment.source,'bill',payment.source)}${rb?tag(rb.state):''}</dd></div><div><dt>源采购单</dt><dd>${link(po,'purchase',payment.purchase)}</dd></div><div><dt>收款员工</dt><dd>${safe(payment.party)}</dd></div><div class="fn-pd-meta-wide"><dt>员工垫付凭证</dt><dd>${safe(purchase.advanceProof||'—')}</dd></div>`
         :`<div><dt>付款状态</dt><dd>${tag(status)}</dd></div><div><dt>付款类型 / 阶段</dt><dd><span class="fn-type-inline"><i class="fn-po-dot is-comp" aria-hidden="true"></i>供应商付款 · ${safe(payment.stageLabel||'全款')}</span></dd></div><div><dt>来源采购单</dt><dd>${link(po,'purchase',payment.purchase)}</dd></div><div><dt>关联订单</dt><dd class="fn-pd-mono">${safe(payment.order||'无关联订单')}</dd></div>`;
     const recipientCard=`<div class="fn-pay-recipient-card"><div class="fn-pay-recipient-head"><span>固定收款资料</span><small>${isProb?'问题单手填快照 · 保留前导零，执行时不可改写历史':'上游审批锁定 · 不可在付款单修改'}</small></div><dl class="fn-pay-recipient-grid"><div><dt>收款户名</dt><dd>${safe(payment.recipient.holder)}</dd></div><div><dt>开户银行</dt><dd>${safe(payment.recipient.bank)}</dd></div><div><dt>收款账号</dt><dd class="fn-pay-acct">${safe(payment.recipient.number)}</dd></div></dl></div>`;
     const infoPanel=panel('锁定付款信息',`<div class="od-panel-body fn-pd-info-body"><dl class="od-metadata fn-pd-meta-base">${metaFields}</dl>${recipientCard}</div>`);
-    const execPanel=panel(isSalesReadOnly?'实际付款记录与凭证':'实际执行记录',records.length?executionTable(records,isSalesReadOnly):empty('尚未实付',isProb?'待执行赔付付款单不扣减公司余额；实际出账后同步回写源问题单。':isSalesReadOnly?'财务实际支付后可在此查看付款记录与回单凭证。':'待执行付款单不减少公司余额或供应商应付。'));
+    const execPanel=panel(isSalesReadOnly?'实际付款记录与凭证':'实际执行记录',records.length?executionTable(records,isSalesReadOnly):empty('尚未实付',isProb?'待执行赔付付款单不扣减公司余额；实际出账后同步回写源问题单、公司账户余额与资金流水，不重复计损。':isSalesReadOnly?'财务实际支付后可在此查看付款记录与回单凭证。':'待执行付款单不减少公司余额或供应商应付。'));
+    const probSummary=isProb&&probOrder&&window.ProblemOrderModel?window.ProblemOrderModel.paymentTotals(store,probOrder):null;
     const offsetPanel=isProb
-      ?panel('源问题单关联说明',`<div class="od-panel-body">${notice(`本付款单关联问题单 ${safe(payment.source)}（原订单 ${safe(payment.order)}），与问题单详情共用同一剩余额度；不生成供应商应付或采购报销，实际付款不再次扣减经营利润。`)}</div>`)
+      ?panel('源问题单与赔付回写说明',`<div class="od-panel-body fn-pd-compact-body">${probSummary?`<div class="fn-pay-offset-card"><div class="fn-pay-offset-top"><div><span class="fn-pd-doc-kind">源问题单</span>${link(payment.source,'problem-order',payment.source)}</div>${tag(probSummary.status)}</div><div class="fn-pay-offset-nums"><div><span>问题单确认赔付总额</span><strong>${money(probSummary.confirmed)}</strong></div><div><span>问题单累计已付 / 剩余待付</span><strong>${money(probSummary.paid)} / ${money(probSummary.remaining)}</strong></div></div><small>与问题单详情共用同一付款单与剩余额度；实付同步回写问题单、公司账户余额与资金流水，不核销采购应付、不重复计损。</small></div>`:''}${notice(`本付款单关联问题单 ${safe(payment.source)}（原订单 ${safe(payment.order)}），不生成供应商应付或采购报销，不计入员工工资；实际支付仅扣减公司 CNY 账户余额并生成资金流水，不再次扣减经营利润。`)}</div>`)
       :panel('付款核销明细',`<div class="od-panel-body fn-pd-compact-body"><div class="fn-pay-offset-list">${payment.offsets.map(x=>{const ap=f.payables.find(a=>a.id===x.payable),apState=ap?P.payableTotals(f,ap).state:'';return `<div class="fn-pay-offset-card"><div class="fn-pay-offset-top"><div><span class="fn-pd-doc-kind">供应商应付</span>${isSalesReadOnly?`<strong>${safe(x.payable)}</strong>`:link(x.payable,'payable',x.payable)}</div>${apState?tag(apState):''}</div><div class="fn-pay-offset-nums"><div><span>计划核销金额</span><strong>${money(x.amount)}</strong></div><div><span>本单已实际核销</span><strong>${money(paid)}</strong></div></div><small>财务实际执行后按实付净额生效；一张付款单只核销对应采购的唯一供应商应付。</small></div>`;}).join('')}</div></div>`);
     const historyPanel=panel('付款留痕',`<div class="od-panel-body">${detailLogs(payment.history)}</div>`);
     return header(id,headerDesc,headerActions)+`<div class="od-work fn-pd-work">${statsHtml}${banner}${infoPanel}${execPanel}<div class="fn-pd-bottom">${offsetPanel}${historyPanel}</div></div>`;
@@ -371,7 +491,7 @@ window.createPurchasePayments=function(ctx){
       :t.remaining===0n
         ?`<div class="fn-pd-banner is-ok"><span>已结清</span><p>本供应商应付已全部核销结清。${p.invoice?'发票已到：'+safe(p.invoice.number)+'。':'发票仍可后续补充核对。'}</p></div>`
         :`<div class="fn-pd-banner is-warn"><span>暂不可付款</span><p>${safe(payableBlockedReason(a))}</p></div>`;
-    const splitBox=`<div class="fn-pd-split-box"><div class="fn-pd-split-head"><span>应付核销构成</span><small>同一供应商应付由员工报销付款与公司直付供应商共同核销，互不重复支付</small></div><div class="fn-po-split-bar" aria-hidden="true"><span class="is-emp" style="width:${empPct}%"></span><span class="is-comp" style="width:${supPct}%"></span></div><div class="fn-pd-split-grid"><div><span><i class="fn-po-dot is-emp" aria-hidden="true"></i>员工垫付报销核销</span><strong>${money(empAmt)}</strong><small>${empAmt>0n?`已核销 ${money(pt.employee)} · 剩余 ${money(empAmt-pt.employee)}（由报销单／报销付款执行）`:'无员工垫付'}</small></div><div><span><i class="fn-po-dot is-comp" aria-hidden="true"></i>公司直付供应商</span><strong>${money(supAmt)}</strong><small>${supAmt>0n?`已核销 ${money(pt.supplier)} · 剩余 ${money(supAmt-pt.supplier)}（${safe(termsLabel(p))}）`:'无需公司直付'}</small></div><div><span>发票与见票条件</span><strong>${p.invoice?safe(p.invoice.number):'待补票'}</strong><small>${p.invoice?`发票全额 ${money(p.invoice.amount)} · `:''}${supAmt===0n?'不适用见票付款':p.invoiceRequired?(p.paymentTerms==='deposit'?'尾款须票后付款':'约定见票付款'):'未约定见票付款'}</small></div></div></div>`;
+    const splitBox=`<div class="fn-pd-split-box"><div class="fn-pd-split-head"><span>应付核销构成</span><small>同一供应商应付由员工报销付款与公司直付供应商共同核销，互不重复支付</small></div><div class="fn-po-split-bar" aria-hidden="true"><span class="is-emp" style="width:${empPct}%"></span><span class="is-comp" style="width:${supPct}%"></span></div><div class="fn-pd-split-grid"><div><span><i class="fn-po-dot is-emp" aria-hidden="true"></i>员工垫付报销核销</span><strong>${money(empAmt)}</strong><small>${empAmt>0n?`已核销 ${money(pt.employee)} · 剩余 ${money(empAmt-pt.employee)}（由报销单／付款管理“员工报销”执行）`:'无员工垫付'}</small></div><div><span><i class="fn-po-dot is-comp" aria-hidden="true"></i>公司直付供应商</span><strong>${money(supAmt)}</strong><small>${supAmt>0n?`已核销 ${money(pt.supplier)} · 剩余 ${money(supAmt-pt.supplier)}（${safe(termsLabel(p))}）`:'无需公司直付'}</small></div><div><span>发票与见票条件</span><strong>${p.invoice?safe(p.invoice.number):'待补票'}</strong><small>${p.invoice?`发票全额 ${money(p.invoice.amount)} · `:''}${supAmt===0n?'不适用见票付款':p.invoiceRequired?(p.paymentTerms==='deposit'?'尾款须票后付款':'约定见票付款'):'未约定见票付款'}</small></div></div></div>`;
     const contextPanel=panel('应付构成与采购快照',`<div class="od-panel-body fn-pd-info-body"><dl class="od-metadata fn-pd-meta-base"><div><dt>来源采购单</dt><dd>${link(p.number,'purchase',a.purchase)}</dd></div><div><dt>往来供应商</dt><dd>${safe(a.party)}</dd></div><div><dt>供应商付款约定</dt><dd>${safe(termsLabel(p))}</dd></div><div><dt>发票核对进度</dt><dd>${tag(pStatus.invoice)}</dd></div></dl>${splitBox}</div>`);
     const paymentsPanel=panel('关联付款与核销',payments.length?table(['付款单','付款类型 / 阶段','实际收款对象',['计划核销'],['实际核销'],['剩余未付'],'状态','操作'],payments.map(x=>{const st=P.paymentState(store,x),paidAmt=P.paymentPaid(f,x),remAmt=BigInt(x.amount)-paidAmt,isEmp=x.kind==='employee';return `<tr>${cell(link(x.id,'payment',x.id))}${cell(`<span class="fn-type-inline"><i class="fn-po-dot ${isEmp?'is-emp':'is-comp'}" aria-hidden="true"></i>${safe(isEmp?'员工报销付款':'供应商付款 · '+(x.stageLabel||'全款'))}</span>`)}${cell(safe(x.party)+(isEmp?'<small>员工报销实付</small>':'<small>供应商实付</small>'))}${num(x.amount)}${num(paidAmt)}${num(remAmt)}${cell(tag(st))}${cell(rowActions([link('详情','payment',x.id),link('执行支付','execute',x.id,!can('cash')||!isExecutable(x)),x.unknown?link('核对原结果','resolve',x.id,!can('cash')):'']))}</tr>`;}).join(''),'应付关联付款'):empty('尚未生成关联付款单','待上游报销核对通过或满足供应商付款约定后，自动生成待执行付款单。'));
     return header(id,`${a.party} · 采购单 ${p.number} · 一张采购对应一条全额供应商应付`,headerActions)+`<div class="od-work fn-pd-work">${statsHtml}${banner}${contextPanel}${paymentsPanel}</div>`;
@@ -387,8 +507,8 @@ window.createPurchasePayments=function(ctx){
   const moneyField=(label,name,value,attrs='',extra='')=>`<div class="od-field"><span>${safe(label)}</span><div class="od-price-entry fn-po-money-entry"><span class="od-price-prefix" aria-hidden="true">¥</span><input name="${safe(name)}" value="${safe(value)}" ${attrs}></div>${extra}</div>`;
   const choiceCard=(name,value,title,desc,checked)=>`<label class="fn-po-choice"><input type="radio" name="${safe(name)}" value="${safe(value)}" ${checked?'checked':''}><span class="fn-po-choice-radio" aria-hidden="true"></span><span class="fn-po-choice-copy"><strong>${safe(title)}</strong><small>${safe(desc)}</small></span></label>`;
   let pickerDialog=null,pickerState=null;
-  function orderTriggerContent(o,locked){
-    return `<span class="fn-po-order-value">${o?`<strong>${safe(o.number)}</strong><span class="fn-po-order-cust">${safe(o.customer)}</span>`:'<span class="fn-po-order-placeholder">点击选择关联订单…</span>'}</span><span class="fn-po-order-action">${locked?'已锁定':`${iconSearch}<span>${o?'更换':'选择'}</span>`}</span>`;
+  function orderTriggerContent(o,locked,placeholder='点击选择关联订单…'){
+    return `<span class="fn-po-order-value">${o?`<strong>${safe(o.number)}</strong><span class="fn-po-order-cust">${safe(o.customer)}</span>`:`<span class="fn-po-order-placeholder">${safe(placeholder)}</span>`}</span><span class="fn-po-order-action">${locked?'已锁定':`${iconSearch}<span>${o?'更换':'选择'}</span>`}</span>`;
   }
   function syncOrderTrigger(){
     const d=state.modal?.draft;if(!d)return;
@@ -402,19 +522,19 @@ window.createPurchasePayments=function(ctx){
     }
   }
   function closeOrderPicker(restoreFocus=true){
+    const selector=pickerState?.config?.triggerSelector||'[data-pr="pick-order"]';
     if(pickerDialog?.open)pickerDialog.close();
-    if(restoreFocus)dialog.querySelector('[data-pr="pick-order"]')?.focus();
+    if(restoreFocus)dialog.querySelector(selector)?.focus();
   }
   function confirmOrderPicker(){
     const chosen=pickerState?.selected;if(!chosen)return;
-    const current=state.modal?.draft?.order||'';
+    const cfg=pickerState.config;
     closeOrderPicker(false);
-    if(chosen===current){dialog.querySelector('[data-pr="pick-order"]')?.focus();return;}
-    reload(chosen);
+    cfg.onSelect(chosen);
   }
   function syncOrderPickerSelection(){
     if(!pickerDialog||!pickerState)return;
-    const allOpen=store.orders.filter(x=>!x.closed&&!x.cancelled&&(state.role!=='sales'||x.salesId===state.currentSalesId));
+    const allOrders=pickerState.config.orders();
     pickerDialog.querySelectorAll('tr[data-pr-order-row]').forEach(row=>{
       const sel=row.dataset.prOrderRow===pickerState.selected;
       row.classList.toggle('is-selected',sel);
@@ -422,7 +542,7 @@ window.createPurchasePayments=function(ctx){
       const radio=row.querySelector('input[name="pickerOrderChoice"]');
       if(radio)radio.checked=sel;
     });
-    const selOrder=allOpen.find(o=>o.id===pickerState.selected);
+    const selOrder=allOrders.find(o=>o.id===pickerState.selected);
     const footEl=pickerDialog.querySelector('[data-pr-picker-selected]');
     if(footEl)footEl.innerHTML=selOrder?`已选：<strong>${safe(selOrder.number)}</strong> · ${safe(selOrder.customer)}<span>（${selOrder.rows.length} 项商品 · ${money(selOrder.total,selOrder.currency)}）</span>`:'请点击列表中的订单进行选择';
     const okBtn=pickerDialog.querySelector('[data-pr-picker="confirm"]');
@@ -430,9 +550,9 @@ window.createPurchasePayments=function(ctx){
   }
   function renderOrderPickerResults(){
     if(!pickerDialog||!pickerState)return;
-    const allOpen=store.orders.filter(x=>!x.closed&&!x.cancelled&&(state.role!=='sales'||x.salesId===state.currentSalesId));
+    const cfg=pickerState.config,allOrders=cfg.orders();
     const q=pickerState.query.trim().toLowerCase();
-    const filtered=allOpen.filter(o=>{
+    const filtered=allOrders.filter(o=>{
       const hitQ=!q||o.number.toLowerCase().includes(q)||o.customer.toLowerCase().includes(q)||(o.contact||'').toLowerCase().includes(q)||o.rows.some(r=>(r.name||'').toLowerCase().includes(q));
       const hitSales=!pickerState.sales||o.salesId===pickerState.sales;
       const hitStatus=!pickerState.status||M.status(o)===pickerState.status;
@@ -442,37 +562,55 @@ window.createPurchasePayments=function(ctx){
     const totalPages=Math.max(1,Math.ceil(filtered.length/pickerState.pageSize));
     pickerState.page=Math.min(Math.max(1,pickerState.page),totalPages);
     const start=(pickerState.page-1)*pickerState.pageSize,pageRows=filtered.slice(start,start+pickerState.pageSize);
-    const currentOrder=state.modal?.draft?.order||'';
+    const currentOrder=cfg.currentOrderId||'';
     const metaEl=pickerDialog.querySelector('[data-pr-picker-meta]');
-    if(metaEl)metaEl.textContent=filtered.length===allOpen.length?`共 ${allOpen.length} 笔未完结订单`:`已筛选 ${filtered.length} / ${allOpen.length} 笔未完结订单`;
+    if(metaEl)metaEl.textContent=filtered.length===allOrders.length?`共 ${allOrders.length} ${cfg.metaUnit}`:`已筛选 ${filtered.length} / ${allOrders.length} ${cfg.metaUnit}`;
     const bodyEl=pickerDialog.querySelector('[data-pr-picker-results]');
     if(bodyEl){
       if(!filtered.length){
-        bodyEl.innerHTML=`<div class="fn-po-picker-empty"><strong>未找到符合条件的未完结订单</strong><span>请调整订单编号、客户名称或筛选条件后重试；已完结订单不支持新增采购。</span><button type="button" class="od-btn" data-pr-picker="reset">重置筛选</button></div>`;
+        bodyEl.innerHTML=`<div class="fn-po-picker-empty"><strong>${safe(cfg.emptyTitle)}</strong><span>${safe(cfg.emptyHint)}</span><button type="button" class="od-btn" data-pr-picker="reset">重置筛选</button></div>`;
       }else{
         const rowsHtml=pageRows.map(o=>{
           const selected=pickerState.selected===o.id,isCurrent=currentOrder===o.id,st=M.status(o);
           const firstItem=o.rows[0]?.name||'无商品明细';
           const itemsSummary=o.rows.length>1?`${firstItem} 等 ${o.rows.length} 项`:`${firstItem}（1 项）`;
-          const purchaseCount=o.purchases?.length||0;
           return `<tr class="fn-po-picker-row${selected?' is-selected':''}" data-pr-order-row="${safe(o.id)}" tabindex="0" aria-selected="${selected}">
             <td class="fn-po-picker-check"><input type="radio" name="pickerOrderChoice" value="${safe(o.id)}" ${selected?'checked':''} aria-label="选择订单 ${safe(o.number)}"></td>
             <td><div class="fn-po-picker-num"><strong>${safe(o.number)}</strong>${isCurrent?'<span class="od-badge">当前关联</span>':''}</div><small>${safe(o.created)}</small></td>
             <td><strong>${safe(o.customer)}</strong><small>${safe(o.contact||'未填写联系人')}</small></td>
             <td>${safe(o.salesperson)}<small>${safe(o.agent||'无代理')}</small></td>
             <td class="fn-po-picker-goods"><span>${safe(itemsSummary)}</span><small>${safe(o.payment||'—')}</small></td>
-            <td>${tag(st)}<small>${purchaseCount?`已关联 ${purchaseCount} 张采购`:'暂无关联采购'}</small></td>
+            <td>${ctx.badge(st)}<small>${safe(cfg.statusSubtext(o))}</small></td>
             <td class="od-number"><strong>${money(o.total,o.currency)}</strong><small>税金 ${money(o.tax,o.currency)}</small></td>
           </tr>`;
         }).join('');
-        bodyEl.innerHTML=`<div class="od-tablewrap" role="region" aria-label="可选未完结订单列表" tabindex="0"><table class="fn-po-picker-table"><thead><tr><th scope="col" class="fn-po-picker-check"><span class="od-sr-only">选择</span></th><th scope="col">订单编号 / 下单时间</th><th scope="col">客户 / 联系人</th><th scope="col">销售归属</th><th scope="col">订单商品概览</th><th scope="col">状态 / 采购</th><th scope="col" class="od-number">订单总售价</th></tr></thead><tbody>${rowsHtml}</tbody></table></div><div class="fn-po-picker-pager"><span>第 ${pickerState.page} / ${totalPages} 页 · 共 ${filtered.length} 条</span><div class="od-actions"><button type="button" class="od-btn" data-pr-picker="prev" ${pickerState.page<=1?'disabled':''}>上一页</button><button type="button" class="od-btn" data-pr-picker="next" ${pickerState.page>=totalPages?'disabled':''}>下一页</button></div></div>`;
+        bodyEl.innerHTML=`<div class="od-tablewrap" role="region" aria-label="${safe(cfg.tableLabel)}" tabindex="0"><table class="fn-po-picker-table"><thead><tr><th scope="col" class="fn-po-picker-check"><span class="od-sr-only">选择</span></th><th scope="col">订单编号 / 下单时间</th><th scope="col">客户 / 联系人</th><th scope="col">销售归属</th><th scope="col">订单商品概览</th><th scope="col">${safe(cfg.statusColHeader)}</th><th scope="col" class="od-number">订单总售价</th></tr></thead><tbody>${rowsHtml}</tbody></table></div><div class="fn-po-picker-pager"><span>第 ${pickerState.page} / ${totalPages} 页 · 共 ${filtered.length} 条</span><div class="od-actions"><button type="button" class="od-btn" data-pr-picker="prev" ${pickerState.page<=1?'disabled':''}>上一页</button><button type="button" class="od-btn" data-pr-picker="next" ${pickerState.page>=totalPages?'disabled':''}>下一页</button></div></div>`;
       }
     }
     syncOrderPickerSelection();
   }
-  function openOrderPicker(){
-    if(!state.modal?.draft)return;
-    const btn=dialog.querySelector('[data-pr="pick-order"]');
+  function openOrderPicker(customConfig=null){
+    const cfg=customConfig||{
+      orders:()=>store.orders.filter(x=>!x.closed&&!x.cancelled&&(state.role!=='sales'||x.salesId===state.currentSalesId)),
+      currentOrderId:state.modal?.draft?.order||'',
+      title:'选择关联订单',
+      subtitle:'仅展示未完结订单；选定后将自动带入该订单的商品明细作为采购起点（双击行可快速选用）。',
+      statusOptions:[['','全部未完结'],['收款中','收款中'],['待完结','待完结']],
+      metaUnit:'笔未完结订单',
+      emptyTitle:'未找到符合条件的未完结订单',
+      emptyHint:'请调整订单编号、客户名称或筛选条件后重试；已完结订单不支持新增采购。',
+      tableLabel:'可选未完结订单列表',
+      statusColHeader:'状态 / 采购',
+      statusSubtext:o=>{const n=o.purchases?.length||0;return n?`已关联 ${n} 张采购`:'暂无关联采购';},
+      triggerSelector:'[data-pr="pick-order"]',
+      onSelect:chosen=>{
+        const current=state.modal?.draft?.order||'';
+        if(chosen===current){dialog.querySelector('[data-pr="pick-order"]')?.focus();return;}
+        reload(chosen);
+      }
+    };
+    if(!customConfig&&!state.modal?.draft)return;
+    const btn=dialog.querySelector(cfg.triggerSelector);
     if(btn?.disabled)return;
     if(!pickerDialog){
       pickerDialog=document.createElement('dialog');
@@ -516,10 +654,10 @@ window.createPurchasePayments=function(ctx){
         if(row){pickerState.selected=row.dataset.prOrderRow;confirmOrderPicker();}
       });
     }
-    const allOpen=store.orders.filter(x=>!x.closed&&!x.cancelled&&(state.role!=='sales'||x.salesId===state.currentSalesId));
-    const salesList=[...new Map(allOpen.map(o=>[o.salesId,o.salesperson])).entries()];
-    pickerState={query:'',sales:'',status:'',currency:'',page:1,pageSize:6,selected:state.modal.draft.order||''};
-    pickerDialog.innerHTML=`<header class="od-dialog-head"><div class="fn-po-head-copy"><h2 id="pr-order-picker-title">选择关联订单</h2><p class="fn-po-head-sub">仅展示未完结订单；选定后将自动带入该订单的商品明细作为采购起点（双击行可快速选用）。</p></div><button type="button" class="od-btn fn-po-close-btn" data-pr-picker="close" aria-label="关闭订单选择弹窗" title="关闭 (Esc)">${iconClose}</button></header><div class="fn-po-picker-bar"><div class="fn-po-picker-filters"><label class="od-field fn-po-picker-search"><span>关键字搜索</span><div class="fn-po-search-box">${iconSearch}<input type="search" data-pr-picker-filter="query" placeholder="输入订单编号、客户名称、联系人或商品名称…"></div></label><label class="od-field"><span>归属销售</span><select data-pr-picker-filter="sales"><option value="">全部销售</option>${salesList.map(([id,name])=>`<option value="${safe(id)}">${safe(name)}</option>`).join('')}</select></label><label class="od-field"><span>订单状态</span><select data-pr-picker-filter="status"><option value="">全部未完结</option><option value="收款中">收款中</option><option value="待完结">待完结</option></select></label><label class="od-field"><span>订单币种</span><select data-pr-picker-filter="currency"><option value="">全部币种</option><option value="CNY">CNY</option><option value="TWD">TWD</option></select></label><button type="button" class="od-btn" data-pr-picker="reset">重置筛选</button></div><div class="fn-po-picker-meta" data-pr-picker-meta></div></div><div class="od-dialog-body fn-po-picker-body" data-pr-picker-results></div><footer class="od-dialog-footer"><div class="fn-po-picker-selected" data-pr-picker-selected aria-live="polite"></div><button type="button" class="od-btn" data-pr-picker="close">取消</button><button type="button" class="od-btn od-primary" data-pr-picker="confirm" disabled>确认选择</button></footer>`;
+    const allOrders=cfg.orders();
+    const salesList=[...new Map(allOrders.map(o=>[o.salesId,o.salesperson])).entries()];
+    pickerState={query:'',sales:'',status:'',currency:'',page:1,pageSize:6,selected:cfg.currentOrderId||'',config:cfg};
+    pickerDialog.innerHTML=`<header class="od-dialog-head"><div class="fn-po-head-copy"><h2 id="pr-order-picker-title">${safe(cfg.title)}</h2><p class="fn-po-head-sub">${safe(cfg.subtitle)}</p></div><button type="button" class="od-btn fn-po-close-btn" data-pr-picker="close" aria-label="关闭订单选择弹窗" title="关闭 (Esc)">${iconClose}</button></header><div class="fn-po-picker-bar"><div class="fn-po-picker-filters"><label class="od-field fn-po-picker-search"><span>关键字搜索</span><div class="fn-po-search-box">${iconSearch}<input type="search" data-pr-picker-filter="query" placeholder="输入订单编号、客户名称、联系人或商品名称…"></div></label><label class="od-field"><span>归属销售</span><select data-pr-picker-filter="sales"><option value="">全部销售</option>${salesList.map(([id,name])=>`<option value="${safe(id)}">${safe(name)}</option>`).join('')}</select></label><label class="od-field"><span>订单状态</span><select data-pr-picker-filter="status">${cfg.statusOptions.map(([val,label])=>`<option value="${safe(val)}">${safe(label)}</option>`).join('')}</select></label><label class="od-field"><span>订单币种</span><select data-pr-picker-filter="currency"><option value="">全部币种</option><option value="CNY">CNY</option><option value="TWD">TWD</option></select></label><button type="button" class="od-btn" data-pr-picker="reset">重置筛选</button></div><div class="fn-po-picker-meta" data-pr-picker-meta></div></div><div class="od-dialog-body fn-po-picker-body" data-pr-picker-results></div><footer class="od-dialog-footer"><div class="fn-po-picker-selected" data-pr-picker-selected aria-live="polite"></div><button type="button" class="od-btn" data-pr-picker="close">取消</button><button type="button" class="od-btn od-primary" data-pr-picker="confirm" disabled>确认选择</button></footer>`;
     renderOrderPickerResults();
     pickerDialog.showModal();
     pickerDialog.querySelector('[data-pr-picker-filter="query"]')?.focus();
@@ -811,7 +949,7 @@ window.createPurchasePayments=function(ctx){
         :`<span class="fn-ex-src-item"><span>采购单</span><strong>${safe(po)}</strong></span><span class="fn-ex-src-item"><span>关联订单</span><strong>${safe(p.order||'无关联订单')}</strong></span>`;
     const recipientNote=isProb?'问题单手填快照，保留前导零':p.party===p.recipient.holder?'上游锁定，执行时不可修改':`收款对象：${p.party} · 上游锁定，不可修改`;
     const dotCls=isProb?'is-prob':isEmp?'is-emp':'is-comp';
-    const summaryCard=`<section class="fn-po-card fn-ex-summary-card" aria-label="付款单与固定收款资料"><header class="fn-ex-card-head"><div class="fn-ex-doc-meta"><strong class="fn-ex-doc-id">${safe(p.id)}</strong><span class="fn-type-inline fn-ex-type"><i class="fn-po-dot ${dotCls}" aria-hidden="true"></i>${safe(typeLabel)}</span>${tag(st)}</div><div class="fn-ex-src-chips">${srcChips}</div></header><div class="fn-po-card-body fn-ex-summary-body"><div class="fn-ex-amounts"><div class="fn-ex-amount-grid"><div class="fn-ex-metric"><span>锁定金额</span><strong>${money(p.amount)}</strong><small>${isProb?'问题单赔付额度':isEmp?'报销核对锁定':'采购拆分锁定'}</small></div><div class="fn-ex-metric"><span>已执行净额</span><strong>${money(paid)}</strong><small>${paid>0n?`已完成 ${paidPct}%`:'尚未实付'}</small></div><div class="fn-ex-metric is-rem"><span>当前剩余可付</span><strong>${money(rem)}</strong><small>${resolving?'原交易待补记金额':'本次最多可付额度'}</small></div></div><span class="fn-pd-meter${isEmp?' is-emp':''}" aria-hidden="true"><i style="width:${paidPct}%"></i></span></div><div class="fn-pay-recipient-card"><div class="fn-pay-recipient-head"><span>固定收款资料</span><small>${safe(recipientNote)}</small></div><dl class="od-metadata fn-pay-recipient-grid"><div><dt>收款户名</dt><dd>${safe(p.recipient.holder)}</dd></div><div><dt>开户银行</dt><dd>${safe(p.recipient.bank)}</dd></div><div><dt>收款账号</dt><dd class="fn-pay-acct">${safe(p.recipient.number)}</dd></div></dl></div></div></section>`;
+    const summaryCard=`<section class="fn-po-card fn-ex-summary-card" aria-label="付款单与固定收款资料"><header class="fn-ex-card-head"><div class="fn-ex-doc-meta"><strong class="fn-ex-doc-id">${safe(p.id)}</strong><span class="fn-type-inline fn-ex-type"><i class="fn-po-dot ${dotCls}" aria-hidden="true"></i>${safe(typeLabel)}</span>${tag(st)}</div><div class="fn-ex-src-chips">${srcChips}</div></header><div class="fn-po-card-body fn-ex-summary-body"><div class="fn-ex-amounts"><div class="fn-ex-amount-grid"><div class="fn-ex-metric"><span>锁定金额</span><strong>${money(p.amount)}</strong><small>${isProb?'问题单赔付额度':isEmp?'报销核对锁定':'采购拆分锁定'}</small></div><div class="fn-ex-metric"><span>已执行净额</span><strong>${money(paid)}</strong><small>${paid>0n?`已完成 ${paidPct}%`:'尚未实付'}</small></div><div class="fn-ex-metric is-rem"><span>当前剩余可付</span><strong>${money(rem)}</strong><small>${resolving?'原交易待补记金额':'本次最多可付额度'}</small></div></div><span class="fn-pd-meter${isEmp?' is-emp':isProb?' is-prob':''}" aria-hidden="true"><i style="width:${paidPct}%"></i></span></div><div class="fn-pay-recipient-card"><div class="fn-pay-recipient-head"><span>固定收款资料</span><small>${safe(recipientNote)}</small></div><dl class="od-metadata fn-pay-recipient-grid"><div><dt>收款户名</dt><dd>${safe(p.recipient.holder)}</dd></div><div><dt>开户银行</dt><dd>${safe(p.recipient.bank)}</dd></div><div><dt>收款账号</dt><dd class="fn-pay-acct">${safe(p.recipient.number)}</dd></div></dl></div></div></section>`;
     const amountField=`<div class="od-field"><div class="fn-ex-label-row"><span>本次实际执行金额（CNY） *</span>${resolving?'':`<button type="button" class="od-btn od-link fn-ex-fill-rem" data-pr="fill-remaining" hidden>填入全部剩余</button>`}</div><div class="od-price-entry fn-po-money-entry"><span class="od-price-prefix" aria-hidden="true">¥</span><input name="amount" value="${safe(d?.amount||rawMoney(rem))}" inputmode="decimal" placeholder="输入本次实付金额" ${resolving?'readonly':''} aria-invalid="false"></div><small class="fn-ex-hint" data-pr-exec-amount-hint aria-live="polite"></small></div>`;
     const accountField=`<div class="od-field"><span>公司付款账户 *</span><select name="account" ${resolving?'disabled':''} aria-invalid="false">${accountOptions.map(([v,t])=>`<option value="${safe(v)}" ${(d?.account||'')===v?'selected':''}>${safe(t)}</option>`).join('')}</select><small class="fn-ex-hint" data-pr-exec-account-hint aria-live="polite"></small></div>`;
     const timeField=resolving
@@ -819,12 +957,18 @@ window.createPurchasePayments=function(ctx){
       :field('实际付款时间 *','time',d?.time||time().replace(' ','T'),'type="datetime-local"');
     const noteField=field('付款备注','note',d?.note||'','maxlength="1024" placeholder="填写银行流水摘要或对账说明（选填）"');
     const proofCard=`<div class="od-wide fn-po-proof${initProof?' is-ready':''}"><div class="fn-po-proof-lead"><span class="fn-po-proof-icon" aria-hidden="true">${iconClip}${iconCheck}</span><div class="fn-po-proof-copy"><strong>实际付款回单 *</strong><p data-pr-proof data-empty-text="尚未添加实际付款回单">${safe(initProof||'尚未添加实际付款回单')}</p><small>仅用于交互演示，不代表真实文件已上传；实付后将关联到付款记录与来源回执。</small></div></div><div class="fn-po-proof-actions"><button type="button" class="od-btn" data-pr="proof">${initProof?'更换演示凭证':'添加演示凭证'}</button><button type="button" class="od-btn od-link od-danger" data-pr="clear-proof" ${initProof?'':'hidden'}>清除</button></div></div>`;
-    const formCard=`<section class="fn-po-card" aria-labelledby="pr-exec-form-title"><header class="fn-po-card-head"><div class="fn-po-card-title"><div><h3 id="pr-exec-form-title">${resolving?'原交易补记资料':'本次实付登记'}</h3><p>${resolving?'金额、账户与时间与原交易保持一致，仅核对回单与备注':'按银行真实打款结果登记，提交后同步回写资金流水、应付核销与来源单据'}</p></div></div><span class="fn-po-count-badge">${resolving?'原交易已锁定':'支持部分支付'}</span></header><div class="fn-po-card-body"><form class="od-grid fn-ex-form" data-procurement-form novalidate>${amountField}${accountField}${timeField}${noteField}${proofCard}</form></div></section>`;
+    const formDesc=resolving
+      ?(isProb?'金额、账户与时间与原赔付交易保持一致，核对回单后补记一次成功结果，同步回写问题单、余额与流水':'金额、账户与时间与原交易保持一致，仅核对回单与备注')
+      :(isProb?'按银行真实打款结果登记，提交后同步回写源问题单实付进度、公司账户余额与资金流水，不核销采购应付、不重复计损':'按银行真实打款结果登记，提交后同步回写资金流水、应付核销与来源单据');
+    const formCard=`<section class="fn-po-card" aria-labelledby="pr-exec-form-title"><header class="fn-po-card-head"><div class="fn-po-card-title"><div><h3 id="pr-exec-form-title">${resolving?'原交易补记资料':'本次实付登记'}</h3><p>${formDesc}</p></div></div><span class="fn-po-count-badge">${resolving?'原交易已锁定':'支持部分支付'}</span></header><div class="fn-po-card-body"><form class="od-grid fn-ex-form" data-procurement-form novalidate>${amountField}${accountField}${timeField}${noteField}${proofCard}</form></div></section>`;
     show('execute','执行支付',`<div class="fn-ex-layout">${resolveBanner}${summaryCard}${formCard}</div>`,button(resolving?'按原交易补记成功结果':'确认实际执行','execute-save','','od-primary'),{id,transaction:d?.transaction||uid('EXEC'),proof:initProof,resolving,resolvedAccount:d?.account,resolvedTime:d?.time});
     const head=dialog.querySelector('.od-dialog-head'),titleEl=head?.querySelector('h2'),closeBtn=head?.querySelector('[data-od="modal-close"]');
     if(head&&titleEl){
       const wrap=document.createElement('div');wrap.className='fn-po-head-copy';
-      const sub=document.createElement('p');sub.className='fn-po-head-sub';sub.textContent=resolving?'已确认银行原支付成功，补记原交易记录一次；不会重复扣账。':'上游已审批，本付款单不设独立审批；确认真实支付结果后登记，核销明细实付后生效。';
+      const sub=document.createElement('p');sub.className='fn-po-head-sub';
+      sub.textContent=resolving
+        ?(isProb?'已确认银行原赔付交易成功，补记原交易记录一次并回写问题单、余额与流水；不会重复扣账或计损。':'已确认银行原支付成功，补记原交易记录一次；不会重复扣账。')
+        :(isProb?'源问题单已财务确认赔付额度，本单不设独立付款审批；确认真实出账后同步回写问题单、余额与流水，不重复计损。':'上游已审批，本付款单不设独立审批；确认真实支付结果后登记，核销明细实付后生效。');
       titleEl.replaceWith(wrap);wrap.append(titleEl,sub);
     }
     if(closeBtn){closeBtn.className='od-btn fn-po-close-btn';closeBtn.setAttribute('aria-label','关闭弹窗');closeBtn.title='关闭 (Esc)';closeBtn.innerHTML=iconClose;}
@@ -833,8 +977,9 @@ window.createPurchasePayments=function(ctx){
     previewExecute();
   }
   const actions={
-    back:()=>{detail=null;render();},purchase:id=>go('purchase',id),payment:id=>go('payment',id),bill:id=>go('bill',id),payable:id=>go('payable',id),'problem-order':id=>ctx.openProblemOrder?.(id),'problem-source-order':id=>leave(()=>ctx.showDetail(id,'closing')),purchases:()=>leave(()=>section('purchases')),reimbursements:()=>leave(()=>section('reimbursements')),payments:()=>leave(()=>section('payments')),order:id=>leave(()=>ctx.showDetail(id,'purchases')),
-    group:id=>{switchPaymentGroup(id);render();view.querySelector(`[data-pr="group"][data-id="${CSS.escape(id)}"]`)?.focus();},reset:()=>{inlineThirdParty=null;const v=state.filters[state.page];v.query='';v.party='';v.docType='';v.docStatus='';v.purchaseNumber='';v.thirdPartyNumber='';v.orderNumber='';v.supplier='';v.page=1;if(state.page==='payments'&&v.tabs)v.tabs[paymentGroup()]={query:'',party:'',docType:'',docStatus:'',page:1};render();},
+    back:()=>{detail=null;render();},purchase:id=>go('purchase',id),payment:id=>go('payment',id),bill:id=>go('bill',id),payable:id=>go('payable',id),'problem-order':id=>ctx.openProblemOrder?.(id),'problem-orders':()=>leave(()=>section('problem-orders')),'problem-source-order':id=>leave(()=>ctx.showDetail(id,'closing')),purchases:()=>leave(()=>section('purchases')),reimbursements:()=>leave(()=>section('reimbursements')),payments:()=>leave(()=>section('payments')),order:id=>leave(()=>ctx.showDetail(id,'purchases')),
+    group:id=>{switchPaymentGroup(id);render();view.querySelector(`[data-pr="group"][data-id="${CSS.escape(id)}"]`)?.focus();},
+    reset:()=>{inlineThirdParty=null;const v=state.filters[state.page];v.query='';v.party='';v.docType='';v.docStatus='';v.purchaseNumber='';v.thirdPartyNumber='';v.orderNumber='';v.supplier='';v.page=1;if(state.page==='payments')syncPaymentTabFilter();render();},
     new:()=>{inlineThirdParty=null;openPurchase();},'new-for-order':id=>{inlineThirdParty=null;openPurchase('',id);},edit:id=>openPurchase(id),change:id=>openPurchase(id,'',true),review:openReview,receive:openReceive,invoice:openInvoice,audit:openAudit,'advance-proof':openAdvanceProof,execute:id=>openExecute(id),
     'pay-payable':openPayablePayment,'pay-bill':openBillPayment,
     'confirm-payable-stage':()=>{if(!can('cash'))return;const chosen=dialog.querySelector('input[name="payablePaymentId"]:checked')?.value;if(!chosen)return modalError('请先选择要支付的供应商付款单。');openExecute(chosen);},
@@ -861,16 +1006,16 @@ window.createPurchasePayments=function(ctx){
     'save-advance-proof':()=>submit('edit',()=>{const r=f.reimbursements.find(x=>x.id===state.modal.id);if(!r||!own(r))throw Error('仅本人可补正本人实际垫付凭证。');P.correctAdvanceProof(store,state.modal.id,state.modal.proof,time(),actorLabel(),roleLabel());done('垫付凭证已补正，回到报销核对；金额及员工保持锁定。');}),
     'approve-bill':()=>submit('bill',d=>{P.auditBill(store,state.modal.id,true,d,time(),actorLabel(),roleLabel());done('报销核对通过，已生成员工待执行付款单；无需等待收货或发票。');}),
     'reject-bill':()=>submit('bill',d=>{P.auditBill(store,state.modal.id,false,d,time(),actorLabel(),roleLabel());done('报销核对已驳回，员工可补正垫付凭证，不重复采购业务审批。');}),
-    'execute-save':()=>submit('cash',d=>{const p=f.paymentOrders.find(p=>p.id===state.modal.id),payload={...d,account:state.modal.resolvedAccount||d.account,time:state.modal.resolvedTime||d.time,proof:state.modal.proof},transaction=state.modal.transaction;if(state.outcome==='unknown'&&!state.modal.resolving){P.execute(structuredClone(store),p.id,payload,time(),transaction,false,actorLabel(),roleLabel());p.unknown={...payload,transaction};state.outcome='success';done('原付款结果待核对，未登记出账或核销；核实前禁止重付。');return;}P.execute(store,p.id,payload,time(),transaction,!!state.modal.resolving,actorLabel(),roleLabel());done(p.kind==='problem'?'问题订单赔付已确认出账：公司账户余额、资金流水及源问题单进度已同步回写。':'付款执行已确认：公司出账、应付核销、报销及采购实付已同步回写。');}),
+    'execute-save':()=>submit('cash',d=>{const p=f.paymentOrders.find(p=>p.id===state.modal.id),payload={...d,account:state.modal.resolvedAccount||d.account,time:state.modal.resolvedTime||d.time,proof:state.modal.proof},transaction=state.modal.transaction,isProb=p?.kind==='problem',resolving=!!state.modal.resolving;if(state.outcome==='unknown'&&!resolving){P.execute(structuredClone(store),p.id,payload,time(),transaction,false,actorLabel(),roleLabel());p.unknown={...payload,transaction};state.outcome='success';done(isProb?'原赔付交易结果待核对，未登记公司出账或回写问题单；核实前禁止重付。':'原付款结果待核对，未登记出账或核销；核实前禁止重付。');return;}P.execute(store,p.id,payload,time(),transaction,resolving,actorLabel(),roleLabel());done(isProb?(resolving?'原赔付交易已补记成功：实付已同步回写源问题单、公司账户余额与资金流水，不重复扣账或计损。':'问题订单赔付已确认出账：实付已同步回写源问题单、公司账户余额与资金流水，不重复计损。'):'付款执行已确认：公司出账、应付核销、报销及采购实付已同步回写。');}),
     resolve:id=>{if(!can('cash'))return;show('resolve','核对原付款结果',notice('先核对银行原结果；成功只补记原交易，失败且未扣款才允许重试。')+form(select('原付款结果 *','result',[['','请选择'],['success','原支付已成功'],['failure','确认失败且未扣款']],'')),button('确认原结果','resolve-save','','od-primary'),{id});},
     'resolve-save':()=>submit('cash',d=>{if(!d.result)throw Error('请选择原付款结果。');const id=state.modal.id,p=f.paymentOrders.find(p=>p.id===id);if(d.result==='failure'){delete p.unknown;done('已确认未扣款，可继续执行原付款单。');}else{closeDialog(true);openExecute(id,true);}})
   };
-  function savePurchase(submitNow){submit('edit',d=>{const m=state.modal,p=m.draft;const data={...d,owner:d.owner||purchaserName(),actor:actorLabel(),role:roleLabel(),rows:p.rows,version:p.version,employee:state.role==='buyer'?'EMP-001':d.employee,advanceProof:m.proof};if(m.changing){P.change(store,m.id,data,time());done('采购变更已提交业务审批，下游暂停执行，原金额与记录保留。');}else{const orderId=String(p.order||'').trim(),saved=P.save(store,orderId,data,time(),p.number,submitNow);closeDialog(true);section('purchases');detail={type:'purchase',id:orderId?`${orderId}:${saved.number}`:saved.number};render();toast(submitNow?`已提交采购业务审批，正式单号 ${saved.number}。`:'采购草稿已保存（未取正式单号）。');}});}
+  function savePurchase(submitNow){submit('edit',d=>{const m=state.modal,p=m.draft;const data={...d,owner:d.owner||purchaserName(),actor:actorLabel(),role:roleLabel(),rows:p.rows,version:p.version,employee:state.role==='buyer'?'EMP-001':d.employee,advanceProof:m.proof};if(m.changing){P.change(store,m.id,data,time());done('采购变更已提交业务审批，下游暂停执行，原金额与记录保留。');}else{const orderId=String(p.order||'').trim(),saved=P.save(store,orderId,data,time(),p.number,submitNow);const stayInList=Boolean(m.id&&state.page==='purchases'&&!detail);closeDialog(true);if(stayInList){P.sync(store);render();}else{section('purchases');detail={type:'purchase',id:orderId?`${orderId}:${saved.number}`:saved.number};render();}toast(submitNow?`已提交采购业务审批，正式单号 ${saved.number}。`:'采购草稿已保存（未取正式单号）。');}});}
   root.addEventListener('click',event=>{const b=event.target.closest('[data-pr]');if(!b||b.disabled||state.busy)return;const action=b.dataset.pr;if(action==='clear-proof'&&!(state.modal?.kind==='finance-procurement-execute'?can('cash'):can('edit')))return;if(['new','edit','change','pick-order','add-row','remove-row','reload','invoice','receive','edit-third-party','save-third-party','third-party-dialog','save-third-party-dialog','unlink-order','save-unlink','cancel','confirm-cancel'].includes(action)&&!can('edit'))return;if(action==='review'&&!can('approve'))return;if(['execute','pay-payable','confirm-payable-stage','pay-bill','fill-remaining','resolve','execute-save','resolve-save'].includes(action)&&!can('cash'))return;actions[action]?.(b.dataset.id);});
   root.addEventListener('input',event=>{const e=event.target;if(e.dataset.prExtInput!=null&&inlineThirdParty?.id===e.dataset.prExtInput){inlineThirdParty.value=e.value;return;}if(state.modal?.kind==='finance-procurement-execute'&&e.closest('[data-procurement-form]')){state.modalDirty=true;const errEl=dialog.querySelector('.od-dialog-error');if(errEl)errEl.hidden=true;previewExecute();return;}if(!state.modal?.draft||!e.closest('[data-procurement-form]'))return;if(e.dataset.prRow!=null)state.modal.draft.rows[Number(e.dataset.prRow)][e.dataset.key]=e.value;state.modalDirty=true;const errEl=dialog.querySelector('.od-dialog-error');if(errEl)errEl.hidden=true;preview();});
   root.addEventListener('keydown',event=>{const e=event.target;if(e.dataset?.prExtInput!=null){if(event.key==='Enter'){event.preventDefault();actions['save-third-party'](e.dataset.prExtInput);}else if(event.key==='Escape'){event.preventDefault();actions['cancel-third-party'](e.dataset.prExtInput);}}});
   root.addEventListener('change',event=>{const e=event.target;if(e.name==='payablePaymentId'&&state.modal?.kind==='finance-procurement-payable-stage'){state.modalDirty=false;const btn=dialog.querySelector('[data-pr="confirm-payable-stage"]');if(btn)btn.disabled=false;const errEl=dialog.querySelector('.od-dialog-error');if(errEl)errEl.hidden=true;return;}if(state.modal?.kind==='finance-procurement-execute'&&e.closest('[data-procurement-form]')){state.modalDirty=true;const errEl=dialog.querySelector('.od-dialog-error');if(errEl)errEl.hidden=true;previewExecute();return;}if(!state.modal?.draft||!e.closest('[data-procurement-form]'))return;if(['advanceMode','paymentTerms','invoiceRequired'].includes(e.name)){state.modalDirty=true;const errEl=dialog.querySelector('.od-dialog-error');if(errEl)errEl.hidden=true;preview();}});
-  return {purchasePage,reimbursementsPage,paymentsPage,openExecute,openResolve:id=>actions.resolve(id),openPaymentDetail:id=>go('payment',id),openPersonnel(id){switchPaymentGroup('personnel');if(id){state.filters.payments.query=id;state.filters.payments.page=1;}render();},reset(){detail=null;inlineThirdParty=null;closeOrderPicker(false);},openPurchase,related(id){const p=f.paymentOrders.find(p=>p.id===id);if(p){go('payment',p.id);return true;}return false;},orderPanel(o){
+  return {purchasePage,reimbursementsPage,paymentsPage,openExecute,openResolve:id=>actions.resolve(id),openPaymentDetail:id=>go('payment',id),openOrderPicker,orderTriggerContent,openPersonnel(id,role){detail=null;const batch=id?f.payouts.find(p=>p.id===id):null;const targetRole=role||batch?.role;switchPaymentGroup(targetRole==='agent'?'agent-commission':'employee-salary');const v=state.filters.payments;v.query=id||'';v.party='';v.docType='';v.docStatus='';v.page=1;syncPaymentTabFilter();render();},reset(){detail=null;inlineThirdParty=null;closeOrderPicker(false);},openPurchase,related(id){const p=f.paymentOrders.find(p=>p.id===id);if(p){go('payment',p.id);return true;}return false;},orderPanel(o){
     const canOpenPurchase=can('read'),showAmounts=can('read')||ctx.access().cost;
     const cancelNote=o.cancelled?notice('本订单已取消：关联采购、报销、供应商应付及付款不随订单取消暂停或作废，仍独立推进；不再向本取消订单新增采购成本或提成。具备采购维护权限时可在采购详情显式解除订单关联。'):'';
     const unlinkLogs=o.unlinkLogs||[];

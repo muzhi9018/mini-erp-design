@@ -31,6 +31,7 @@
   const access = () => ({read:state.role !== 'none',agent:isAgentRole(),agentId:currentAgentId(),create:state.role === 'sales',finance:isFinanceRole(),purchasing:['finance','admin','sales','buyer'].includes(state.role),cost:['finance','admin','sales','finance-read','cost','agent','agent-ag002'].includes(state.role),costEdit:['finance','admin','cost'].includes(state.role),profit:['finance','admin','sales','finance-read','agent','agent-ag002'].includes(state.role),ownPayroll:state.role === 'sales',financePages:['finance','admin','finance-read'].includes(state.role),balanceQuery:['finance','admin','finance-read'].includes(state.role)||(state.role==='sales'&&state.financeBalance),ledgerQuery:['finance','admin','finance-read'].includes(state.role)||(state.role==='sales'&&state.financeLedger),rateQuery:['finance','admin','finance-read'].includes(state.role)||(state.role==='sales'&&state.financeRates),attachments:['finance','admin','sales','agent','agent-ag002'].includes(state.role),config:isFinanceRole()});
   const orders = () => state.scene === 'empty' ? [] : store.orders.filter(o => M.isOrderVisible(o, state.role, {salesId:currentSalesId(),agentId:currentAgentId()}));
   const current = () => orders().find(o => o.id === state.id);
+  const resolveOrder = id => (id ? orders().find(o => o.id === id) : null) || current();
   const quoteAPI = () => window.ERPModules.quotation;
   const enabledAccounts = () => state.scene === 'no-config' ? [] : store.accounts.filter(a => a.enabled);
   const enabledCosts = () => state.scene === 'no-config' ? [] : store.costItems.filter(c => c.enabled && !c.system);
@@ -72,6 +73,108 @@
     return `<footer class="od-pagination"><span>共 ${total} 条 · 每页 6 条</span><div class="od-actions">${btn('上一页','prev','','',filter.page === 1)}<span>${filter.page} / ${pages}</span>${btn('下一页','next','','',filter.page >= pages)}</div></footer>`;
   }
   function filtered(list, filter) { return list.filter(item => JSON.stringify(item).toLowerCase().includes(filter.q.trim().toLowerCase())); }
+  const chevronSvg = '<svg class="od-chevron" viewBox="0 0 12 12" width="12" height="12" aria-hidden="true"><path d="M3 4.5 6 7.5 9 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const rowActionMap = new Map();
+  let rowMenuEl = null, rowMenuTrigger = null, rowMenuOrderId = null;
+  function orderRowActions(o) {
+    const st = M.status(o), pendingReceipts = o.receipts.filter(r => r.status === 'pending');
+    const canAddReceipt = Boolean(M.receiptSource(o, access(), currentSalesId()));
+    const canAuditPending = !o.closed && !o.cancelled && access().finance && pendingReceipts.length > 0;
+    const canClose = !o.cancelled && !o.closed && access().finance && st === '待完结';
+    const canBook = Boolean(o.closed?.bookingStatus === 'pending' && access().finance);
+    const canCost = !o.closed && !o.cancelled && access().costEdit;
+    const canPurchase = !o.closed && !o.cancelled && ['finance','admin','buyer','sales'].includes(state.role);
+    const canNotes = M.canMaintainNotes(o, access(), currentSalesId());
+    const canCancel = M.canCancelOrder(o, access(), currentSalesId());
+    const items = [{ label: '详情', attr: 'data-od', act: 'detail', id: o.id }];
+    if (st === '收款中') {
+      if (canAuditPending) items.push({ label: pendingReceipts.length > 1 ? `审核收款 (${pendingReceipts.length})` : '审核收款', attr: 'data-od', act: 'order-review', id: o.id });
+      if (canAddReceipt) items.push({ label: '录入收款', attr: 'data-od', act: 'receipt-new', id: o.id });
+    } else if (st === '待完结') {
+      if (canClose) items.push({ label: '完结订单', attr: 'data-od', act: 'close-order', id: o.id });
+      if (canAuditPending) items.push({ label: pendingReceipts.length > 1 ? `审核收款 (${pendingReceipts.length})` : '审核收款', attr: 'data-od', act: 'order-review', id: o.id });
+      if (canAddReceipt) items.push({ label: '录入收款', attr: 'data-od', act: 'receipt-new', id: o.id });
+    } else if (canBook) {
+      items.push({ label: o.closed.lastBookingFailed ? '重试入账' : '手动入账', attr: 'data-od', act: 'manual-book', id: o.id });
+      items.push({ label: '修订入账前', attr: 'data-fn', act: 'revise-booking', id: o.id });
+    }
+    if (canCost) items.push({ label: '录入成本', attr: 'data-od', act: 'add-cost', id: o.id });
+    if (canPurchase) items.push({ label: '新建采购', attr: 'data-pr', act: 'new-for-order', id: o.id });
+    if (canNotes) items.push({ label: '维护备注', attr: 'data-od', act: 'edit-notes', id: o.id });
+    if (canCancel) items.push({ label: '取消订单', attr: 'data-od', act: 'cancel-order', id: o.id, danger: true });
+    return items;
+  }
+  function renderRowActionGroup(key, ariaContext, items) {
+    const direct = items.length <= 3 ? items : items.slice(0, 2);
+    const overflow = items.length <= 3 ? [] : items.slice(2);
+    if (overflow.length) rowActionMap.set(key, { label: ariaContext, items: overflow });
+    const inlineHtml = direct.map((item, idx) => `<button type="button" class="od-btn od-link${idx === 1 ? ' od-row-primary' : ''}${item.danger ? ' od-danger' : ''}" ${item.attr}="${safe(item.act)}" data-id="${safe(item.id)}"${item.disabled ? ' disabled' : ''}${item.title ? ` title="${safe(item.title)}"` : ''}>${safe(item.label)}</button>`).join('');
+    const moreHtml = overflow.length
+      ? `<button type="button" class="od-btn od-link od-row-more" data-od-menu="${safe(key)}" aria-haspopup="menu" aria-expanded="false" aria-label="更多操作 · ${safe(ariaContext)}">更多${chevronSvg}</button>`
+      : '';
+    return `<div class="od-row-actions">${inlineHtml}${moreHtml}</div>`;
+  }
+  function renderRowActions(o) {
+    return renderRowActionGroup(`order:${o.id}`, o.number, orderRowActions(o));
+  }
+  function closeRowMenu(restoreFocus = false) {
+    if (!rowMenuEl || rowMenuEl.hidden) return;
+    const prevTrigger = rowMenuTrigger;
+    rowMenuEl.hidden = true;
+    if (prevTrigger) prevTrigger.setAttribute('aria-expanded', 'false');
+    rowMenuTrigger = null;
+    rowMenuOrderId = null;
+    if (restoreFocus && prevTrigger?.isConnected) prevTrigger.focus();
+  }
+  function openRowMenu(btnEl, orderId) {
+    const entry = rowActionMap.get(orderId);
+    if (!entry?.items?.length) return;
+    if (rowMenuOrderId === orderId && rowMenuEl && !rowMenuEl.hidden) { closeRowMenu(true); return; }
+    closeRowMenu(false);
+    if (!rowMenuEl) {
+      rowMenuEl = document.createElement('div');
+      rowMenuEl.className = 'od-row-menu';
+      rowMenuEl.setAttribute('role', 'menu');
+      rowMenuEl.hidden = true;
+      root.append(rowMenuEl);
+      rowMenuEl.addEventListener('click', event => {
+        const item = event.target.closest('[role="menuitem"]');
+        if (!item || item.disabled) return;
+        closeRowMenu(true);
+      });
+      rowMenuEl.addEventListener('keydown', event => {
+        const items = [...rowMenuEl.querySelectorAll('[role="menuitem"]:not(:disabled)')];
+        if (!items.length) return;
+        const idx = items.indexOf(document.activeElement);
+        if (event.key === 'Escape') { event.preventDefault(); closeRowMenu(true); }
+        else if (event.key === 'ArrowDown') { event.preventDefault(); items[(idx + 1) % items.length].focus(); }
+        else if (event.key === 'ArrowUp') { event.preventDefault(); items[(idx - 1 + items.length) % items.length].focus(); }
+        else if (event.key === 'Home') { event.preventDefault(); items[0].focus(); }
+        else if (event.key === 'End') { event.preventDefault(); items.at(-1).focus(); }
+        else if (event.key === 'Tab') { closeRowMenu(false); }
+      });
+    }
+    const normal = entry.items.filter(i => !i.danger), dangerous = entry.items.filter(i => i.danger);
+    const renderItem = item => `<button type="button" role="menuitem" class="od-row-menu-item${item.danger ? ' od-danger' : ''}" ${item.attr}="${safe(item.act)}" data-id="${safe(item.id)}"${item.disabled ? ' disabled' : ''}${item.title ? ` title="${safe(item.title)}"` : ''}>${safe(item.label)}</button>`;
+    rowMenuEl.setAttribute('aria-label', `${entry.label} 更多操作`);
+    rowMenuEl.innerHTML = normal.map(renderItem).join('') + (normal.length && dangerous.length ? '<div class="od-row-menu-sep" role="separator"></div>' : '') + dangerous.map(renderItem).join('');
+    rowMenuEl.hidden = false;
+    rowMenuTrigger = btnEl;
+    rowMenuOrderId = orderId;
+    btnEl.setAttribute('aria-expanded', 'true');
+    const rect = btnEl.getBoundingClientRect();
+    const menuRect = rowMenuEl.getBoundingClientRect();
+    const gap = 6, margin = 12;
+    let left = rect.right - menuRect.width;
+    left = Math.max(margin, Math.min(left, window.innerWidth - menuRect.width - margin));
+    const spaceBelow = window.innerHeight - rect.bottom - margin;
+    const top = spaceBelow >= menuRect.height + gap || rect.top < menuRect.height + gap
+      ? Math.min(rect.bottom + gap, window.innerHeight - menuRect.height - margin)
+      : Math.max(margin, rect.top - menuRect.height - gap);
+    rowMenuEl.style.left = `${Math.round(left)}px`;
+    rowMenuEl.style.top = `${Math.round(top)}px`;
+    rowMenuEl.querySelector('[role="menuitem"]:not(:disabled)')?.focus();
+  }
   function listPage() {
     const f = state.filters.list, all = orders();
     const result = M.filterOrders(all,f);
@@ -90,7 +193,7 @@
       const receiptCell = o.cancelled
         ? `<span>已取消</span><small>取消前有效 ${money(o.cancelled.effectiveBefore, o.currency)} · 全部作废</small>`
         : `${money(received,o.currency)} / ${money(due,o.currency)}<span class="od-progress"><i style="width:${Math.min(100,progress)}%"></i></span><small>待审核 ${money(M.receipts(o,'pending'),o.currency)}</small>`;
-      return `<tr><td>${btn(o.number,'detail',o.id,'od-link od-order')}<small>${o.quote ? '报价转入' : '直接创建'}</small></td><td><strong>${safe(o.customer || '未填写客户')}</strong><small>${safe(o.contact || '未填写联系人')}</small></td><td>${safe(o.salesperson)}<small>${safe(o.agent)}</small></td><td class="od-number">${money(o.total,o.currency)}<small>税金 ${money(o.tax,o.currency)}</small></td><td>${receiptCell}</td><td>${badge(st)}${bookSub}</td><td class="od-muted">${safe(o.created)}</td><td>${btn('查看详情','detail',o.id,'od-link')}</td></tr>`;
+      return `<tr><td>${btn(o.number,'detail',o.id,'od-link od-order')}<small>${o.quote ? '报价转入' : '直接创建'}</small></td><td><strong>${safe(o.customer || '未填写客户')}</strong><small>${safe(o.contact || '未填写联系人')}</small></td><td>${safe(o.salesperson)}<small>${safe(o.agent)}</small></td><td class="od-number">${money(o.total,o.currency)}<small>税金 ${money(o.tax,o.currency)}</small></td><td>${receiptCell}</td><td>${badge(st)}${bookSub}</td><td class="od-muted">${safe(o.created)}</td><td>${renderRowActions(o)}</td></tr>`;
     }).join('');
     const roleBanner = access().agent
       ? notice(`当前以代理本人（${safe(actorName())}）只读查看订单。可见范围严格按订单创建时冻结的代理归属判断；销售员改绑后原代理仍可查看此前归属订单，当前「我的销售」名单不替代历史订单范围。不可修改、取消、录收款、审核、入账或付款。`)
@@ -233,7 +336,7 @@
     const fourthStat = o.cancelled
       ? stat('取消前已确认收款', money(o.cancelled.effectiveBefore, o.currency), `全部 ${o.receipts.length} 笔收款已作废`)
       : stat(got>due ? '超收金额' : '未收金额',money(got>due ? got-due : due-got,o.currency),statusText);
-    return heading(o.number,`${o.customer || '未填写客户'} · ${o.quote ? '报价转入' : '直接创建'} · ${statusText}`,headerActions)+`<div class="od-work">${agentNotice}${topBanner}<div class="od-stats">${stat('总售价',money(o.total,o.currency),'税金 ' + money(o.tax,o.currency))}${stat('含税订单应收',money(due,o.currency),'总售价 + 税金')}${stat(o.cancelled ? '当前有效收款' : '生效收款',money(got,o.currency),o.cancelled ? '订单取消后全部作废' : '待审核 ' + money(M.receipts(o,'pending'),o.currency))}${fourthStat}</div>${panel('订单信息',`<div class="od-panel-body">${metadata([['所属销售员',o.salesperson+' · '+o.salesId],['下单时代理（冻结）',o.agent],['实际创建账号',o.creator],['创建时间',o.created],['来源报价',o.quote ? `${o.quote.number}${o.cancelled ? '（原报价保持锁定）' : ''}` : '无'],['付款方式',o.payment],['订单状态',statusText],['成交与修改边界','商品及成交字段锁定 · 备注可按权限维护']])}</div>`)}<nav class="od-tabs" aria-label="订单详情分区">${tabs.map(([id,label])=>`<button type="button" data-od="tab" data-id="${id}" aria-pressed="${state.tab === id}">${label}${id === 'receipts' ? ` (${o.receipts.length})` : ''}</button>`).join('')}</nav>${({goods,receipts:receiptPanel,costs:costPanel,purchases:purchasePanel,closing:closePanel})[state.tab](o)}${demo()}</div>`;
+    return heading(o.number,`${o.customer || '未填写客户'} · ${o.quote ? '报价转入' : '直接创建'} · ${statusText}`,headerActions)+`<div class="od-work">${agentNotice}${topBanner}<div class="od-stats">${stat('总售价',money(o.total,o.currency),'税金 ' + money(o.tax,o.currency))}${stat('含税订单应收',money(due,o.currency),'总售价 + 税金')}${stat(o.cancelled ? '当前有效收款' : '生效收款',money(got,o.currency),o.cancelled ? '订单取消后全部作废' : '待审核 ' + money(M.receipts(o,'pending'),o.currency))}${fourthStat}</div>${panel('订单信息',`<div class="od-panel-body">${metadata([['所属销售员',o.salesperson+' · '+o.salesId],['下单时代理（冻结）',o.agent],['实际创建账号',o.creator],['创建时间',o.created],['来源报价',o.quote ? `${o.quote.number}${o.cancelled ? '（原报价保持锁定）' : ''}` : '无'],['付款方式',o.payment],['订单状态',statusText],['成交与修改边界','商品及成交字段锁定 · 备注可按权限维护']])}</div>`)}<div class="od-tabs erp-tabs" role="tablist" aria-label="订单详情分区">${tabs.map(([id,label])=>`<button type="button" role="tab" data-od="tab" data-id="${id}" aria-selected="${state.tab === id}">${label}${id === 'receipts' ? `<span class="erp-tab-badge">${o.receipts.length}</span>` : ''}</button>`).join('')}</div>${({goods,receipts:receiptPanel,costs:costPanel,purchases:purchasePanel,closing:closePanel})[state.tab](o)}${demo()}</div>`;
   }
   function reviewPage() {
     const f=state.filters.reviews;
@@ -275,6 +378,8 @@
     return true;
   }
   function render() {
+    closeRowMenu(false);
+    rowActionMap.clear();
     const scope=state.role==='sales'?salesScope():null;
     state.salesScopeState=scope?.state||'';
     state.salesScopeReason=scope?.reason||'';
@@ -420,8 +525,8 @@
     if (M.sale(d)===0n) ask('核对零价订单','当前订单总售价为 0，零应收将直接进入待完结；确认继续创建？',commit);
     else commit();
   }
-  function receiptForm(old=null) {
-    const o=current(),source=M.receiptSource(o,access(),currentSalesId(),old); if(!source)return;
+  function receiptForm(old=null, orderId=null) {
+    const o=resolveOrder(orderId),source=M.receiptSource(o,access(),currentSalesId(),old); if(!source)return;
     const categories=o.payment==='订金加尾款' ? ['订金','尾款'] : [o.payment==='全款' ? '全款收款' : '货到付款收款'];
     const accounts=enabledAccounts();
     state.modal={orderId:o.id,oldId:old?.id,files:old ? structuredClone(old.files) : []};
@@ -465,7 +570,7 @@
     renderFiles();
   }
   function attemptReceipt() {
-    const m=state.modal,o=current(); if(m?.kind!=='receipt' || !o || o.closed || o.cancelled)return;
+    const m=state.modal,o=resolveOrder(m?.orderId); if(m?.kind!=='receipt' || !o || o.closed || o.cancelled)return;
     const data=formValues(), amount=M.decimal(data.amount), account=enabledAccounts().find(a=>a.id===data.account);
     if(amount==null || amount<=0n)return modalError('收款金额须大于 0，最多 14 位整数和两位小数。','amount');
     if(!account)return modalError('请选择启用的收款账户。','account');
@@ -481,7 +586,7 @@
       const nextVersion = old ? (old.version || 1) + 1 : 1;
       const r={id:old?.id || `r${++uid}`,amount:amount.toString(),account:structuredClone(account),category:data.category,time:data.time,note:data.note,files:structuredClone(m.files),source:source,actor:source==='finance' ? actorName() : `${currentSalesName()} · ${state.salesLogin}`,created:time(),status:source==='finance' ? 'effective' : 'pending',version:nextVersion,editLogs:old?.editLogs ? structuredClone(old.editLogs) : [],fileHistory:old?.fileHistory ? structuredClone(old.fileHistory) : [],history:[...(old?.history || []),`${time()} ${old ? '补正重提（V'+nextVersion+'，原金额 '+money(old.amount,o.currency)+'）' : source==='finance' ? '财务／管理员直接录入生效' : '销售提交待审核'}`],submissions:old ? [...(old.submissions || []),structuredClone(old)] : []};
       if(old)o.receipts.splice(o.receipts.indexOf(old),1,r);else o.receipts.push(r);
-      o.revision++; closeDialog(true);state.tab='receipts';render();toast(source==='finance' ? '收款已生效，订单进度已更新。' : '已提交财务审核，尚未计入生效收款。');
+      o.revision++; closeDialog(true);if(state.mode==='detail')state.tab='receipts';render();toast(source==='finance' ? '收款已生效，订单进度已更新。' : '已提交财务审核，尚未计入生效收款。');
     });
   }
   function pendingReceiptEditForm(id) {
@@ -546,19 +651,89 @@
     const version = r.version || 1;
     state.modal={orderId:o.id,receiptId:r.id,receiptVersion:version,orderRevision:o.revision,proofLoaded:false};
     const error=state.outcome==='proof-error';
+    const receivable = BigInt(o.total) + BigInt(o.tax);
+    const effectiveAmt = M.receipts(o, 'effective');
+    const paidPct = receivable > 0n ? Math.min(100, Math.max(0, Number((effectiveAmt * 100n) / receivable))) : 100;
+    const heroTone = r.status === 'effective' ? 'is-effective' : r.status === 'rejected' ? 'is-rejected' : r.status === 'voided' ? 'is-voided' : 'is-pending';
+    const subtitle = o.cancelled
+      ? '所属订单已取消，本笔收款已作废留痕，仅供只读回查。'
+      : o.closed
+        ? '所属订单已完结锁定，收款记录仅供只读查看。'
+        : canAudit
+          ? `向服务商核对客户付款与银行回单（当前核对版本 V${version}），通过后更新订单收款进度，不增加公司 CNY 余额或流水。`
+          : r.status === 'effective'
+            ? '本笔收款已生效并计入订单收款进度，仅供只读查看。'
+            : r.status === 'rejected'
+              ? '本笔收款已驳回，保留原提交内容、驳回原因与历史快照。'
+              : '当前角色仅可查看收款记录与凭证信息。';
     const voidMeta = r.status === 'voided'
-      ? `<div class="od-cancel-banner" style="margin-bottom:16px"><strong>已作废（订单取消）</strong><p>取消前状态：${safe(receiptLabel[r.voidedBeforeStatus] || r.voidedBeforeStatus || '—')} · 原金额 ${money(r.amount, o.currency)} 保留留痕，不生成退款或公司资金冲销。</p><small>作废操作人：${safe(r.voidedBy || o.cancelled?.actor || '—')} · 作废时间：${safe(r.voidedAt || o.cancelled?.time || '—')} · 原因：${safe(r.voidReason || o.cancelled?.reason || '—')}</small></div>`
+      ? `<div class="od-cancel-banner"><strong>已作废（订单取消）</strong><p>取消前状态：${safe(receiptLabel[r.voidedBeforeStatus] || r.voidedBeforeStatus || '—')} · 原金额 ${money(r.amount, o.currency)} 保留留痕，不生成退款或公司资金冲销。</p><small>作废操作人：${safe(r.voidedBy || o.cancelled?.actor || '—')} · 作废时间：${safe(r.voidedAt || o.cancelled?.time || '—')} · 原因：${safe(r.voidReason || o.cancelled?.reason || '—')}</small></div>`
       : '';
-    const editLogsHtml = r.editLogs?.length
-      ? `<div style="margin-top:20px"><h3>待审修改记录（前后值与版本）</h3>${table(['版本','修改时间','修改人 / 角色','修改前 → 修改后'], r.editLogs.slice().reverse().map(log => `<tr><td>V${log.fromVersion} → V${log.version}</td><td>${safe(log.time)}</td><td>${safe(log.actor)}<small>${safe(log.role || '—')}</small></td><td class="od-wrap">${log.changes.map(c => `<div><strong>${safe(c.label)}</strong>：${safe(c.before)} → ${safe(c.after)}</div>`).join('')}</td></tr>`).join(''), '待审收款修改记录')}</div>`
-      : '';
+    let orderBoxHtml;
+    if (o.cancelled) {
+      orderBoxHtml = `<div class="od-rv-order-box"><div class="od-rv-order-row"><span>订单状态</span><strong>已取消</strong></div><div class="od-rv-order-row"><span>原订单应收</span><strong>${money(receivable, o.currency)}</strong></div><div class="od-rv-order-row"><span>取消前已生效</span><strong>${money(effectiveAmt, o.currency)}</strong></div></div>`;
+    } else {
+      const targetAmt = r.status === 'pending' ? effectiveAmt + BigInt(r.amount) : effectiveAmt;
+      const diff = receivable - targetAmt;
+      const thirdLabel = r.status === 'pending' ? '本笔通过后' : '当前收款进度';
+      const thirdValue = diff <= 0n ? (r.status === 'pending' ? '已收齐 · 可待完结' : '已收齐') : `仍差 ${money(diff, o.currency)}`;
+      orderBoxHtml = `<div class="od-rv-order-box"><div class="od-rv-order-row"><span>订单应收</span><strong>${money(receivable, o.currency)}</strong></div><div class="od-rv-order-row"><span>当前已生效</span><strong>${money(effectiveAmt, o.currency)}</strong></div><div class="od-rv-order-row"><span>${thirdLabel}</span><strong class="${diff <= 0n ? 'is-ok' : 'is-warn'}">${thirdValue}</strong></div><span class="od-rv-meter${effectiveAmt >= receivable ? ' is-ok' : ''}" aria-hidden="true"><i style="width:${paidPct}%"></i></span></div>`;
+    }
+    const heroCard = `<section class="od-rv-card od-rv-hero ${heroTone}" aria-label="收款摘要"><header class="od-rv-hero-head"><div class="od-rv-hero-tags">${badge(receiptLabel[r.status])}<span class="od-rv-pill">${safe(r.category)}</span><span class="od-rv-pill">V${version}${r.editLogs?.length ? ` · 已修改 ${r.editLogs.length} 次` : ''}</span></div><div class="od-rv-chips"><span class="od-rv-chip"><span>订单</span><strong>${safe(o.number)}</strong></span><span class="od-rv-chip"><span>客户</span><strong>${safe(o.customer || '—')}</strong></span></div></header><div class="od-rv-hero-body"><div class="od-rv-amount"><span>本笔收款金额（${safe(o.currency)}）</span><strong>${money(r.amount, o.currency)}</strong><small>服务商原币收款 · 审核通过不增加公司 CNY 账户余额或流水</small></div>${orderBoxHtml}</div></section>`;
+    const acct = r.account || {};
+    const bankBranch = [acct.bank, acct.branch].filter(Boolean).join(' / ') || '—';
+    const sourceLabel = r.source === 'finance' ? '财务直接录入' : '销售提交';
+    const infoCard = `<section class="od-rv-card" aria-label="收款账户与录入信息"><header class="od-rv-card-head"><div class="od-rv-card-title"><h3>收款账户与录入信息</h3></div><span class="od-rv-pill">${sourceLabel}</span></header><div class="od-rv-card-body"><div class="od-rv-account-box"><div class="od-rv-account-head"><span>服务商收款账户快照</span><strong>${safe(acct.title || '—')}</strong></div><dl class="od-rv-kv is-account"><div><dt>收款户名</dt><dd>${safe(acct.holder || '—')}</dd></div><div><dt>收款账号</dt><dd class="od-rv-acct-num">${safe(acct.number || '—')}</dd></div><div><dt>开户银行 / 分行</dt><dd>${safe(bankBranch)}</dd></div><div><dt>银行代码</dt><dd class="od-rv-mono">${safe(acct.code || '—')}</dd></div></dl></div><dl class="od-rv-kv"><div><dt>原录入人</dt><dd>${safe(r.actor || '—')}</dd></div><div><dt>客户付款时间</dt><dd class="od-rv-mono">${safe((r.time || '').replace('T', ' ') || '—')}</dd></div><div><dt>系统录入时间</dt><dd class="od-rv-mono">${safe(r.created || '—')}</dd></div><div><dt>订单付款方式</dt><dd>${safe(o.payment || '—')}</dd></div></dl><div class="od-rv-note-box"><span>收款备注</span><p class="${r.note ? '' : 'od-muted'}">${safe(r.note || '无备注')}</p></div></div></section>`;
+    const fileIcon = '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 1.75h5.5L13 5.25v9H4z"/><path d="M9.5 1.75v3.5H13"/></svg>';
+    const proofContent = !canProof
+      ? '<div class="od-rv-banner"><span>当前角色无凭证查看权限。</span></div>'
+      : error
+        ? `<div class="od-rv-banner is-err"><span>凭证加载失败，不能以此当作无凭证或默认审核通过。</span>${btn('重试加载凭证','retry-proof','','od-btn')}</div>`
+        : r.files.length
+          ? `<div class="od-rv-proof-list">${r.files.map(f => `<div class="od-rv-proof-item"><div class="od-rv-proof-meta"><span class="od-rv-proof-name">${fileIcon}${safe(f.name)}</span>${f.fingerprint ? `<span class="od-rv-pill">内容 #${safe(f.fingerprint)}</span>` : ''}</div><div class="od-rv-proof-stage">${proofImage(f, o, r)}</div></div>`).join('')}</div>`
+          : '<div class="od-rv-banner is-warn"><span>缺少凭证附件，不能审核通过。</span></div>';
     const fileHistoryHtml = canProof && r.fileHistory?.length
-      ? `<details class="od-demo" style="margin-top:16px"><summary>历史版本凭证快照（已保留 ${r.fileHistory.length} 次替换前凭证 · 只读留痕）</summary><div style="margin-top:12px">${r.fileHistory.slice().reverse().map(h => `<div style="margin-bottom:12px"><small><strong>V${h.version} 原凭证</strong> · 替换于 ${safe(h.time)}（${safe(h.actor)}）${h.amount != null ? ` · 原金额 ${safe(money(h.amount, h.currency || o.currency))}` : ''}${h.account ? ` · 原账户 ${safe(h.account.bank)} ${safe(h.account.number)}` : ''}</small>${(h.files || []).map(f => `<small>${safe(f.name)}${f.fingerprint ? ` · 内容 #${safe(f.fingerprint)}` : ''}</small>${proofImage(f,o,h,true)}`).join('')}</div>`).join('')}</div></details>`
+      ? `<details class="od-rv-fold"><summary>历史版本凭证快照（已保留 ${r.fileHistory.length} 次替换前凭证 · 只读留痕）</summary><div class="od-rv-fold-body">${r.fileHistory.slice().reverse().map(h => `<div class="od-rv-proof-item"><div class="od-rv-proof-meta"><span class="od-rv-proof-name">V${h.version} 原凭证 · 替换于 ${safe(h.time)}（${safe(h.actor)}）</span><span>${h.amount != null ? `原金额 ${safe(money(h.amount, h.currency || o.currency))}` : ''}${h.account ? ` · 原账户 ${safe(h.account.bank)} ${safe(h.account.number)}` : ''}</span></div><div class="od-rv-proof-stage">${(h.files || []).map(f => `<small style="margin:0 0 8px">${safe(f.name)}${f.fingerprint ? ` · 内容 #${safe(f.fingerprint)}` : ''}</small>${proofImage(f, o, h, true)}`).join('')}</div></div>`).join('')}</div></details>`
       : '';
-    const customerRefundsHtml = M.customerRefundSummary(o, r.id).list.length
-      ? `<div style="margin-top:20px"><h3>关联客户侧退款核对（服务商原币 · 不入公司 CNY 账）</h3>${table(['核对编号',[`原币退款金额（${o.currency}）`],'服务商退款时间','核对结果','说明'], M.customerRefundSummary(o, r.id).list.map(item => `<tr><td>${safe(item.id)}</td><td class="od-number">${money(item.amount, item.currency)}</td><td>${safe(item.time.replace('T',' '))}</td><td>${badge(item.result)}</td><td class="od-wrap">${safe(item.reason)}</td></tr>`).join(''), '关联客户侧退款核对')}</div>`
+    const proofCard = `<section class="od-rv-card" aria-label="凭证附件"><header class="od-rv-card-head"><div class="od-rv-card-title"><h3>凭证附件</h3><p>审核通过前须确认银行回单金额、账户与本笔录入一致</p></div><span class="od-rv-pill">当前 V${version} · ${r.files.length} 份</span></header><div class="od-rv-card-body"><div id="od-proof-area">${proofContent}</div>${fileHistoryHtml}</div></section>`;
+    const editLogsHtml = r.editLogs?.length
+      ? `<section class="od-rv-card" aria-label="待审修改记录"><header class="od-rv-card-head"><div class="od-rv-card-title"><h3>待审修改记录</h3><p>保留每次审批前修改的前后值与版本号</p></div><span class="od-rv-pill">${r.editLogs.length} 次修改</span></header><div class="od-rv-table-body">${table(['版本','修改时间','修改人 / 角色','修改前 → 修改后'], r.editLogs.slice().reverse().map(log => `<tr><td class="od-rv-mono">V${log.fromVersion} → V${log.version}</td><td class="od-rv-mono">${safe(log.time)}</td><td>${safe(log.actor)}<small>${safe(log.role || '—')}</small></td><td class="od-wrap">${log.changes.map(c => `<div><strong>${safe(c.label)}</strong>：${safe(c.before)} → ${safe(c.after)}</div>`).join('')}</td></tr>`).join(''), '待审收款修改记录')}</div></section>`
       : '';
-    openDialog('review',canAudit ? `核对并审核收款（V${version}）` : `收款记录（V${version}）`,voidMeta+notice(`${safe(o.number)} · ${safe(o.customer)} · ${receiptLabel[r.status]} · 当前版本 V${version}${o.cancelled ? ' · 订单已取消，只读回查' : o.closed ? ' · 订单已完结，仅可查看' : canAudit ? ' · 审核将核对最新版本 V' + version : ''}`)+metadata([['收款分类',r.category],['金额',money(r.amount,o.currency)],['当前版本','V'+version],['录入来源',r.source==='finance' ? '财务直接录入' : '销售提交'],['原录入人',r.actor],['收款时间',r.time.replace('T',' ')],['原录入时间',r.created],['收款账户',r.account.title],['户名',r.account.holder],['银行 / 分行',r.account.bank+' / '+r.account.branch],['银行代码 / 账号',r.account.code+' / '+r.account.number],['收款备注',r.note]])+`<div style="margin-top:20px"><h3>凭证附件（当前 V${version}）</h3><div id="od-proof-area">${!canProof ? notice('无凭证查看权限。') : error ? notice('凭证加载失败，不能以此当作无凭证或默认审核通过。')+btn('重试加载凭证','retry-proof','','od-link') : r.files.length ? r.files.map(f=>`<small>${safe(f.name)}${f.fingerprint ? ` · 内容 #${safe(f.fingerprint)}` : ''}</small>${proofImage(f,o,r)}`).join('') : notice('缺少凭证，不能审核通过。')}</div>${fileHistoryHtml}</div>${editLogsHtml}${customerRefundsHtml}<div style="margin-top:20px"><h3>操作与审核轨迹</h3>${r.history.map(h=>`<p class="od-log">${safe(h)}</p>`).join('') || '<p class="od-muted">暂无记录</p>'}</div>${r.submissions?.length ? notice(`已保留 ${r.submissions.length} 次补正前完整提交快照（金额、账户和凭证），原记录未被删除。`) : ''}${canAudit ? `<form style="margin-top:16px">${field('驳回原因（驳回时必填）','reason','','maxlength="512"')}</form>` : ''}`,`${canEditPending ? btn('修改待审收款','receipt-edit',r.id) : ''}${canAudit ? `${btn('驳回','reject','','od-danger')}${btn('审核通过（核对 V'+version+'）','approve','','od-primary',!canProof || error || !r.files.length)}` : ''}`);
+    const customerRefundList = M.customerRefundSummary(o, r.id).list;
+    const customerRefundsHtml = customerRefundList.length
+      ? `<section class="od-rv-card" aria-label="关联客户侧退款核对"><header class="od-rv-card-head"><div class="od-rv-card-title"><h3>关联客户侧退款核对</h3><p>服务商原币退款留痕 · 不入公司 CNY 账</p></div><span class="od-rv-pill">${customerRefundList.length} 笔</span></header><div class="od-rv-table-body">${table(['核对编号',[`原币退款金额（${o.currency}）`],'服务商退款时间','核对结果','说明'], customerRefundList.map(item => `<tr><td class="od-rv-mono">${safe(item.id)}</td><td class="od-number">${money(item.amount, item.currency)}</td><td class="od-rv-mono">${safe(item.time.replace('T',' '))}</td><td>${badge(item.result)}</td><td class="od-wrap">${safe(item.reason)}</td></tr>`).join(''), '关联客户侧退款核对')}</div></section>`
+      : '';
+    const historyItems = r.history?.length
+      ? `<ol class="od-rv-timeline">${r.history.slice().reverse().map((h, i) => `<li class="${i === 0 ? 'is-latest' : ''}"><span class="od-rv-tl-dot" aria-hidden="true"></span><p class="od-rv-tl-text">${safe(h)}</p></li>`).join('')}</ol>`
+      : '<div class="od-rv-empty-line">暂无审核记录，当前等待财务核对。</div>';
+    const submissionNote = r.submissions?.length
+      ? `<div class="od-rv-banner"><span>已保留 ${r.submissions.length} 次补正前完整提交快照（金额、账户和凭证），原记录未被删除。</span></div>`
+      : '';
+    const historyCard = `<section class="od-rv-card" aria-label="操作与审核轨迹"><header class="od-rv-card-head"><div class="od-rv-card-title"><h3>操作与审核轨迹</h3></div><span class="od-rv-pill">${r.history?.length ? `${r.history.length} 条记录` : '待审核'}</span></header><div class="od-rv-card-body">${historyItems}${submissionNote}</div></section>`;
+    const decisionCard = canAudit
+      ? `<section class="od-rv-card od-rv-decision" aria-label="审核意见"><header class="od-rv-card-head"><div class="od-rv-card-title"><h3>审核处理</h3><p>确认无误可直接点击右下角「审核通过」；驳回时必须填写原因</p></div></header><div class="od-rv-card-body"><form novalidate><label class="od-field"><span>驳回原因（驳回时必填）</span><textarea name="reason" rows="2" maxlength="512" aria-label="驳回原因（驳回时必填）" placeholder="如金额、收款账户或银行回单与服务商入账不符，请说明具体原因…"></textarea></label></form></div></section>`
+      : '';
+    openDialog(
+      'review',
+      canAudit ? '核对并审核收款' : '收款记录',
+      `<div class="od-rv-layout">${voidMeta}${heroCard}${infoCard}${proofCard}${editLogsHtml}${customerRefundsHtml}${historyCard}${decisionCard}</div>`,
+      `${canEditPending ? btn('修改待审收款','receipt-edit',r.id) : ''}${canAudit ? `${btn('驳回','reject','','od-rv-reject-btn')}${btn('审核通过（核对 V'+version+'）','approve','','od-primary',!canProof || error || !r.files.length)}` : ''}`
+    );
+    const head = dialog.querySelector('.od-dialog-head'), titleEl = head?.querySelector('h2'), headClose = head?.querySelector('[data-od="modal-close"]');
+    if (head && titleEl) {
+      const wrap = document.createElement('div'); wrap.className = 'od-rv-head-copy';
+      const sub = document.createElement('p'); sub.className = 'od-rv-head-sub'; sub.textContent = subtitle;
+      titleEl.replaceWith(wrap); wrap.append(titleEl, sub);
+    }
+    if (headClose) { headClose.className = 'od-btn od-rv-close-btn'; headClose.setAttribute('aria-label', '关闭弹窗'); headClose.title = '关闭 (Esc)'; headClose.textContent = '×'; }
+    const footer = dialog.querySelector('.od-dialog-footer');
+    if (footer) {
+      const footClose = footer.querySelector('[data-od="modal-close"]');
+      if (footClose && !canAudit) footClose.textContent = '关闭';
+      const meta = document.createElement('div'); meta.className = 'od-rv-footer-meta';
+      meta.innerHTML = `<strong>${money(r.amount, o.currency)}</strong><span>·</span><span>${safe(o.number)}</span><span>·</span><span>${canAudit ? `核对版本 V${version}` : `${safe(receiptLabel[r.status])} · V${version}`}</span>`;
+      footer.prepend(meta);
+    }
     const proofs=[...dialog.querySelectorAll('[data-proof]')];
     if(canAudit && proofs.length) {
       let loaded=0;
@@ -705,7 +880,7 @@
       try {
         M.updateOrderNotes(o, { note: data.orderNote ?? '', rowNotes, actor: actorName(), role: roleName(), time: time() });
         closeDialog(true);
-        state.tab = 'goods';
+        if (state.mode === 'detail') state.tab = 'goods';
         render();
         toast('订单与行备注已更新，前后值已留痕；商品及财务结果未变更。');
       } catch (err) {
@@ -713,22 +888,28 @@
       }
     });
   }
-  function costForm() {
-    const o=current();if(!o || o.closed || o.cancelled || !access().costEdit)return;
+  function costForm(id) {
+    const o=resolveOrder(id);if(!o || o.closed || o.cancelled || !access().costEdit)return;
     const items=enabledCosts();state.modal={orderId:o.id};
-    openDialog('cost','录入订单成本',notice('金额固定 CNY。采购成本由采购来源归集，不可手工重复录入。')+(!items.length ? notice('暂无启用人工成本项，请由财务前往「成本项配置」维护。') : '')+`<form class="od-grid">${select('成本项 *','item',[['','请选择成本项'],...items.map(c=>[c.id,c.name])],'')}${field('成本金额（CNY） *','amount','','inputmode="decimal"')}${field('发生日期 *','time',time().slice(0,10),'type="date"')}${field('成本备注','note','','maxlength="1024"')}</form>`,btn('保存成本','save-cost','','od-primary',!items.length));
+    openDialog('cost',`录入订单成本 · ${o.number}`,notice('金额固定 CNY。采购成本由采购来源归集，不可手工重复录入。')+(!items.length ? notice('暂无启用人工成本项，请由财务前往「成本项配置」维护。') : '')+`<form class="od-grid">${select('成本项 *','item',[['','请选择成本项'],...items.map(c=>[c.id,c.name])],'')}${field('成本金额（CNY） *','amount','','inputmode="decimal"')}${field('发生日期 *','time',time().slice(0,10),'type="date"')}${field('成本备注','note','','maxlength="1024"')}</form>`,btn('保存成本','save-cost','','od-primary',!items.length));
   }
   function attemptCost() {
-    const o=current();if(!o || o.closed || o.cancelled || !access().costEdit)return;
+    const m=state.modal,o=resolveOrder(m?.orderId);if(m?.kind!=='cost' || !o || o.closed || o.cancelled || !access().costEdit)return;
     const d=formValues(),item=enabledCosts().find(c=>c.id===d.item),amount=M.decimal(d.amount);
     if(!item)return modalError('请选择启用的人工成本项。','item');
     if(amount==null || amount<=0n)return modalError('成本金额须大于 0，最多两位小数。','amount');
     if(!d.time)return modalError('请选择发生日期。','time');
-    save(()=>{if(o.closed || o.cancelled)return modalError('订单已完结或已取消，无法新增成本。');o.costs.push({id:`co${++uid}`,name:item.name,payableConfirmed:true,amount:amount.toString(),source:null,time:d.time,note:d.note,actor:actorName()});o.revision++;closeDialog(true);state.tab='costs';render();toast('成本已保存，未生成公司付款。');});
+    save(()=>{if(o.closed || o.cancelled)return modalError('订单已完结或已取消，无法新增成本。');o.costs.push({id:`co${++uid}`,name:item.name,payableConfirmed:true,amount:amount.toString(),source:null,time:d.time,note:d.note,actor:actorName()});o.revision++;closeDialog(true);if(state.mode==='detail')state.tab='costs';render();toast('成本已保存，未生成公司付款。');});
   }
-  function closingForm() {
-    const o=current();if(!o || !access().finance || M.status(o)!=='待完结')return;
+  function closingForm(id) {
+    const o=resolveOrder(id);if(!o || !access().finance || M.status(o)!=='待完结')return;
     finance.openCompletion(o.id);
+  }
+  function orderReview(id) {
+    const o=resolveOrder(id);if(!o || o.closed || o.cancelled || !access().finance)return;
+    const pending=o.receipts.filter(r=>r.status==='pending');
+    if(pending.length===1)receiptView(pending[0].id);
+    else if(pending.length>1)showDetail(o.id,'receipts');
   }
   function configForm(id) {
     if(!access().config)return;
@@ -755,7 +936,8 @@
     'remove-line':i=>{state.draft.rows.splice(Number(i),1);state.dirty=true;render();},
     'clear-price':i=>{const input=view.querySelector(`[name="price-${i}"]`);if(!input || input.readOnly || state.busy)return;input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();},
     'copy-customer':()=>{const d=state.draft;d.recipient=d.contact;d.recipientPhone=d.phone;state.dirty=true;render();},'save-order':attemptOrder,
-    'receipt-new':()=>receiptForm(),'receipt-fix':id=>{const old=current()?.receipts.find(r=>r.id===id);if(old)receiptForm(old);},
+    'receipt-new':id=>receiptForm(null,id),'receipt-fix':id=>{const old=current()?.receipts.find(r=>r.id===id);if(old)receiptForm(old);},
+    'order-review':id=>orderReview(id),
     'receipt-edit':id=>pendingReceiptEditForm(id),'save-receipt-edit':attemptPendingReceiptEdit,
     'demo-proof':()=>upload([{demo:true}]),'remove-file':i=>{state.modal.files.splice(Number(i),1);state.modalDirty=true;renderFiles();},'save-receipt':attemptReceipt,
     'receipt-view':receiptView,review:receiptView,'reload-review':id=>receiptView(id),'review-order':id=>showDetail(id,'receipts'),approve:()=>audit(true),reject:()=>audit(false),
@@ -763,14 +945,25 @@
     'retry-proof':()=>{state.outcome='success';receiptView(state.modal.receiptId);},
     'cancel-order':id=>cancelOrderForm(id),'confirm-cancel-order':attemptCancelOrder,
     'edit-notes':id=>notesForm(id),'save-notes':attemptNotes,
-    'add-cost':costForm,'save-cost':attemptCost,'close-order':closingForm,'manual-book':id=>finance.openManualBook(id),
+    'add-cost':id=>costForm(id),'save-cost':attemptCost,'close-order':id=>closingForm(id),'manual-book':id=>finance.openManualBook(id),
     'config-new':()=>configForm(''),'config-edit':configForm,'save-config':attemptConfig,
     'config-toggle':id=>{if(!access().config)return;const list=store[state.page==='accounts'?'accounts':'costItems'],item=list.find(a=>a.id===id);if(!item || item.system)return;if(!item.enabled && state.page==='cost-items' && list.some(a=>a.id!==id && a.enabled && a.name===item.name)){toast('已有同名启用成本项，请先编辑名称。');return;}ask(item.enabled ? '停用这项配置？' : '启用这项配置？','新增记录只可选择启用配置；历史资料继续保留。',()=>{item.enabled=!item.enabled;render();toast('配置状态已更新。');});},
     'modal-close':()=>closeDialog(),'guard-cancel':()=>{guard.close();guardNext=null;},'guard-confirm':()=>{const next=guardNext;guard.close();guardNext=null;next?.();}
   };
-  const finance=window.createFinanceWorkspace({root,view,dialog,store,state,M,safe,money,rawMoney,time,btn,field,select,notice,empty,panel,table,badge,metadata,stat,heading,openDialog,closeDialog,modalError,save,toast,render,section,leave,access,showDetail,ask,actorName,roleName});
+  const finance=window.createFinanceWorkspace({root,view,dialog,store,state,M,safe,money,rawMoney,time,btn,field,select,notice,empty,panel,table,badge,metadata,stat,heading,openDialog,closeDialog,modalError,save,toast,render,section,leave,access,showDetail,ask,actorName,roleName,rowActionMenu:renderRowActionGroup});
   Object.assign(titles,finance.titles);
-  root.addEventListener('click',event=>{const b=event.target.closest('[data-od]');if(!b || b.disabled)return;actions[b.dataset.od]?.(b.dataset.id);});
+  root.addEventListener('click',event=>{
+    const menuBtn=event.target.closest('[data-od-menu]');
+    if(menuBtn){openRowMenu(menuBtn,menuBtn.dataset.odMenu);return;}
+    const b=event.target.closest('[data-od]');if(!b || b.disabled)return;actions[b.dataset.od]?.(b.dataset.id);
+  });
+  document.addEventListener('click',event=>{
+    if(!rowMenuEl || rowMenuEl.hidden)return;
+    if(event.target.closest('.od-row-menu') || event.target.closest('[data-od-menu]'))return;
+    closeRowMenu(false);
+  });
+  window.addEventListener('resize',()=>closeRowMenu(false));
+  document.addEventListener('scroll',()=>closeRowMenu(false),true);
   root.addEventListener('submit',event=>{
     event.preventDefault();if(!event.target.matches('[data-filter]'))return;
     if(!window.ERPDateRange.validate(event.target,true))return;
@@ -782,7 +975,17 @@
     const el=event.target;
     if(el.dataset.orderSkuFilter) {if(el.tagName!=='SELECT'){state.modal.filters[el.dataset.orderSkuFilter]=el.value;skuResults();}return;}
     if(el.matches('[data-order-sku-select]'))return;
-    if(el.closest('.od-dialog')) {if(el.type!=='file')state.modalDirty=true;return;}
+    if(el.closest('.od-dialog')) {
+      if(el.type!=='file')state.modalDirty=true;
+      if(state.modal?.kind==='review' && el.name==='reason') {
+        el.removeAttribute('aria-invalid');
+        el.removeAttribute('aria-describedby');
+        el.closest('label')?.querySelector('.od-error')?.remove();
+        const errEl=dialog.querySelector('.od-dialog-error');
+        if(errEl)errEl.hidden=true;
+      }
+      return;
+    }
     if(!el.closest('[data-order-form]') || el.tagName==='SELECT')return;
     const d=state.draft;if(!d)return;
     if(el.dataset.row!=null) {

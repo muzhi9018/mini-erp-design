@@ -25,7 +25,7 @@
 | `#finance/cost-items` | 成本项配置 |
 | `#finance/company-accounts` | 公司 CNY 账户及余额核对 |
 | `#finance/reimbursements` | 独立采购报销列表、财务核对、补正与本人实付回执 |
-| `#finance/payments` | 付款单、报销付款、供应商应付及工资与佣金四个独立页签 |
+| `#finance/payments` | 付款汇总（默认）、员工报销、采购货款、订单赔付、员工薪资、代理佣金六个同级页签 |
 | `#finance/ledger` | CNY 资金流水及追溯 |
 | `#finance/sales-commissions` | 销售提成逐单明细 |
 | `#finance/agent-commissions` | 代理佣金逐单明细 |

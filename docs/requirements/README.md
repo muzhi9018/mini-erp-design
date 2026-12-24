@@ -4,6 +4,8 @@
 
 按业务对象查字段、权限、操作和验收，按[信息架构](../product/information-architecture.md)查页面入口。下表说明同一业务经过多个模块时，哪份文档负责哪一步。目录调整不改变菜单、审批节点或权限。
 
+安排开发时，先查[需求与正式项目实现对照](../decisions/requirement-coverage.md)，再按[开发落地执行方案](../decisions/delivery-plan.md)核对任务依赖和分批验收条件。
+
 [商品](#商品管理) · [销售](#销售管理) · [采购](#采购管理) · [财务](#财务管理) · [团队](#团队管理) · [权限](#系统管理) · [验收与决策](#验收与决策)
 
 ## 跨模块业务边界
@@ -13,7 +15,7 @@
 | 选品、套模板、复制报价 | [商品档案](product-management/product-catalog.md)维护当前资料，[模板](sales-management/quotation-templates.md)按当前 SKU 和售价校验 | [复制报价](sales-management/quotation-implementation-plan.md)的保留行沿用原快照和单价。[历史快照](product-management/product-snapshots.md)不含当前库存，选品不扣库存 |
 | 报价转单与取消 | [建单](sales-management/order-creation.md)承接原快照、两级优惠及成交条件，创建成功才锁报价 | [订单取消](sales-management/order-management-plan.md#104-未完结订单取消与关联处理)作废本单收款，保留历史及报价锁定。[采购](purchasing-management/purchase-orders.md)独立处理，可显式解除已取消订单的关联 |
 | 客户付款与公司收入 | [收款审核](finance-management/receipt-review.md)核对原币应收，按订单币种累计 | [完结](finance-management/order-posting.md)保存结算和成本预览。独立入账才按服务商实际 CNY 结算金额更新余额、收入流水和计提 |
-| 采购付款与成本 | [采购审批](purchasing-management/purchase-orders.md)锁定垫付与直付拆分。[报销](finance-management/purchase-reimbursements.md)核对通过才形成员工付款单 | [实付](finance-management/payments.md)核销同一应付。[验收](purchasing-management/purchase-fulfillment.md)按来源计一次成本。无订单采购属于公司内部支出，关联采购须付款、验收、核票均完成且无待处理变更或差异才允许订单完结 |
+| 采购付款与成本 | [采购审批](purchasing-management/purchase-orders.md)锁定垫付与直付拆分。[报销](finance-management/purchase-reimbursements.md)核对通过才生成关联报销单的付款单，直付按阶段关联采购单 | [实付](finance-management/payments.md)核销同一应付。[验收](purchasing-management/purchase-fulfillment.md)按来源计一次成本。无订单采购属于公司内部支出，关联采购须付款、验收、核票均完成且无待处理变更或差异才允许订单完结 |
 | 人员配置与发放 | [销售档案](team-management/salespeople.md)维护当前归属、比例与基本工资，订单冻结适用身份和比例 | [入账计提](finance-management/commissions.md)按完结月份归属。[生成工资](finance-management/monthly-payouts.md)时读取基本工资，代理独立月结。实付不重复扣订单利润 |
 | 损失和赔付 | [问题订单](sales-management/problem-order-management-plan.md)确认新增 CNY 损失，原币只溯源 | [实际赔付](finance-management/problem-compensation.md)记支出，不重复计损或覆盖原入账结果。例外扣销售提成只记录待处理决定 |
 | 当前关系与历史访问 | [我的销售](team-management/my-salespeople.md)读取当前名单，历史订单按建单快照授权 | [角色与数据范围](system-management/access-control.md)控制跨模块回查。查询不自动授予修改、审核或付款权 |
@@ -72,10 +74,10 @@
 | [客户收款与财务审核](finance-management/receipt-review.md) | 订单详情登记原币付款，财务审核同一笔记录。只更新有效收款和订单进度。 |
 | [成本项配置与订单成本](finance-management/order-costs.md) | 财务配置成本项。关联采购验收通过时计入订单成本，实付时记录公司支出。 |
 | [订单完结与独立入账](finance-management/order-posting.md) | 在订单详情确认结算与成本。完结只保存预览，手动或满 10 个自然日入账才更新资金、计提并锁定。 |
-| [公司 CNY 账户与启账](finance-management/company-accounts.md) | 维护内部账户、期初及余额，核对启账截止时间和历史收支，区分服务商收款账户。 |
+| [公司 CNY 账户与启账](finance-management/company-accounts.md) | 公司 CNY 账户按核定期初启账，保留期初调整和余额核对，与服务商收款账户分开维护。 |
 | [资金流水、更正与退款](finance-management/funds-ledger.md) | 按业务动作核对公司资金，保留发生日和入账日，区分系统误录与真实退款。 |
-| [采购报销](finance-management/purchase-reimbursements.md) | 采购审批通过后，按实际垫付生成报销单。财务核对凭证、金额及员工，通过后生成员工付款单，实付回写原报销。 |
-| [付款管理与供应商应付](finance-management/payments.md) | 按已批准的来源生成付款单。员工报销与供应商直付共同核销一条采购应付，实付才出账。 |
+| [报销管理（F2 采购报销）](finance-management/purchase-reimbursements.md) | 报销管理独立维护报销单。F2 仅支持采购报销，按批准的实际垫付额自动生成报销单。财务核对凭证、金额及员工，通过后生成直接关联报销单的统一付款单，实付回写原报销。 |
+| [付款管理与供应商应付](finance-management/payments.md) | 统一付款单直接关联来源单据。供应商应付按已审批采购单汇总，采购报销和供应商直付按实付净额共同核销，实付才出账。 |
 | [问题订单赔付](finance-management/problem-compensation.md) | 按问题单确认额度执行 CNY 赔付。两个入口共用同一付款，实付扣余额，不重复计损。 |
 | [销售提成、代理佣金与利润计算](finance-management/commissions.md) | 入账按订单快照计提。销售净提成和代理佣金分别查询，前者关联工资单，后者关联代理结算单。 |
 | [销售薪资与代理发放](finance-management/monthly-payouts.md) | 按完结月归集已入账提成，次月 15 日分别整单发放。任务失败只补缺失工资，生成不出账。 |

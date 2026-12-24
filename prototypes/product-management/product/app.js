@@ -202,8 +202,8 @@
   function productList() {
     const counts = {'':products.length,ENABLED:0,DISABLED:0};
     products.forEach(p=>counts[p.status]++);
-    const statusSelect = [['','全部商品'],['ENABLED','已启用'],['DISABLED','已停用']].map(([k,v])=>`<button type="button" data-action="filter-status" ${data('key',k)} aria-pressed="${state.status===k}">${v} <span class="pd-count">${counts[k]}</span></button>`).join('');
-    work.innerHTML=`<div class="pd-panel" aria-label="商品列表"><div class="pd-statusbar" aria-label="按商品状态筛选">${statusSelect}${action('单据选品演示','nav',{kind:'pd-quiet pd-previewlink',glyph:'external-link',attrs:data('key','quote')})}</div><div class="pd-filters">
+    const statusSelect = [['','全部商品'],['ENABLED','已启用'],['DISABLED','已停用']].map(([k,v])=>`<button type="button" role="tab" data-action="filter-status" ${data('key',k)} aria-selected="${state.status===k}">${v}<span class="erp-tab-badge">${counts[k]}</span></button>`).join('');
+    work.innerHTML=`<div class="pd-panel" aria-label="商品列表"><div class="erp-tabs-bar"><div class="erp-tabs" role="tablist" aria-label="按商品状态筛选">${statusSelect}</div>${action('单据选品演示','nav',{kind:'pd-quiet pd-previewlink',glyph:'external-link',attrs:data('key','quote')})}</div><div class="pd-filters">
         ${searchField('catalogQuery',state.query,'搜索商品名称、编码、货号或型号')}
         ${select('catalogCategory',catOptions('全部分类'),state.category,'aria-label="筛选商品分类"')}
         ${action('清除筛选','reset',{kind:'pd-link'})}

@@ -227,9 +227,9 @@ window.createProblemOrderWorkspace = function(ctx) {
       : '';
     const paymentPanel = panel('赔付付款与实付记录', `<div class="od-panel-body fn-pd-info-body">
       ${po.compensationNote ? notice('赔付说明：' + safe(po.compensationNote)) : ''}
-      ${payments.length ? table(['付款单', '收款对象 / 银行 / 账号快照', ['锁定金额'], ['已付'], ['未付'], '状态', '操作'], paymentRowsHtml, '问题单关联赔付付款单') : empty(eff.needCompensation ? '尚未安排赔付付款单' : '本问题单无需赔付', eff.needCompensation ? '财务确认后，点击“赔付”手填收款户名、银行、账号与本次 CNY 金额；也可同步在付款管理“付款单”中执行。' : '仅记录损失，不生成待付款或资金支出。')}
+      ${payments.length ? table(['付款单', '收款对象 / 银行 / 账号快照', ['锁定金额'], ['已付'], ['未付'], '状态', '操作'], paymentRowsHtml, '问题单关联赔付付款单') : empty(eff.needCompensation ? '尚未安排赔付付款单' : '本问题单无需赔付', eff.needCompensation ? '财务确认后，点击“赔付”手填收款户名、银行、账号与本次 CNY 金额；也可同步在付款管理“订单赔付”或“付款汇总”中执行。' : '仅记录损失，不生成待付款或资金支出。')}
       ${paidLogsHtml}
-    </div>`, payActionBtn, '与付款管理“付款单”汇总共用同一付款记录与剩余额度；账号按文本保留前导零，不建立供应商档案或采购报销。');
+    </div>`, payActionBtn, '与付款管理“付款汇总”及“订单赔付”页签共用同一付款记录与剩余额度；账号按文本保留前导零，不建立供应商档案或采购报销。');
 
     const deductPanel = panel('例外扣除销售提成（责任记录）', `<div class="od-panel-body">
       ${eff.deductCommission
@@ -306,17 +306,67 @@ window.createProblemOrderWorkspace = function(ctx) {
     if (attachText) attachText.textContent = state.modal.attachments?.length ? state.modal.attachments.join('、') : '尚未添加附件';
   }
 
+  function syncOrderTrigger() {
+    if (state.modal?.kind !== 'finance-problem-form') return;
+    const fEl = dialog.querySelector('[data-problem-form]');
+    if (!fEl) return;
+    const orderId = state.modal.orderId || '';
+    const ord = store.orders.find(x => x.id === orderId) || null;
+    const hidden = fEl.querySelector('input[name="orderId"]');
+    if (hidden) hidden.value = orderId;
+    const triggerBtn = fEl.querySelector('[data-po="pick-order"]');
+    if (triggerBtn) {
+      triggerBtn.classList.toggle('is-selected', Boolean(ord));
+      triggerBtn.setAttribute('aria-invalid', 'false');
+      triggerBtn.title = ord ? `${ord.number} · ${ord.customer}` : '点击选择关联原订单';
+      triggerBtn.innerHTML = ctx.orderTriggerContent(ord, triggerBtn.disabled, '点击选择关联原订单…');
+    }
+  }
+
+  function openProblemOrderPicker() {
+    if (state.modal?.kind !== 'finance-problem-form') return;
+    const triggerBtn = dialog.querySelector('[data-po="pick-order"]');
+    if (triggerBtn?.disabled) return;
+    ctx.openOrderPicker({
+      orders: visibleOrders,
+      currentOrderId: state.modal.orderId || '',
+      title: '选择关联原订单',
+      subtitle: '一张问题单关联一张原订单，同一订单可建多张问题单；不复制或改写原订单（双击行可快速选用）。',
+      statusOptions: [['', '全部状态'], ['收款中', '收款中'], ['待完结', '待完结'], ['已完结', '已完结'], ['已取消', '已取消']],
+      metaUnit: '笔可选订单',
+      emptyTitle: '未找到符合条件的订单',
+      emptyHint: '请调整订单编号、客户名称或筛选条件后重试。',
+      tableLabel: '可选关联原订单列表',
+      statusColHeader: '状态 / 问题单',
+      statusSubtext: o => {
+        const count = PO.orderProblems(store, o.number).length;
+        return count ? `已关联 ${count} 张问题单` : '暂无问题单';
+      },
+      triggerSelector: '[data-po="pick-order"]',
+      onSelect: chosen => {
+        if (chosen !== (state.modal.orderId || '')) {
+          state.modal.orderId = chosen;
+          state.modalDirty = true;
+          syncOrderTrigger();
+          syncFormVisibility();
+          const errEl = dialog.querySelector('.od-dialog-error');
+          if (errEl) errEl.hidden = true;
+        }
+        dialog.querySelector('[data-po="pick-order"]')?.focus();
+      }
+    });
+  }
+
   function openForm(id = '') {
     if (!canEdit()) return;
     const po = id ? PO.find(store, id) : null;
     if (po && ['已关闭', '已作废'].includes(po.processStatus)) return;
-    const orders = visibleOrders();
     const lockedOrder = Boolean(po?.confirmed);
-    const defaultOrder = po ? store.orders.find(x => x.id === po.orderId) : orders[0];
-    const saleCur = defaultOrder?.currency || 'CNY';
+    const selectedOrder = po ? store.orders.find(x => x.id === po.orderId) : null;
+    const saleCur = selectedOrder?.currency || 'CNY';
     const att = po ? [...(po.attachments || [])] : [];
-    const orderSelect = select('关联原订单 *', 'orderId', [['', '请选择关联原订单'], ...orders.map(o => [o.id, `${o.number} · ${o.customer} · ${o.currency} · ${o.salesperson}`])], po?.orderId || '', lockedOrder ? 'disabled' : '');
-    const card1 = `<section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">1</span><div><h3>关联订单与问题描述</h3><p>一张问题单关联一张原订单，同一订单可建多张问题单；不复制或改写原订单</p></div></div></header><div class="fn-po-card-body"><div class="od-grid">${orderSelect}${select('问题类型 *', 'type', PO.TYPES.map(t => [t, t]), po?.type || '客诉折让')}<div class="od-wide fn-prb-order-banner" data-prb-order-info></div>${field('问题标题 *', 'title', po?.title || '', 'maxlength="128" placeholder="简明概括订单问题"')}${field('发现日期 *', 'discoveredDate', po?.discoveredDate || time().slice(0, 10), 'type="date"')}<label class="od-field od-wide"><span>问题描述 *</span><textarea name="description" rows="2" maxlength="1024" placeholder="描述具体异常事实">${safe(po?.description || '')}</textarea></label>${field('产生原因 *', 'reason', po?.reason || '', 'maxlength="512" placeholder="初始未明可填写“待核实”"')}${field('处理说明', 'handlingNote', po?.handlingNote || '', 'maxlength="1024" placeholder="当前跟进或协商处理结果"')}<div class="od-wide fn-proof"><span>问题附件（选填）</span><p data-prb-attachments>${safe(att.length ? att.join('、') : '尚未添加附件')}</p>${button('添加演示附件', 'add-attachment')}${att.length ? button('清空附件', 'clear-attachment', '', 'od-link od-danger') : ''}<small>仅用于交互演示；不要求上传汇兑或换汇证明。</small></div></div></div></section>`;
+    const orderControl = `<div class="od-field"><span>关联原订单 *</span><input type="hidden" name="orderId" value="${safe(po?.orderId || '')}"><button type="button" class="fn-po-order-trigger${selectedOrder ? ' is-selected' : ''}" data-po="pick-order" ${lockedOrder ? 'disabled' : ''} aria-haspopup="dialog" aria-label="选择关联原订单" title="${safe(selectedOrder ? `${selectedOrder.number} · ${selectedOrder.customer}` : '点击选择关联原订单')}">${ctx.orderTriggerContent(selectedOrder, lockedOrder, '点击选择关联原订单…')}</button>${lockedOrder ? '<small>问题单已财务确认，关联原订单已锁定。</small>' : ''}</div>`;
+    const card1 = `<section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">1</span><div><h3>关联订单与问题描述</h3><p>一张问题单关联一张原订单，同一订单可建多张问题单；不复制或改写原订单</p></div></div></header><div class="fn-po-card-body"><div class="od-grid">${orderControl}${select('问题类型 *', 'type', PO.TYPES.map(t => [t, t]), po?.type || '客诉折让')}<div class="od-wide fn-prb-order-banner" data-prb-order-info></div>${field('问题标题 *', 'title', po?.title || '', 'maxlength="128" placeholder="简明概括订单问题"')}${field('发现日期 *', 'discoveredDate', po?.discoveredDate || time().slice(0, 10), 'type="date"')}<label class="od-field od-wide"><span>问题描述 *</span><textarea name="description" rows="2" maxlength="1024" placeholder="描述具体异常事实">${safe(po?.description || '')}</textarea></label>${field('产生原因 *', 'reason', po?.reason || '', 'maxlength="512" placeholder="初始未明可填写“待核实”"')}${field('处理说明', 'handlingNote', po?.handlingNote || '', 'maxlength="1024" placeholder="当前跟进或协商处理结果"')}<div class="od-wide fn-proof"><span>问题附件（选填）</span><p data-prb-attachments>${safe(att.length ? att.join('、') : '尚未添加附件')}</p>${button('添加演示附件', 'add-attachment')}${att.length ? button('清空附件', 'clear-attachment', '', 'od-link od-danger') : ''}<small>仅用于交互演示；不要求上传汇兑或换汇证明。</small></div></div></div></section>`;
 
     const card2 = `<section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">2</span><div><h3>双币种损失与计损来源</h3><p>销售币种仅溯源、人民币进入经营核算；两种金额独立填写，无汇率、不换算、不相加</p></div></div></header><div class="fn-po-card-body"><div class="od-grid"><div class="od-field"><span data-prb-sale-label>销售币种损失（${safe(saleCur)} · 选填，仅溯源）</span><div class="od-price-entry fn-po-money-entry"><span class="od-price-prefix" data-prb-sale-prefix aria-hidden="true">${safe(saleCur)}</span><input name="saleLossAmount" value="${safe(po?.saleLossAmount ? rawMoney(po.saleLossAmount) : '')}" inputmode="decimal" placeholder="资料不足可留空（显示未记录）"></div><small>不要求与人民币损失存在固定换算比例。</small></div>${moneyInput('人民币损失金额（CNY）', 'cnyLossAmount', po && po.cnyLossAmount !== '' && po.cnyLossAmount != null ? rawMoney(po.cnyLossAmount) : '', '¥', 'inputmode="decimal" placeholder="非负金额，0 须显式填写"', '草稿可留空；确认时必须明确填写非负金额（0 须显式输入），不自动将空值转为 0。')}${select('计损来源 *', 'lossSourceType', [['new', '本次新增计损（全额计入经营结果）'], ['existing', '已在原订单成本／其他来源体现（不重复计损）'], ['mixed', '部分新增＋部分已体现']], po?.lossSourceType || 'new')}<div data-prb-mixed hidden>${moneyInput('本次新增计损金额（CNY）', 'newCnyLossAmount', po && po.newCnyLossAmount !== '' && po.newCnyLossAmount != null ? rawMoney(po.newCnyLossAmount) : '', '¥', 'inputmode="decimal" placeholder="非负金额，0 须显式填写"', '不能超过本问题人民币损失总额。')}</div><div class="od-wide" data-prb-existing-ref hidden>${field('已计损来源说明 *', 'existingSourceRef', po?.existingSourceRef || '', 'maxlength="256" placeholder="说明已在哪笔原订单成本、采购单或其他问题单中体现"')}</div><div class="od-wide">${field('人民币损失组成／核对说明', 'lossComposition', po?.lossComposition || '', 'maxlength="512" placeholder="说明赔付、补发等包含项，避免重复计损"')}</div></div></div></section>`;
 
@@ -327,6 +377,7 @@ window.createProblemOrderWorkspace = function(ctx) {
       : button('保存草稿', 'save-form', 'draft') + button('保存并提交处理', 'save-form', 'submit', 'od-primary');
     show('problem-form', po ? `编辑问题单 · ${po.id}` : '新建问题订单', `<form class="fn-po-form" data-problem-form novalidate>${card1}${card2}${card3}</form>`, footer, { id: po?.id || '', orderId: po?.orderId || '', attachments: att });
     syncFormVisibility();
+    dialog.querySelector('[data-po="pick-order"]:not(:disabled), [data-problem-form] select, [data-problem-form] input:not([type="hidden"])')?.focus();
   }
 
   function openConfirm(id) {
@@ -389,12 +440,12 @@ window.createProblemOrderWorkspace = function(ctx) {
     const summaryCard = `<section class="fn-po-card"><header class="fn-ex-card-head"><div class="fn-ex-doc-meta"><strong class="fn-ex-doc-id">${safe(po.id)}</strong><span>${safe(po.orderNumber)} · ${safe(po.customer)}</span>${tag(pay.status)}</div><span class="fn-po-count-badge">固定 CNY · 不建供应商档案</span></header><div class="fn-po-card-body fn-ex-summary-body"><div class="fn-ex-amount-grid fn-cm-4col"><div class="fn-ex-metric"><span>确认人民币损失</span><strong>${money(po.confirmed.cnyLossAmount)}</strong><small>已计入经营结果</small></div><div class="fn-ex-metric"><span>确认赔付总额</span><strong>${money(pay.confirmed)}</strong><small>属于损失组成</small></div><div class="fn-ex-metric"><span>有效已付净额</span><strong>${money(pay.paid)}</strong><small>实付不再次扣利润</small></div><div class="fn-ex-metric is-rem"><span>本次最多可安排</span><strong>${money(pay.unscheduled)}</strong><small>支持分笔支付</small></div></div></div></section>`;
 
     const modeOptions = canCash()
-      ? [['execute', '连贯确认实际出账（生成同源付款单并立即登记实付）'], ['schedule', '仅生成待执行付款单（进入付款管理“付款单”由财务执行）'], ['offline', '补记线下已赔付（一步补记实付流水，不再留待付款）']]
-      : [['schedule', '生成待执行付款单（进入付款管理“付款单”由财务执行）']];
+      ? [['execute', '连贯确认实际出账（生成同源付款单并立即登记实付）'], ['schedule', '仅生成待执行付款单（进入付款管理“订单赔付”及“付款汇总”由财务执行）'], ['offline', '补记线下已赔付（一步补记实付流水，不再留待付款）']]
+      : [['schedule', '生成待执行付款单（进入付款管理“订单赔付”及“付款汇总”由财务执行）']];
 
     const payForm = `<form class="fn-po-form" data-problem-pay-form novalidate>${summaryCard}
       <section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">1</span><div><h3>手填收款资料与本次赔付金额</h3><p>无需预先维护供应商档案；收款账号按文本原样保存，保留前导零，每笔实付留存快照</p></div></div></header><div class="fn-po-card-body"><div class="od-grid">${field('收款对象 / 户名 *', 'holder', po.customer, 'maxlength="128" placeholder="手填实际收款人或单位户名"')}${field('开户银行 *', 'bank', '', 'maxlength="128" placeholder="如 招商银行深圳分行"')}${field('收款账号 *', 'number', '', 'type="text" maxlength="128" placeholder="按文本保留前导零，如 00088123456"')}${moneyInput('本次人民币赔付金额（CNY） *', 'amount', rawMoney(pay.unscheduled), '¥', 'inputmode="decimal"', `最多可安排 ${money(pay.unscheduled)}，支持分笔支付。`)}</div></div></section>
-      <section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">2</span><div><h3>付款执行方式</h3><p>与付款管理“付款单”汇总共用同一单据与剩余额度，不进入采购报销、供应商应付或工资分类</p></div></div></header><div class="fn-po-card-body"><div class="od-grid"><div class="od-wide">${select('处理方式', 'execMode', modeOptions, canCash() ? 'execute' : 'schedule')}</div><div class="od-wide od-grid" data-prb-exec-section>${select('公司 CNY 付款账户 *', 'account', accounts, '')}<small class="fn-ex-hint od-wide" data-prb-acct-hint aria-live="polite"></small>${field('实际付款时间 *', 'time', time().replace(' ', 'T'), 'type="datetime-local"')}${field('付款备注', 'note', '', 'maxlength="512" placeholder="流水摘要或对账说明（选填）"')}<div class="od-wide fn-proof"><span>实际付款回单 *</span><p data-prb-proof>尚未添加回单凭证</p>${button('添加演示回单', 'pay-proof')}<small>仅用于交互演示，不发起网银代付。</small></div></div></div></div></section>
+      <section class="fn-po-card"><header class="fn-po-card-head"><div class="fn-po-card-title"><span class="fn-po-step">2</span><div><h3>付款执行方式</h3><p>与付款管理“付款汇总”及“订单赔付”页签共用同一单据与剩余额度，不进入员工报销、采购货款、员工薪资或代理佣金分类</p></div></div></header><div class="fn-po-card-body"><div class="od-grid"><div class="od-wide">${select('处理方式', 'execMode', modeOptions, canCash() ? 'execute' : 'schedule')}</div><div class="od-wide od-grid" data-prb-exec-section>${select('公司 CNY 付款账户 *', 'account', accounts, '')}<small class="fn-ex-hint od-wide" data-prb-acct-hint aria-live="polite"></small>${field('实际付款时间 *', 'time', time().replace(' ', 'T'), 'type="datetime-local"')}${field('付款备注', 'note', '', 'maxlength="512" placeholder="流水摘要或对账说明（选填）"')}<div class="od-wide fn-proof"><span>实际付款回单 *</span><p data-prb-proof>尚未添加回单凭证</p>${button('添加演示回单', 'pay-proof')}<small>仅用于交互演示，不发起网银代付。</small></div></div></div></div></section>
     </form>`;
     show('problem-pay', `问题订单赔付 · ${po.id}`, payForm, button('确认并实际出账', 'save-pay', '', 'od-primary'), { id, proof: '', transaction: 'PRBPAY-' + Date.now() });
     syncPayModal();
@@ -421,6 +472,7 @@ window.createProblemOrderWorkspace = function(ctx) {
     order: id => leave(() => showDetail(id, 'closing')),
     new: () => openForm(''),
     edit: id => openForm(id),
+    'pick-order': openProblemOrderPicker,
     confirm: openConfirm,
     pay: openPay,
     close: openClose,
@@ -443,16 +495,26 @@ window.createProblemOrderWorkspace = function(ctx) {
       const el = dialog.querySelector('[data-prb-proof]');
       if (el) el.textContent = state.modal.proof;
     },
-    'save-form': mode => submit(() => {
+    'save-form': mode => {
       const fEl = dialog.querySelector('[data-problem-form]');
-      const d = Object.fromEntries(new FormData(fEl));
-      const wasEdit = Boolean(state.modal.id);
-      const payload = { ...d, id: state.modal.id || '', orderId: d.orderId || state.modal.orderId, attachments: state.modal.attachments || [], submit: mode === 'submit' };
-      const saved = PO.save(store, payload, time(), actorName());
-      closeDialog(true);
-      openDetail(saved.id);
-      toast(wasEdit ? '问题单已更新。' : mode === 'submit' ? '问题单已创建并提交处理；尚未财务确认，未计入经营结果。' : '问题单草稿已保存。');
-    }, true),
+      const orderId = fEl?.querySelector('input[name="orderId"]')?.value || state.modal?.orderId || '';
+      if (!orderId) {
+        const triggerBtn = fEl?.querySelector('[data-po="pick-order"]');
+        if (triggerBtn) triggerBtn.setAttribute('aria-invalid', 'true');
+        modalError('请先选择关联的原订单。');
+        triggerBtn?.focus();
+        return;
+      }
+      submit(() => {
+        const d = Object.fromEntries(new FormData(fEl));
+        const wasEdit = Boolean(state.modal.id);
+        const payload = { ...d, id: state.modal.id || '', orderId: d.orderId || state.modal.orderId, attachments: state.modal.attachments || [], submit: mode === 'submit' };
+        const saved = PO.save(store, payload, time(), actorName());
+        closeDialog(true);
+        openDetail(saved.id);
+        toast(wasEdit ? '问题单已更新。' : mode === 'submit' ? '问题单已创建并提交处理；尚未财务确认，未计入经营结果。' : '问题单草稿已保存。');
+      }, true);
+    },
     'save-confirm': () => submit(() => {
       const d = Object.fromEntries(new FormData(dialog.querySelector('[data-problem-confirm]')));
       PO.confirm(store, state.modal.id, d, time(), actorName());
@@ -463,7 +525,7 @@ window.createProblemOrderWorkspace = function(ctx) {
       const mode = d.execMode || 'schedule';
       if (mode === 'schedule') {
         const p = PO.createPayment(store, state.modal.id, d, time(), actorName());
-        finish(`已生成待执行赔付付款单 ${p.id}，已同步进入付款管理“付款单”汇总；尚未扣减公司账户余额。`);
+        finish(`已生成待执行赔付付款单 ${p.id}，已同步进入付款管理“订单赔付”及“付款汇总”；尚未扣减公司账户余额。`);
         return;
       }
       if (!canCash()) throw Error('当前角色没有付款执行权限，请切换为财务或管理员角色。');

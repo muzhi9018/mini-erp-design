@@ -120,10 +120,8 @@
 #erp-order-prototype .fn-pd-meter { display:block;width:100%;height:5px;margin-top:10px;border-radius:999px;background:var(--border);overflow:hidden; }
 #erp-order-prototype .fn-pd-meter > i { display:block;height:100%;border-radius:999px;background:var(--action);transition:width .2s ease; }
 #erp-order-prototype .fn-pd-meter.is-emp > i { background:var(--success); }
+#erp-order-prototype .fn-pd-meter.is-prob > i { background:var(--warning); }
 #erp-order-prototype .fn-pay-stats { grid-template-columns:repeat(3,minmax(0,1fr)); }
-#erp-order-prototype .od-tabs button { display:inline-flex;align-items:center;gap:6px; }
-#erp-order-prototype .fn-tab-badge { display:inline-flex;align-items:center;justify-content:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--surface-muted);border:1px solid var(--border);color:var(--text-secondary);font-size:11px;font-weight:600;line-height:1;font-variant-numeric:tabular-nums; }
-#erp-order-prototype .od-tabs button[aria-pressed="true"] .fn-tab-badge { background:color-mix(in srgb,var(--action) 12%,var(--surface));border-color:color-mix(in srgb,var(--action) 28%,var(--border));color:var(--action); }
 #erp-order-prototype .fn-row-actions { display:inline-flex;align-items:center;gap:12px;flex-wrap:nowrap; }
 #erp-order-prototype .fn-type-meta { display:flex;align-items:center;gap:5px; }
 #erp-order-prototype .fn-type-inline { display:inline-flex;align-items:center;gap:6px;white-space:nowrap; }
@@ -357,6 +355,7 @@
 #erp-order-prototype .fn-po-dot.is-emp { background:var(--success); }
 #erp-order-prototype .fn-po-dot.is-comp { background:var(--action); }
 #erp-order-prototype .fn-po-dot.is-prob { background:var(--warning); }
+#erp-order-prototype .fn-po-dot.is-pay { background:var(--brand); }
 #erp-order-prototype .fn-po-inline-err { color:var(--danger);font-weight:500; }
 #erp-order-prototype .fn-po-footer-summary { margin-right:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-secondary);font-variant-numeric:tabular-nums;min-width:0; }
 #erp-order-prototype .fn-po-footer-summary strong { color:var(--text);font-size:14px;font-weight:650; }
@@ -599,7 +598,57 @@
 }
 #erp-order-prototype .fn-neg-amount { color:var(--danger); font-weight:600; }
 #erp-order-prototype .fn-cm-corr-note { margin:10px 0 0; padding:8px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface-muted); font-size:12px; line-height:1.5; color:var(--text-secondary); }
-#erp-order-prototype dialog:is([data-kind="finance-ledger"],[data-kind="finance-refund"]) { width:min(840px,calc(100vw - 32px));max-height:min(880px,calc(100dvh - 40px)); }
+#erp-order-prototype dialog:is([data-kind="finance-ledger"],[data-kind="finance-refund"]) { width:min(860px,calc(100vw - 32px));max-height:min(880px,calc(100dvh - 40px)); }
+#erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-head { padding:14px 22px;background:var(--surface); }
+#erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-head h2 { margin:0;font-size:18px;line-height:1.35;letter-spacing:-.02em;font-variant-numeric:tabular-nums; }
+#erp-order-prototype dialog[data-kind="finance-ledger"] .fn-po-close-btn { font-size:18px;line-height:1; }
+#erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-body { padding:16px 22px 18px;background:var(--background); }
+#erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-footer { padding:13px 22px;background:var(--surface);align-items:center;gap:10px; }
+#erp-order-prototype dialog[data-kind="finance-ledger"] .fn-po-card-head { padding:12px 18px; }
+#erp-order-prototype .fn-lg-hero.is-in { box-shadow:inset 0 3px 0 var(--success); }
+#erp-order-prototype .fn-lg-hero.is-out { box-shadow:inset 0 3px 0 var(--danger); }
+#erp-order-prototype .fn-lg-hero.is-zero { box-shadow:inset 0 3px 0 var(--border); }
+#erp-order-prototype .fn-lg-hero-body { display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;padding:15px 20px; }
+#erp-order-prototype .fn-lg-hero-amount { display:grid;gap:3px;min-width:0; }
+#erp-order-prototype .fn-lg-hero-amount > span { font-size:12px;color:var(--text-secondary); }
+#erp-order-prototype .fn-lg-amount-val { font-size:28px;line-height:1.18;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+#erp-order-prototype .fn-lg-amount-val.is-in { color:var(--success); }
+#erp-order-prototype .fn-lg-amount-val.is-out { color:var(--danger); }
+#erp-order-prototype .fn-lg-amount-val.is-zero { color:var(--text-secondary); }
+#erp-order-prototype .fn-lg-balance-box { display:grid;gap:2px;min-width:176px;padding:10px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface-muted);text-align:right;flex:none; }
+#erp-order-prototype .fn-lg-balance-box > span { font-size:12px;color:var(--text-secondary); }
+#erp-order-prototype .fn-lg-balance-box > strong { font-size:19px;line-height:1.25;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text); }
+#erp-order-prototype .fn-lg-rel-bar { display:flex;flex-wrap:wrap;gap:8px 20px;padding:10px 20px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--action) 4%,var(--surface-muted)); }
+#erp-order-prototype .fn-lg-rel-item { display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary); }
+#erp-order-prototype .fn-lg-rel-item .od-link { min-height:22px;padding:0;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-lg-rel-item > small { margin:0;font-size:12px;color:var(--text-secondary); }
+#erp-order-prototype .fn-lg-detail-body { display:grid;gap:14px;padding:14px 18px 16px; }
+#erp-order-prototype .fn-lg-kv-grid { display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px 18px;margin:0; }
+#erp-order-prototype .fn-lg-kv-grid > div { display:grid;gap:3px;min-width:0;align-content:start; }
+#erp-order-prototype .fn-lg-kv-grid dt { margin:0;font-size:12px;color:var(--text-secondary); }
+#erp-order-prototype .fn-lg-kv-grid dd { margin:0;font-size:13px;line-height:1.5;color:var(--text);overflow-wrap:anywhere; }
+#erp-order-prototype .fn-lg-note-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:12px;border-top:1px solid var(--border); }
+#erp-order-prototype .fn-lg-note-box { display:grid;gap:4px;align-content:start;padding:10px 14px;border:1px solid var(--border);border-radius:9px;background:var(--surface-muted);min-width:0; }
+#erp-order-prototype .fn-lg-note-label { display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:550;color:var(--text-secondary); }
+#erp-order-prototype .fn-lg-note-box > p { margin:0;font-size:13px;line-height:1.55;color:var(--text);overflow-wrap:anywhere;white-space:pre-wrap; }
+#erp-order-prototype .fn-ex-metric.is-warn { border-color:color-mix(in srgb,var(--warning) 35%,var(--border));background:color-mix(in srgb,var(--warning) 6%,var(--surface)); }
+#erp-order-prototype .fn-ex-metric.is-warn > strong { color:var(--warning); }
+#erp-order-prototype .fn-lg-refund-table { border-top:1px solid var(--border); }
+#erp-order-prototype .fn-lg-refund-empty { padding:0 18px 14px; }
 @media(max-width:800px) {
   #erp-order-prototype dialog:is([data-kind="finance-ledger"],[data-kind="finance-refund"]) { width:calc(100vw - 20px);max-height:calc(100dvh - 20px); }
+  #erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-head,
+  #erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-footer { padding:12px 16px; }
+  #erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-body { padding:14px 14px 18px; }
+  #erp-order-prototype .fn-lg-hero-body { padding:14px 16px;gap:12px; }
+  #erp-order-prototype .fn-lg-amount-val { font-size:24px; }
+  #erp-order-prototype .fn-lg-balance-box { width:100%;min-width:0;text-align:left; }
+  #erp-order-prototype .fn-lg-rel-bar { padding:10px 16px; }
+  #erp-order-prototype .fn-lg-detail-body { padding:14px 16px 16px;gap:14px; }
+  #erp-order-prototype .fn-lg-kv-grid { grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px; }
+  #erp-order-prototype .fn-lg-note-grid { grid-template-columns:minmax(0,1fr); }
+  #erp-order-prototype .fn-lg-refund-empty { padding:0 14px 14px; }
+}
+@media(max-width:520px) {
+  #erp-order-prototype .fn-lg-kv-grid { grid-template-columns:minmax(0,1fr); }
 }

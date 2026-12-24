@@ -2,41 +2,45 @@
 
 [需求设计文档索引](../README.md) · [财务管理与跨模块结算](finance-management-plan.md)
 
-原需求更新于 2026-12-11。本文描述现行设计交接目标，采购与供应商业务口径以[独立主需求](../purchasing-management/purchase-supplier-management-plan.md)为准；财务资金及订单自身规则分别见[财务需求](finance-management-plan.md)、[订单需求](../sales-management/order-management-plan.md)，跨模块顺序见[采购流程](../../workflows/purchase-to-payment.md)。
+2026-12-16 更新公司账户启账与资金流水范围。本文描述现行设计交接目标，采购与供应商业务口径以[独立主需求](../purchasing-management/purchase-supplier-management-plan.md)为准；财务资金及订单自身规则分别见[财务需求](finance-management-plan.md)、[订单需求](../sales-management/order-management-plan.md)，跨模块顺序见[采购流程](../../workflows/purchase-to-payment.md)。
 
-本轮只清理文档，不修改或验证 UI；页面入口、交互目标与实际原型完成状态分别记录。历史方案、演示与验证见[财务归档](../../history/finance-prototype-records.md)。
+历史方案、演示与验证见[财务归档](../../history/finance-prototype-records.md)。
 
 ## 页面范围与入口
 
 | 工作区入口 | 页面职责与交互目标 |
 | --- | --- |
-| [订单列表](../../../prototypes/index.html#order/list) | 正常完结、采购、成本、原最终利润；问题单只读关联摘要，不提供旧损失调整或提成退回 |
-| [问题订单](../../../prototypes/index.html#order/problem-orders) | 销售管理独立菜单；关联订单、问题原因、原币溯源、人民币损失与赔付，默认公司承担，见[问题订单需求](../sales-management/problem-order-management-plan.md) |
+| [订单列表](../../../prototypes/index.html#order/list) | 正常完结、采购、成本、原最终利润；列表操作列按状态与角色提供快捷入口（「详情」＋主操作＋「更多」菜单，提交后留在列表刷新）；问题单只读关联摘要，不提供旧损失调整或提成退回 |
+| [问题订单](../../../prototypes/index.html#order/problem-orders) | 销售管理独立菜单；新建／未确认编辑复用采购单的关联订单列表弹窗选单；记录问题原因、原币溯源、人民币损失与赔付，默认公司承担，见[问题订单需求](../sales-management/problem-order-management-plan.md) |
 | [收款账户](../../../prototypes/index.html#finance/accounts) | 服务商汇款资料与启停，历史收款保留快照 |
 | [收款审核](../../../prototypes/index.html#finance/reviews) | 核对原币收款、凭证与最后保存版本 |
 | [成本项配置](../../../prototypes/index.html#finance/cost-items) | 人工成本分类，保留系统采购成本项 |
-| [采购单](../../../prototypes/index.html#purchasing/purchases) | 明细、三种垫付方式、采购业务审批、拆分锁定、采购变更、验收及发票匹配 |
-| [报销单](../../../prototypes/index.html#finance/reimbursements) | 独立采购报销列表、财务核对、凭证补正、实付进度与回执；员工仅查看本人 |
-| [付款管理](../../../prototypes/index.html#finance/payments) | 保留四页签；付款单汇总展示“问题订单赔付”类型及来源回查，不另加赔付侧栏或报销核对 |
+| [采购单](../../../prototypes/index.html#purchasing/purchases) | 明细、三种垫付方式、采购业务审批、拆分锁定、采购变更、验收及发票匹配；列表操作列按状态与角色提供快捷入口（「详情」＋阶段主操作＋「更多」菜单，提交后留在列表刷新） |
+| [报销单](../../../prototypes/index.html#finance/reimbursements) | 独立采购报销列表、财务核对、凭证补正、实付进度与回执；列表操作列按状态与角色提供快捷入口（「详情」＋阶段主操作＋「更多」菜单，提交后留在列表刷新）；员工仅查看本人 |
+| [付款管理](../../../prototypes/index.html#finance/payments) | 默认打开「付款汇总」，其余页签依次为「员工报销」「采购货款」「订单赔付」「员工薪资」「代理佣金」；页签样式统一遵循 [统一页内页签](../../../DESIGN.md#33-统一页内页签tabs)。薪资与佣金各自筛选、统计和整单发放 |
 | [供应商](../../../prototypes/index.html#purchasing/suppliers) | 联系及收款资料、启停和历史快照；权限、建档必填、停用及收款资料修改时同步未付款单的确认交互见[供应商档案](../purchasing-management/suppliers.md) |
-| [公司账户](../../../prototypes/index.html#finance/company-accounts) | CNY 账户及期初、启停、余额核对与账户流水 |
-| [资金流水](../../../prototypes/index.html#finance/ledger) | 实际 CNY 收支、凭证、来源、更正及真实退回 |
+| [公司账户](../../../prototypes/index.html#finance/company-accounts) | CNY 账户及启停、确认期初与截止时点、期初调整、余额核对与账户流水 |
+| [资金流水](../../../prototypes/index.html#finance/ledger) | 直接显示统计、筛选和已入账流水列表。详情可查凭证、来源、更正及真实退回 |
 | [销售提成](../../../prototypes/index.html#finance/sales-commissions) | 逐单销售净提成、完结月份、计划发放月份、已发状态及关联工资单 |
 | [代理佣金](../../../prototypes/index.html#finance/agent-commissions) | 逐单代理转分 A1、公司分配 A2、佣金合计、两个月份及关联佣金结算单 |
 | [销售薪资](../../../prototypes/index.html#finance/payroll)、[代理发放](../../../prototypes/index.html#finance/agent-payouts) | 月度任务读取销售员基本工资自动生成，任务失败时手动补生成缺失工资；查看、复核及整单发放保留，代理佣金独立月结 |
+
+## 公司账户与资金流水
+
+2026-12-16 确认采用单列表。进入「资金流水」直接查账，不显示「正式流水」或「历史资金核对」页签。公司账户、资金流水及其他页面均不设历史资金迁移入口或专用授权。按账户核对银行余额、查看历次核对记录仍在公司账户详情办理。
 
 ## 按操作查交互
 
 | 功能需求 | 业务边界 |
 | --- | --- |
-| [客户收款与财务审核](receipt-review.md) | 订单详情登记原币付款，财务审核同一笔记录。只更新有效收款和订单进度。 |
+| [客户收款与财务审核](receipt-review.md) | 订单列表或订单详情登记原币付款，财务审核同一笔记录。只更新有效收款和订单进度。 |
 | [服务商收款账户](receipt-accounts.md) | 配置服务商提供的客户汇款账户，控制启停并保留历史收款快照。 |
 | [成本项配置与订单成本](order-costs.md) | 财务配置成本项。关联采购验收通过时计入订单成本，实付时记录公司支出。 |
-| [订单完结与独立入账](order-posting.md) | 在订单详情确认结算与成本。完结只保存预览，手动或满 10 个自然日入账才更新资金、计提并锁定。 |
-| [公司 CNY 账户与启账](company-accounts.md) | 维护内部账户、期初及余额，核对启账截止时间和历史收支，区分服务商收款账户。 |
+| [订单完结与独立入账](order-posting.md) | 在订单列表或订单详情确认结算与成本。完结只保存预览，手动或满 10 个自然日入账才更新资金、计提并锁定。 |
+| [公司 CNY 账户与启账](company-accounts.md) | 公司 CNY 账户按核定期初启账，保留期初调整和余额核对，与服务商收款账户分开维护。 |
 | [资金流水、更正与退款](funds-ledger.md) | 按业务动作核对公司资金，保留发生日和入账日，区分系统误录与真实退款。 |
-| [采购报销](purchase-reimbursements.md) | 采购审批通过后，按实际垫付生成报销单。财务核对凭证、金额及员工，通过后生成员工付款单，实付回写原报销。 |
-| [付款管理与供应商应付](payments.md) | 按已批准的来源生成付款单。员工报销与供应商直付共同核销一条采购应付，实付才出账。 |
+| [采购报销](purchase-reimbursements.md) | 报销管理独立维护报销单。F2 仅支持采购报销，按批准的实际垫付额自动生成报销单。财务核对凭证、金额及员工，通过后生成直接关联报销单的统一付款单，实付回写原报销。 |
+| [付款管理与供应商应付](payments.md) | 统一付款单直接关联来源单据。供应商应付按已审批采购单汇总，采购报销和供应商直付按实付净额共同核销，实付才出账。 |
 | [销售提成、代理佣金与利润计算](commissions.md) | 入账按订单快照计提。销售净提成和代理佣金分别查询，前者关联工资单，后者关联代理结算单。 |
 | [销售薪资与代理发放](monthly-payouts.md) | 按完结月归集已入账提成，次月 15 日分别整单发放。任务失败只补缺失工资，生成不出账。 |
 | [问题订单赔付](problem-compensation.md) | 按问题单确认额度执行 CNY 赔付。两个入口共用同一付款，实付扣余额，不重复计损。 |
@@ -50,6 +54,7 @@
 
 以下是设计验收目标，不表示原型已通过本轮检查。
 
+- 分别用财务和仅获流水查询授权的用户进入「资金流水」，均直接看到同一列表结构，无页签栏或历史登记操作。后者不显示余额及资金写入操作。仅获余额查询授权的用户不能进入流水页。按 [F05](company-accounts.md#财务验收) 验证启账和余额核对。
 - 采购 100 CNY＝员工已垫付 30＋公司直付供应商 70：报销核对后生成员工付款 30；供应商 70 按采购约定执行。两路实付共同核销同一应付，报销不重复增加供应商已收，成本按来源只计一次。
 - 服务商人民币结算 2,200，确认采购及其他成本 1,500＋100，提成前利润 600；按财务计划当前建议的 10%／20%／5% 基数算例，最终销售 48、代理 42、公司 510。中间精度与小额舍入目标统一见[提成计算](commissions.md)，亏损及零利润已确认销售／代理金额均为 0，分配基数的其余建议状态保持。
 - 未完结订单取消：销售收款审批全部作废留痕，内部账户不因该动作变化；采购独立继续或取消，可显式解除已取消订单关联，保留原资金和来源历史。
@@ -66,7 +71,7 @@
 
 现行验收目标见[财务验收索引](finance-management-plan.md#10-验收场景)、[采购与供应商主需求第 6 节](../purchasing-management/purchase-supplier-management-plan.md#6-验收口径) P01～P35，以及[订单验收](../sales-management/order-management-plan.md#设计验收口径)。审批前收款修改、停用代理不挂新单、手工采购两位小数、供应商未付款资料同步确认、完结后十天自动入账、入账前修改留痕／入账后锁定、亏损两类提成为零及次月 15 日发放均按现行文档交接，需后续分别验证。
 
-本轮仅检查文档一致性、引用、归档完整性及原型文件未变。此前本地模型、浏览器、布局、导航和 UI 测试结果均已移至[财务归档](../../history/finance-prototype-records.md)，不代表新规则已实现、已联调或已验收。
+此前本地模型、浏览器、布局、导航和 UI 测试结果均已移至[财务归档](../../history/finance-prototype-records.md)，不代表新规则已实现、已联调或已验收。
 
 ## 财务验收
 

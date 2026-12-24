@@ -147,10 +147,10 @@
     const items = list(store);
     const existing = d.id ? find(store, d.id) : null;
     if (existing && ['已关闭', '已作废'].includes(existing.processStatus)) fail('已关闭或已作废的问题单不可编辑。');
-    const orderId = existing ? existing.orderId : d.orderId;
+    if (existing && d.orderId && d.orderId !== existing.orderId && existing.confirmed) fail('已确认的问题单不能更换关联订单。');
+    const orderId = existing?.confirmed ? existing.orderId : (d.orderId || existing?.orderId);
     const o = store.orders.find(x => x.id === orderId);
     if (!o) fail('请先选择关联的原订单。');
-    if (existing && d.orderId && d.orderId !== existing.orderId && existing.confirmed) fail('已确认的问题单不能更换关联订单。');
     const title = String(d.title || '').trim();
     const discoveredDate = String(d.discoveredDate || '').trim();
     const description = String(d.description || '').trim();

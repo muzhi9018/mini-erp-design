@@ -22,6 +22,7 @@
 | --- | --- |
 | 项目约定与视觉总则 | [协作规范](AGENTS.md)、[设计系统](DESIGN.md)、[原型 UI 实施规范](DESIGN.md#附录-原型-ui-实施规范) |
 | 范围、页面与术语 | [产品概览](docs/product/overview.md)、[信息架构](docs/product/information-architecture.md)、[术语](docs/product/terminology.md) |
+| 开发落地与验收 | [分期执行方案](docs/decisions/delivery-plan.md)、[逐份需求与正式项目实现对照](docs/decisions/requirement-coverage.md) |
 | 商品与报价 | [商品需求](docs/requirements/product-management/product-management-design.md)、[报价需求](docs/requirements/sales-management/quotation-implementation-plan.md) |
 | 订单与取消 | [订单需求](docs/requirements/sales-management/order-management-plan.md)、[订单到完结](docs/workflows/order-to-completion.md) |
 | 采购与供应商 | [采购与供应商](docs/requirements/purchasing-management/purchase-supplier-management-plan.md)、[采购单 UI](docs/requirements/purchasing-management/purchase-ui-spec.md)、[采购流程](docs/workflows/purchase-to-payment.md) |

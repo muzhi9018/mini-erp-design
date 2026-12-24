@@ -121,7 +121,7 @@
     ];
     const state = {
         view:'list', scope:'personal', quote:null, template:null, draft:null, templateDraft:null,
-        quoteFilters:{query:'', start:'', end:'', status:'', page:1, size:10},
+        quoteFilters:{number:'', title:'', customer:'', start:'', end:'', status:'', page:1, size:10},
         templateFilters:{personal:{query:'', page:1, size:10}, public:{query:'', page:1, size:10}},
         paper:null, picker:null, modal:null
     };
@@ -208,7 +208,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     }
     const option = (value,label,current) => `<option value="${escape(value)}"${value === current ? ' selected' : ''}>${escape(label)}</option>`;
     const options = (items,current) => items.map(([key,label]) => option(key,label,current)).join('');
-    const search = (label,key,value) => `<label class="qt-search">${icon('search')}<input type="search" aria-label="${escape(label)}" data-bind="${key}" placeholder="${escape(label)}" value="${escape(value)}"></label>`;
+    const search = (label,key,value,cls = '',maxlength = 256) => `<label class="qt-search${cls ? ` ${cls}` : ''}">${icon('search')}<input type="search" aria-label="${escape(label)}" data-bind="${key}" placeholder="${escape(label)}" maxlength="${maxlength}" value="${escape(value)}"></label>`;
     const empty = (heading, copy, action = '') => `<div class="qt-empty"><span class="qt-empty-icon">${icon('file-search')}</span><h3>${escape(heading)}</h3>${copy ? `<p>${escape(copy)}</p>` : ''}${action}</div>`;
     const panel = content => `<section class="qt-panel qt-pad">${content}</section>`;
     const sectionHeading = (title, actions = '') => `<div class="qt-section"><h2>${escape(title)}</h2>${actions}</div>`;
@@ -249,21 +249,23 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     }
     function quoteResults() {
         const f = state.quoteFilters;
-        const query = f.query.trim().toLowerCase();
-        const records = quotes.filter(quote => !quote.deleted && [quote.title,quote.number,quote.customer.name].some(value => value.toLowerCase().includes(query)) && (!f.status || (f.status === 'generated') === quote.generated) && (!f.start || quote.date.slice(0,10) >= f.start) && (!f.end || quote.date.slice(0,10) <= f.end));
+        const number = f.number.trim().toLowerCase();
+        const title = f.title.trim().toLowerCase();
+        const customer = f.customer.trim().toLowerCase();
+        const records = quotes.filter(quote => !quote.deleted && (!number || quote.number.toLowerCase().includes(number)) && (!title || quote.title.toLowerCase().includes(title)) && (!customer || quote.customer.name.toLowerCase().includes(customer)) && (!f.status || (f.status === 'generated') === quote.generated) && (!f.start || quote.date.slice(0,10) >= f.start) && (!f.end || quote.date.slice(0,10) <= f.end));
         records.sort((a,b) => b.date.localeCompare(a.date));
         const pages = pager(records.length,f,'quote');
         const rows = slicePage(records,f).map(quote => {
             const ccy = currencyOf(quote);
             const total = calculate(quote).final;
-            return `<tr><td><button class="qt-title-button" type="button" data-act="detail" data-id="${quote.id}">${escape(quote.title)}</button><span class="qt-cell-sub qt-mono qt-muted">${escape(quote.number)}</span></td><td>${escape(quote.customer.name) || '<span class="qt-muted">—</span>'}</td><td class="qt-number">${dated(quote.date)}</td><td>${quoteStatus(quote)}</td><td class="qt-end qt-number"><strong>${money(total,ccy)}</strong>${currencyLine(total == null ? '' : ccy)}</td><td>${quoteActions(quote)}</td></tr>`;
+            return `<tr><td class="qt-mono qt-nowrap">${escape(quote.number)}</td><td><button class="qt-title-button" type="button" data-act="detail" data-id="${quote.id}">${escape(quote.title)}</button></td><td>${escape(quote.customer.name) || '<span class="qt-muted">—</span>'}</td><td class="qt-number">${dated(quote.date)}</td><td>${quoteStatus(quote)}</td><td class="qt-end qt-number qt-nowrap"><strong>${money(total,ccy)}</strong></td><td>${quoteActions(quote)}</td></tr>`;
         }).join('');
-        const headers = ths(['报价标题 / 单号','客户名称','报价时间','转单状态',['报价总额','qt-end'],['操作','qt-end']]);
+        const headers = ths(['单号','报价标题','客户名称','报价时间','转单状态',['报价总额','qt-end'],['操作','qt-end']]);
         return (rows ? table(headers,rows,'qt-list') : empty('没有符合条件的报价单','试试其他关键词或报价日期。')) + pages;
     }
     function renderList() {
         const filters = state.quoteFilters;
-        return heading('报价单列表','仅显示由你创建的报价单。',button('新建报价单','new',{look:'primary',glyph:'plus'})) + work(`<section class="qt-panel"><div class="qt-filters">${search('搜索单号、标题或客户名称','quote-query',filters.query)}<select aria-label="转单状态" data-bind="quote-status">${options([['','全部转单状态'],['open','未生成订单'],['generated','已生成订单']],filters.status)}</select>${window.ERPDateRange.render('报价日期',filters.start,filters.end)}${button('重置','reset-quotes',{look:'link'})}</div><div id="qt-quote-results" aria-live="polite">${quoteResults()}</div></section>`);
+        return heading('报价单列表','仅显示由你创建的报价单。',button('新建报价单','new',{look:'primary',glyph:'plus'})) + work(`<section class="qt-panel"><div class="qt-filters">${search('搜索单号','quote-number',filters.number,'qt-search-compact',16)}${search('搜索报价标题','quote-title',filters.title,'qt-search-compact',256)}${search('搜索客户名称','quote-customer',filters.customer,'qt-search-compact',256)}<select aria-label="转单状态" data-bind="quote-status">${options([['','全部转单状态'],['open','未生成订单'],['generated','已生成订单']],filters.status)}</select>${window.ERPDateRange.render('报价日期',filters.start,filters.end)}${button('重置','reset-quotes',{look:'link'})}</div><div id="qt-quote-results" aria-live="polite">${quoteResults()}</div></section>`);
     }
 
     function makeDraft() {
@@ -614,7 +616,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         const f = state.templateFilters[state.scope];
         const subtitle = state.scope === 'personal' ? '维护自己常用的报价标题、商品组合和折扣。' : '查看或维护 ERP 登录用户可套用的报价模板。';
         const tabs = Object.entries(scopeName).map(([scope,label]) => `<button type="button" role="tab" id="qt-template-tab-${scope}" aria-controls="qt-template-panel" aria-selected="${state.scope === scope}" data-act="template-scope" data-id="${scope}">${label}</button>`).join('');
-        return heading('报价模板',subtitle,button('新建模板','template-new',{look:'primary',glyph:'plus'}),{crumb:'报价模板'}) + work(`<section class="qt-panel"><div class="qt-template-tabs" role="tablist" aria-label="模板范围">${tabs}</div><div id="qt-template-panel" role="tabpanel" aria-labelledby="qt-template-tab-${state.scope}"><div class="qt-filters">${search('搜索模板名称或报价标题','template-query',f.query)}</div><div id="qt-template-results" aria-live="polite">${templateResults()}</div></div></section>`);
+        return heading('报价模板',subtitle,button('新建模板','template-new',{look:'primary',glyph:'plus'}),{crumb:'报价模板'}) + work(`<section class="qt-panel"><div class="qt-template-tabs erp-tabs erp-tabs-inset" role="tablist" aria-label="模板范围">${tabs}</div><div id="qt-template-panel" role="tabpanel" aria-labelledby="qt-template-tab-${state.scope}"><div class="qt-filters">${search('搜索模板名称或报价标题','template-query',f.query)}</div><div id="qt-template-results" aria-live="polite">${templateResults()}</div></div></section>`);
     }
     const templateRateError = value => value.trim() && foldValue(value) == null ? foldError : '';
     function templateFoldInput(key,value,label) {
@@ -687,7 +689,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     }
     function chooseTemplate(scope = state.modal?.scope || 'personal') {
         state.modal = {scope};
-        const tabs = `<div class="qt-row">${button('个人模板','choose-scope',{id:'personal',look:scope === 'personal' ? 'primary' : '',extra:`aria-pressed="${scope === 'personal'}"`})}${button('公共模板','choose-scope',{id:'public',look:scope === 'public' ? 'primary' : '',extra:`aria-pressed="${scope === 'public'}"`})}</div>`;
+        const tabs = `<div class="erp-tabs" role="tablist" aria-label="模板范围"><button type="button" role="tab" data-act="choose-scope" data-id="personal" aria-selected="${scope === 'personal'}">个人模板</button><button type="button" role="tab" data-act="choose-scope" data-id="public" aria-selected="${scope === 'public'}">公共模板</button></div>`;
         const records = templates.filter(t => t.scope === scope);
         const rows = records.map(t => `<tr><td><strong>${escape(t.name)}</strong><span class="qt-cell-sub qt-muted">${escape(t.title)} · ${t.rows.length} 行</span></td><td>${templateStatus(t)}</td><td class="qt-end">${button('套用','apply-template',{id:t.id,look:'link',disabled:!!templateHealth(t).issues})}</td></tr>`).join('');
         dialogContent('套用报价模板',`<div class="qt-stack">${tabs}${rows ? table(ths(['模板名称 / 报价标题','当前可用性',['操作','qt-end']]),rows) : empty('该范围暂无模板','')}</div>`,dialogButtons('','关闭'),850);
@@ -1038,7 +1040,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
             navigateSection('templates',scope);
             if (switching) root.querySelector(`#qt-template-tab-${scope}`).focus({preventScroll:true});
         },
-        'reset-quotes':() => { state.quoteFilters = {query:'', start:'', end:'', status:'', page:1, size:state.quoteFilters.size}; render(); },
+        'reset-quotes':() => { state.quoteFilters = {number:'', title:'', customer:'', start:'', end:'', status:'', page:1, size:state.quoteFilters.size}; render(); },
         'quote-page':id => { state.quoteFilters.page += Number(id); refreshResults('#qt-quote-results',quoteResults); },
         'template-page':id => { state.templateFilters[state.scope].page += Number(id); refreshResults('#qt-template-results',templateResults); },
         'reset-picker-filters':resetPickerFilters,
