@@ -83,7 +83,7 @@
     const people = (state.scene === 'empty' ? [] : scope.people).filter(item=>matches(item.name+' '+item.id,f.q) && (!f.status || item.status === f.status));
     const pages = Math.max(1,Math.ceil(people.length/6));
     f.page = Math.min(f.page,pages);
-    const query = `<form class="tm-filters" data-filter><label class="tm-search"><span>销售员姓名 / 档案 ID</span><input type="search" name="q" value="${safe(f.q)}" placeholder="输入销售员姓名或档案 ID"></label><label>状态<select name="status">${opt([['','全部状态'],['ENABLED','启用'],['DISABLED','停用']],f.status)}</select></label><div class="tm-actions"><button type="submit" class="tm-button tm-primary">查询</button>${button('重置','reset')}</div></form>`;
+    const query = `<form class="tm-filters erp-filters" data-filter><label><span>销售员姓名 / 档案 ID</span><input type="search" name="q" value="${safe(f.q)}" placeholder="输入销售员姓名或档案 ID"></label><label><span>状态</span><select name="status">${opt([['','全部状态'],['ENABLED','启用'],['DISABLED','停用']],f.status)}</select></label><div class="erp-filter-actions"><button type="submit" class="erp-filter-btn is-primary">查询</button><button type="button" class="erp-filter-btn" data-action="reset">重置</button></div></form>`;
     let body;
     if (state.scene === 'loading') body = `<div class="tm-empty" role="status" aria-busy="true"><h2>正在加载我的销售…</h2>${button('完成加载演示','retry')}</div>`;
     else if (state.scene === 'error') body = empty('销售列表加载失败','查询尚未完成，请重新加载；这不表示没有绑定销售员。',button('重新加载','retry'));
@@ -93,7 +93,7 @@
   }
   function filters() {
     const f = state.filters[state.kind];
-    return `<form class="tm-filters" data-filter><label class="tm-search"><span>${isSales() ? '姓名' : '名称'} / 电话</span><input name="q" value="${safe(f.q)}" placeholder="输入姓名或联系电话" type="search"></label><label>状态<select name="status">${opt([['','全部状态'],['ENABLED','启用'],['DISABLED','停用']],f.status)}</select></label>${isSales() ? `<label>所属代理<select name="agent">${opt([['','全部代理'],['none','未关联代理'],...store.agents.map(a=>[a.id,`${a.name} · ${a.id}${a.status !== 'ENABLED' ? '（停用）' : ''}`])], f.agent)}</select></label>` : ''}<label>关联账号<select name="account">${opt([['','全部'],['yes','已关联'],['no','未关联']],f.account)}</select></label><div class="tm-actions"><button type="submit" class="tm-button tm-primary">查询</button><button type="button" class="tm-button" data-action="reset">重置</button></div></form>`;
+    return `<form class="tm-filters erp-filters" data-filter><label><span>${isSales() ? '姓名' : '名称'} / 电话</span><input name="q" value="${safe(f.q)}" placeholder="输入姓名或联系电话" type="search"></label><label><span>状态</span><select name="status">${opt([['','全部状态'],['ENABLED','启用'],['DISABLED','停用']],f.status)}</select></label>${isSales() ? `<label><span>所属代理</span><select name="agent">${opt([['','全部代理'],['none','未关联代理'],...store.agents.map(a=>[a.id,`${a.name} · ${a.id}${a.status !== 'ENABLED' ? '（停用）' : ''}`])], f.agent)}</select></label>` : ''}<label><span>关联账号</span><select name="account">${opt([['','全部'],['yes','已关联'],['no','未关联']],f.account)}</select></label><div class="erp-filter-actions"><button type="submit" class="erp-filter-btn is-primary">查询</button><button type="button" class="erp-filter-btn" data-action="reset">重置</button></div></form>`;
   }
   function renderList() {
     const f = state.filters[state.kind];

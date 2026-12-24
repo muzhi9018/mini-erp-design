@@ -203,11 +203,11 @@
     const counts = {'':products.length,ENABLED:0,DISABLED:0};
     products.forEach(p=>counts[p.status]++);
     const statusSelect = [['','全部商品'],['ENABLED','已启用'],['DISABLED','已停用']].map(([k,v])=>`<button type="button" role="tab" data-action="filter-status" ${data('key',k)} aria-selected="${state.status===k}">${v}<span class="erp-tab-badge">${counts[k]}</span></button>`).join('');
-    work.innerHTML=`<div class="pd-panel" aria-label="商品列表"><div class="erp-tabs-bar"><div class="erp-tabs" role="tablist" aria-label="按商品状态筛选">${statusSelect}</div>${action('单据选品演示','nav',{kind:'pd-quiet pd-previewlink',glyph:'external-link',attrs:data('key','quote')})}</div><div class="pd-filters">
-        ${searchField('catalogQuery',state.query,'搜索商品名称、编码、货号或型号')}
-        ${select('catalogCategory',catOptions('全部分类'),state.category,'aria-label="筛选商品分类"')}
-        ${action('清除筛选','reset',{kind:'pd-link'})}
-      </div><div id="pd-results"></div></div>`;
+    work.innerHTML=`<div class="pd-panel" aria-label="商品列表"><div class="erp-tabs-bar"><div class="erp-tabs" role="tablist" aria-label="按商品状态筛选">${statusSelect}</div>${action('单据选品演示','nav',{kind:'pd-quiet pd-previewlink',glyph:'external-link',attrs:data('key','quote')})}</div><form class="erp-filters" data-filter="catalog">
+        <label><span>关键词</span><input type="search" name="catalogQuery" value="${safe(state.query)}" placeholder="搜索商品名称、编码、货号或型号" autocomplete="off"></label>
+        <label><span>商品分类</span>${select('catalogCategory',catOptions('全部分类'),state.category,'aria-label="筛选商品分类"')}</label>
+        <div class="erp-filter-actions"><button type="submit" class="erp-filter-btn is-primary">查询</button><button type="button" class="erp-filter-btn" data-action="reset">重置</button></div>
+      </form><div id="pd-results"></div></div>`;
     renderProductResults();
   }
   function renderProductResults() {
@@ -356,7 +356,7 @@
       <div class="pd-record-actions pd-record-actions-start">${action('查看分类商品','category-products',{kind:'pd-link',attrs:data('key',c.id)})}${action('删除分类','category-del',{kind:'pd-link pd-link-danger',attrs:data('key',c.id)})}</div>`:blank('选择分类','创建顶级分类后即可维护下级分类。')}</section></div>`;
   }
   function unitView() {
-    work.innerHTML=`<div class="pd-panel"><div class="pd-filters">${searchField('unitQuery',state.unitQuery,'搜索单位名称或编码')}</div><div id="pd-unit-results"></div></div>`;
+    work.innerHTML=`<div class="pd-panel"><form class="erp-filters" data-filter="units"><label><span>单位名称 / 编码</span><input type="search" name="unitQuery" value="${safe(state.unitQuery)}" placeholder="搜索单位名称或编码" autocomplete="off"></label><div class="erp-filter-actions"><button type="submit" class="erp-filter-btn is-primary">查询</button><button type="button" class="erp-filter-btn" data-action="reset-units">重置</button></div></form><div id="pd-unit-results"></div></div>`;
     renderUnits();
   }
   function unitReferences(u) {
@@ -1544,8 +1544,6 @@
       }
       return;
     }
-    if(state.page==='catalog'&&el.name==='catalogQuery') {state.query=el.value;state.pageNum=1;renderProductResults();return;}
-    if(state.page==='units'&&el.name==='unitQuery') {state.unitQuery=el.value;renderUnits();return;}
     if(!modal&&state.page==='new'&&el.name) {
       const d=state.draft;
       if(el.dataset.dim) {
@@ -1556,10 +1554,24 @@
     }
   }
   root.addEventListener('input',input);
+  root.addEventListener('submit',event=>{
+    const form=event.target.closest('form[data-filter]');
+    if(!form) return;
+    event.preventDefault();
+    const values=Object.fromEntries(new FormData(form));
+    if(form.dataset.filter==='catalog') {
+      state.query=values.catalogQuery||'';
+      state.category=values.catalogCategory||'';
+      state.pageNum=1;
+      renderProductResults();
+    } else if(form.dataset.filter==='units') {
+      state.unitQuery=values.unitQuery||'';
+      renderUnits();
+    }
+  });
   root.addEventListener('change',event=>{
     const el=event.target;
     if(el.name==='images') return uploadFiles(el);
-    if(el.name==='catalogCategory') {state.category=el.value;state.pageNum=1;renderProductResults();return;}
     if(el.name==='pageSize') {state.pageSize=Number(el.value);state.pageNum=1;renderProductResults();return;}
     if(modal?.type==='picker'&&['pickerProduct','pickerCategory'].includes(el.name)) {
       const f=modal.picker;
@@ -1659,6 +1671,7 @@
       case 'hide-toast': toast.hidden=true;return;
       case 'filter-status': state.status=key;state.pageNum=1;render();return;
       case 'reset': state.query='';state.category='';state.status='';state.pageNum=1;render();return;
+      case 'reset-units': state.unitQuery='';render();return;
       case 'pager': state.pageNum+=Number(key);renderProductResults();return;
       case 'category-select': state.catId=key;render();return;
       case 'category-fold':

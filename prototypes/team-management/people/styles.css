@@ -16,9 +16,7 @@
 #erp-team-prototype .tm-text { border:0; padding:0; min-height:30px; color:var(--action); background:transparent; }
 #erp-team-prototype .tm-text:hover { background:transparent; text-decoration:underline; }
 #erp-team-prototype .tm-danger, #erp-team-prototype .tm-field-error { color:var(--danger); }
-#erp-team-prototype .tm-filters { display:flex; flex-wrap:wrap; align-items:end; gap:16px; padding:20px 22px; background:var(--surface); border:1px solid var(--border); border-radius:12px; margin-bottom:16px; }
-#erp-team-prototype .tm-filters label { min-width:136px; flex:1; max-width:240px; display:grid; gap:5px; font-size:12px; color:var(--text-secondary); }
-#erp-team-prototype .tm-filters .tm-search { flex:1.6; max-width:340px; min-width:220px; }
+#erp-team-prototype .tm-filters { background:var(--surface); border:1px solid var(--border); border-radius:12px; margin-bottom:16px; }
 #erp-team-prototype input, #erp-team-prototype select, #erp-team-prototype textarea { width:100%; min-width:0; border:1px solid var(--border); background:var(--surface); color:var(--text); border-radius:8px; padding:7px 11px; font-size:13px; min-height:36px; line-height:20px; }
 #erp-team-prototype select { padding-right:32px; appearance:none; background-image:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="12" height="12" viewBox="0 0 12 12"%3E%3Cpath d="m3 4 3 3 3-3" fill="none" stroke="%23858b93" stroke-width="1.4" stroke-linecap="round"/%3E%3C/svg%3E'); background-repeat:no-repeat; background-position:right 12px center; }
 #erp-team-prototype input::placeholder { color:var(--text-secondary); opacity:.8; }
@@ -131,13 +129,9 @@
 @media (max-width:1100px) {
   #erp-team-prototype .tm-detail-grid { grid-template-columns:1fr; }
   #erp-team-prototype .tm-detail-grid .tm-panel:first-child .tm-metadata { grid-template-columns:repeat(2,minmax(0,1fr)); }
-  #erp-team-prototype .tm-filters label { max-width:none; }
 }
 @media (max-width:800px) {
   #erp-team-prototype .tm-content { padding:16px 16px 24px; }
-  #erp-team-prototype .tm-filters { padding:16px; gap:12px; }
-  #erp-team-prototype .tm-filters label, #erp-team-prototype .tm-filters .tm-search { min-width:calc(50% - 8px); max-width:none; }
-  #erp-team-prototype .tm-filters .tm-search { flex-basis:100%; }
   #erp-team-prototype .tm-form-grid, #erp-team-prototype .tm-metadata, #erp-team-prototype .tm-detail-grid .tm-panel:first-child .tm-metadata { grid-template-columns:1fr; }
   #erp-team-prototype .tm-form-grid { gap:20px; }
   #erp-team-prototype .tm-editor .tm-panel { padding:20px 16px; }

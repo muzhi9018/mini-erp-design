@@ -103,6 +103,25 @@
 - **放置位置**：面板外页签（如付款管理、订单详情）置于页面背景之上，底部距下方内容 `16px`～`20px`；面板内页签（如商品档案、报价模板）置于业务面板顶部并左右留白 `16px`～`22px`，以自身 `1px` 底线自然衔接下方筛选区或正文。
 - **语义与响应式**：使用 `role="tablist"`、`role="tab"` 与 `aria-selected`，支持键盘方向键切换与可见焦点；窄屏（`≤800px`）按业务需要换行或容器内横向滚动，不撑宽整页；深浅主题统一随公共 Token 切换。
 
+### 3.4 统一列表条件筛选
+
+所有业务列表页（商品、报价、订单、问题订单、采购、供应商、财务与团队管理）的条件筛选区统一以订单列表为基准，共用 [filters.css](prototypes/_shared/styles/filters.css) 的 `.erp-filters`、`.erp-filter-actions` 与 `.erp-filter-btn`；本节优先于各模块此前分散的筛选栏写法。
+
+- **网格与宽度**：采用等宽 CSS Grid 布局（`padding: 20px 22px`，`gap: 14px 16px`，底部对齐），桌面宽屏（`>1560px`）5 列、中等桌面（`≤1560px`）4 列、较窄桌面（`≤1240px`）3 列；窄屏（`≤800px`）2 列（`padding: 16px; gap: 12px`），日期区间与操作按钮组各自跨整行。所有输入框、下拉框及日期区间在同一列表页内严格等宽，不按字段类型设置不同 `max-width`。
+- **标签与控件**：每个条件均使用上置标签（`12px/18px`、`font-weight: 500`、`--text-secondary`、距控件 `5px`）；输入框、下拉框与日期区间统一高 `36px`、圆角 `8px`、`1px solid var(--border)`、内边距 `7px 11px`、字号 `13px/20px`；日期区间保留上方标题（不再隐藏）。
+- **查询与重置**：所有列表筛选区统一以 `<form class="erp-filters" data-filter>` 呈现，末尾配备 `.erp-filter-actions` 按钮组，包含主按钮「查询」（`type="submit"`，`--action` 底、`--surface` 字）和次按钮「重置」（`type="button"`，`--surface` 底、`--border` 边框），统一通过点击「查询」或回车提交筛选、点击「重置」清空筛选条件。
+
+### 3.5 统一业务数据表格与列表行高
+
+所有主业务列表页（商品、报价、订单、问题订单、采购、供应商、财务与团队管理）的常规数据表格共用 [table.css](prototypes/_shared/styles/table.css)；本节优先于各模块此前分散的单元格内边距与表头字重写法，参考 Apple 桌面应用的排版层级、空间对齐与克制分隔原则。
+
+- **表头基准**：统一高 `40px`（`padding: 11px 16px`，首尾列外侧 `22px` 与上方筛选区及面板标题垂直对齐），文字 `12px/18px`、字重 `500`、字距 `0.01em`、`--text-secondary` 文字与 `--surface-muted` 背景，上下 `1px solid var(--border)` 明确区分表头与数据区。
+- **数据行自适应两档（不设裁切内容的死高度）**：统一单元格 `padding: 13px 16px`（首尾列外侧 `22px`）、正文 `13px/20px`，垂直居中，按内容形态自然形成清晰的两档节奏：
+  - **单行列表**（如报价单、报价模板、商品分类、计量单位、账户、成本项、资金流水）：纯文字及状态胶囊（统一整数 `20px` 高：`12px/16px`、`padding: 2px 8px`）单行自然行高为整数 `47px`；含行内描边按钮（如「转为订单」，紧凑高 `28px`）时自然行高为 `55px`，同行文字链接与按钮垂直居中对齐，兼顾桌面扫读密度与操作舒适度。
+  - **双行 / 带图复合列表**（如订单列表、采购单、团队档案、商品档案、公司账户、代理佣金）：单元格内副行（`small`）统一 `12px/18px`、`--text-secondary`、距主行 `2px` 紧耦合，行内文字链接不继承 `30–36px` 按钮最小高度，双行自然行高为整数 `67px`（含进度条等三层信息时随内容自然增高至 `75px`，商品档案含 `42 × 42px` 缩略图约 `69px`）。
+- **分隔线与悬停反馈**：数据行间使用柔和的 `1px solid color-mix(in srgb, var(--border) 78%, transparent)`，末行无底边；行悬停采用 `color-mix(in srgb, var(--text) 3.2%, var(--surface))` 与 `120ms ease-out` 过渡（尊重 `prefers-reduced-motion: reduce`）。
+- **窄屏与特殊例外**：视口 `≤800px` 时收紧为表头 `10px 12px`、数据行 `11px 12px`、首尾列 `16px`（与窄屏筛选区左边缘对齐）。弹窗内子表采用紧凑档（表头 `36px`、`padding: 9px 12px`，首尾 `16px`）；**公共选品 SKU 表**继续保持固定表头 `40px`、行高 `76px`（防无图或加载失败跳动）；**采购选订单弹窗表**（`.fn-po-picker-table`）、**报价／订单编辑页 Grid 明细**及**客户版预览**保留各自既有规则，后续特殊场景按需补充例外。
+
 ## 4. 组件
 
 | 组件 | 默认约定 |
@@ -111,7 +130,7 @@
 | Input / Select | 常规外框高 `36px`、边框 `1px`、圆角 `8px`；标签与控件间距 `5px` |
 | 日期／时间区间 | 沿用 [Ant Design RangePicker](https://ant.design/components/date-picker/#rangepicker)：一个 `36px` 高、`8px` 圆角的边框中显示起止日期与箭头，支持输入和清空。桌面相邻双月、范围连续高亮、两端选中色；窄屏单月联动。默认 `YYYY-MM-DD`，时间精度由具体需求决定，不拆成两个独立日期框。原型复用 `_shared` 下的 `date-range.js`／`date-range.css`，支持键盘选日、Esc、焦点恢复及错误反馈。 |
 | Form | 每项有可访问名称；数量精度、币种、校验错误显示在对应字段附近 |
-| Table / Pagination | 编码、状态、金额及操作可辨；金额与表头默认右对齐，报价编辑明细沿用第 3 节的左对齐例外，分页保留当前筛选上下文 |
+| Table / Pagination | 统一遵循 [3.5 统一业务数据表格与列表行高](#35-统一业务数据表格与列表行高)（表头 `40px`，单行约 `47–48px`，双行／带图约 `67–70px`）；编码、状态、金额及操作可辨，金额与表头默认右对齐，报价编辑明细沿用第 3 节的左对齐例外，分页保留当前筛选上下文 |
 | 订单／报价商品缩略图 | 优先 SKU 自身主图，缺失或加载失败时回退同一资料／快照中的商品主图，仍无图则显示固定占位；不回查当前主档替换历史图。两处选品缩略图 `48 × 48px`、正常行高 `76px`，共用 `product-selection.css`；订单编辑图片桌面使用 `120px` 宽、跨商品信息与行备注的等高区域，原图在框内等比居中，窄屏为 `72px` 方框；报价编辑图片在商品项容器宽 `>1100px` 时宽 `96px`、高至少 `96px` 并跨两行伸展，容器宽 `≤1100px` 时宽 `64px`；订单详情商品明细为 `48px`。图片保持比例，不因有图、缺图或加载失败改变选品行高。 |
 | Dialog | 常规宽 `520px`，正文超高时内部滚动，标题、关闭与底部操作可达；具体业务弹窗按页面规格 |
 | Drawer | 适合保留列表上下文的并行查看；进入与退出方向一致，关闭后回到触发位置 |
@@ -154,13 +173,13 @@
 | --- | --- |
 | 入口与外壳 | [prototypes/index.html](prototypes/index.html)、[prototypes/styles.css](prototypes/styles.css)、[prototypes/app.js](prototypes/app.js)；原生 HTML、普通 CSS、JavaScript IIFE、字符串模板与 DOM 事件委托，无构建步骤。 |
 | 公共基础层 | [tokens.css](prototypes/_shared/styles/tokens.css)、[base.css](prototypes/_shared/styles/base.css)；没有独立 `components/` 组件库目录，没有 Tailwind、CSS Modules、Sass 或 React／Ant Design 运行依赖。 |
-| 公共 UI | `_shared/styles/` 下的 `page-header.css`、`breadcrumb.css`、`date-range.css`、`product-selection.css`、`tabs.css`；`_shared/scripts/` 下的同名业务工具 `breadcrumb.js`、`date-range.js`、`product-selection.js`，分别暴露 `window.ERPBreadcrumb`、`window.ERPDateRange`、`window.ERPProductSelection`。页头与页签仅有 CSS，不存在 `page-header.js`／`tabs.js`。 |
+| 公共 UI | `_shared/styles/` 下的 `page-header.css`、`breadcrumb.css`、`date-range.css`、`product-selection.css`、`tabs.css`、`filters.css`、`table.css`；`_shared/scripts/` 下的同名业务工具 `breadcrumb.js`、`date-range.js`、`product-selection.js`，分别暴露 `window.ERPBreadcrumb`、`window.ERPDateRange`、`window.ERPProductSelection`。页头、页签、筛选区与表格仅有 CSS，不存在 `page-header.js`／`tabs.js`／`filters.js`／`table.js`。 |
 | 新增报价单 | [quotation/app.js](prototypes/sales-management/quotation/app.js) 中的报价编辑渲染与 [quotation/styles.css](prototypes/sales-management/quotation/styles.css)；根节点 `#erp-quote-prototype`，类前缀 `qt-`，动作 `data-act`，字段绑定 `data-bind`。 |
 | 订单与财务 | [order/app.js](prototypes/sales-management/order/app.js)、[order/styles.css](prototypes/sales-management/order/styles.css)、同目录 `model.js`、`mock-data.js`；共用 `#erp-order-prototype`，类前缀 `od-`，动作 `data-od`。 |
 | 财务闭环与最小采购 | [closure/app.js](prototypes/finance-management/closure/app.js)、同目录 `model.js`、`mock-data.js`、`styles.css`，采购审批付款另用 `procurement-model.js`／`procurement.js`；复用订单根节点与 `od-` 基础样式，局部类 `fn-`，动作 `data-fn`，由订单模块注入现有工具。 |
 | 团队档案 | [people/app.js](prototypes/team-management/people/app.js)、[people/styles.css](prototypes/team-management/people/styles.css)、同目录 `model.js`、`mock-data.js`；根节点 `#erp-team-prototype`，类前缀 `tm-`，动作 `data-action`。 |
 
-- CSS 按入口现有顺序加载：`tokens.css` → `base.css` → 各模块样式 → `breadcrumb.css` → `page-header.css` → `product-selection.css` → `date-range.css` → `tabs.css` → 外壳 `styles.css`。公共页头、面包屑、页签等后置规则负责覆盖模块旧声明。脚本使用 `defer`，公共工具先于使用它的模块，`model.js`／`mock-data.js` 先于模块 `app.js`，外壳路由脚本最后加载；沿用入口现有 `?v=…` 资源版本参数。
+- CSS 按入口现有顺序加载：`tokens.css` → `base.css` → 各模块样式 → `breadcrumb.css` → `page-header.css` → `product-selection.css` → `date-range.css` → `tabs.css` → `filters.css` → `table.css` → 外壳 `styles.css`。公共页头、面包屑、页签、列表筛选、数据表格等后置规则负责覆盖模块旧声明。脚本使用 `defer`，公共工具先于使用它的模块，`model.js`／`mock-data.js` 先于模块 `app.js`，外壳路由脚本最后加载；沿用入口现有 `?v=…` 资源版本参数。
 - 基础控件是原生 `button/input/select/textarea/table/dialog`；各模块已有 `button`／`btn`、`field`、`panel`、`table`、`empty` 模板函数，继续在对应模块内复用，不把它们描述成已安装的第三方组件库。日期区间仿 Ant Design RangePicker 交互，实际实现为公共原生组件。
 - 图标：外壳采用入口内的 SVG `symbol` 与 `<use href="#app-icon-…">`，`.app-icon` 为 `20 × 20px`、描边 `1.7`。报价采用 `i[data-lucide]`，入口从 `https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js` 异步加载，`lucide.createIcons({attrs:{width:16,height:16}})`；`iconText` 保留字符回退。订单／团队主要使用文字按钮，公共选品占位图和日历使用内联 SVG，不要求给每个按钮添加图标。
 

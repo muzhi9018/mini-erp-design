@@ -37,7 +37,6 @@
 #erp-order-prototype .od-filters { display:flex; align-items:end; gap:16px; flex-wrap:wrap; padding:20px 22px; }
 #erp-order-prototype .od-filters label { flex:1; min-width:125px; max-width:200px; font-size:12px; color:var(--text-secondary); display:grid; gap:5px; }
 #erp-order-prototype .od-filters label:first-child { flex:2; max-width:320px; min-width:220px; }
-#erp-order-prototype :is(.od-order-filters,.od-split-filters) > label:first-child { flex:1; min-width:150px; max-width:200px; }
 #erp-order-prototype input, #erp-order-prototype select, #erp-order-prototype textarea { width:100%; min-width:0; min-height:36px; padding:7px 11px; background:var(--surface); color:var(--text); border:1px solid var(--border); border-radius:8px; font-size:13px; line-height:20px; }
 #erp-order-prototype input[type=checkbox] { width:16px; min-height:16px; accent-color:var(--action); }
 #erp-order-prototype input[readonly], #erp-order-prototype select:disabled { background:var(--surface-muted); color:var(--text-secondary); }
@@ -145,7 +144,6 @@
 @media(max-width:1000px) { #erp-order-prototype .od-metadata { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:800px) { #erp-order-prototype .od-sku-filters { grid-template-columns:minmax(0,1fr); } #erp-order-prototype .od-sku-filters > button { justify-self:start; } #erp-order-prototype .od-panel-head:has(.od-product-currency) > .od-actions { width:100%; } #erp-order-prototype .od-product-currency { flex-basis:100%; margin-right:0; } #erp-order-prototype .od-product-currency .od-field { grid-template-columns:auto minmax(0,1fr); } }
 @media(max-width:800px) { #erp-order-prototype .od-work { padding:18px 16px 24px; } #erp-order-prototype .od-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:10px; } #erp-order-prototype .od-stat { padding:14px; } #erp-order-prototype .od-stat strong { font-size:20px; } #erp-order-prototype .od-grid { grid-template-columns:1fr; gap:16px; } #erp-order-prototype .od-filters { padding:16px; gap:12px; } #erp-order-prototype .od-filters label, #erp-order-prototype .od-filters label:first-child { min-width:0; max-width:none; flex:1 1 calc(50% - 12px); } #erp-order-prototype .od-filters label:first-child { flex-basis:100%; } #erp-order-prototype .od-panel-head { padding:16px; } #erp-order-prototype .od-panel-body { padding:0 16px 16px; } #erp-order-prototype .od-edit-line { padding:16px; } #erp-order-prototype .od-metadata { gap:18px 12px; } #erp-order-prototype .od-dialog-body { padding:16px; } }
-@media(max-width:800px) { #erp-order-prototype :is(.od-order-filters,.od-split-filters) > label:first-child { flex-basis:calc(50% - 12px); } #erp-order-prototype .od-order-filters .erp-date-range { flex-basis:100%; width:100%; } }
 @container order-lines (min-width:1240px) {
   #erp-order-prototype .od-edit-line .od-field > span:first-child { position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden; clip-path:inset(50%); white-space:nowrap; }
 }

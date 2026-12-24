@@ -51,7 +51,7 @@ window.createFinanceWorkspace = function(ctx) {
   const rules=()=>`<details class="fn-rules"><summary>本轮规则对齐说明</summary><p>D1：内部收入与入账统一采用「服务商人民币结算金额」，允许显式填写 0。D2：收款审核收齐且全部有效关联采购付款、验收、核票闭环且无变更／差异后方可完结。D3：按订单创建时冻结的有效身份及比例快照计提。D4：中间保留六位小数，最终销售、代理应得四舍五入到两位，公司最终利润按提成前利润减两类最终应得求差；亏损订单两类提成记录 0，正常处理。D5：提成归完结月份、次月 15 日整单全额发放，已有单据继续原单核对及支付。</p></details>`;
   function filter(extra='',withDates=false) {
     const v=state.filters[state.page];
-    return `<form data-filter class="od-filters">${field(state.page==='company-accounts'?'账户名称 / 账号':'业务单号 / 名称','query',v.query,'type="search"')}${field('往来对象 / 人员','party',v.party,'type="search"')}${extra}${withDates?window.ERPDateRange.render('实际发生日期',v.start,v.end):''}${state.page==='ledger'?`<div class="fn-booked-range">${window.ERPDateRange.render('系统入账日期',v.bookStart,v.bookEnd)}</div>`:''}<button type="submit" class="od-btn od-primary">查询</button>${btn('重置','reset')}</form>`;
+    return `<form data-filter class="erp-filters">${field(state.page==='company-accounts'?'账户名称 / 账号':'业务单号 / 名称','query',v.query,'type="search" placeholder="输入单号或名称"')}${field('往来对象 / 人员','party',v.party,'type="search" placeholder="输入往来对象或人员"')}${extra}${withDates?window.ERPDateRange.render('实际发生日期',v.start,v.end):''}${state.page==='ledger'?window.ERPDateRange.render('系统入账日期',v.bookStart,v.bookEnd):''}<div class="erp-filter-actions"><button type="submit" class="erp-filter-btn is-primary">查询</button><button type="button" class="erp-filter-btn" data-od="reset">重置</button></div></form>`;
   }
   function matches(query,party='',actual='',booked='') {
     const v=state.filters[state.page];

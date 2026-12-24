@@ -1,0 +1,135 @@
+/* 统一业务列表条件筛选规范（以订单列表为基准） */
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters {
+  display:grid;
+  grid-template-columns:repeat(5,minmax(0,1fr));
+  align-items:end;
+  gap:14px 16px;
+  padding:20px 22px;
+  border-bottom:0;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters > label {
+  display:grid;
+  gap:5px;
+  min-width:0;
+  max-width:none;
+  width:100%;
+  margin:0;
+  font-size:12px;
+  line-height:18px;
+  font-weight:500;
+  color:var(--text-secondary);
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters > label > span {
+  font-size:12px;
+  line-height:18px;
+  font-weight:500;
+  color:var(--text-secondary);
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters > label :is(input,select) {
+  width:100%;
+  min-width:0;
+  max-width:none;
+  height:36px;
+  min-height:36px;
+  padding:7px 11px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--surface);
+  color:var(--text);
+  font:13px/20px var(--font-sans);
+  box-shadow:none;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters > label select {
+  appearance:auto;
+  background-image:none;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters > label :is(input[readonly],select:disabled) {
+  background:var(--surface-muted);
+  color:var(--text-secondary);
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters > .erp-date-range {
+  flex:none;
+  width:100%;
+  min-width:0;
+  max-width:none;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters .erp-range-caption {
+  display:block;
+  font-size:12px;
+  line-height:18px;
+  font-weight:500;
+  color:var(--text-secondary);
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters > .erp-filter-actions {
+  display:flex;
+  align-items:center;
+  justify-content:flex-start;
+  gap:10px;
+  flex-wrap:nowrap;
+  min-width:0;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters .erp-filter-btn {
+  display:inline-flex;
+  align-items:center;
+  justify-content:center;
+  min-height:36px;
+  height:36px;
+  padding:7px 14px;
+  border:1px solid var(--border);
+  border-radius:8px;
+  background:var(--surface);
+  color:var(--text);
+  font:13px/20px var(--font-sans);
+  white-space:nowrap;
+  cursor:pointer;
+  box-shadow:none;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters .erp-filter-btn:hover:not(:disabled) {
+  background:var(--surface-muted);
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters .erp-filter-btn.is-primary {
+  background:var(--action);
+  border-color:var(--action);
+  color:var(--surface);
+  font-weight:600;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters .erp-filter-btn.is-primary:hover:not(:disabled) {
+  background:var(--action);
+  filter:brightness(.95);
+}
+
+@media(max-width:1560px) {
+  :is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+}
+
+@media(max-width:1240px) {
+  :is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters {
+    grid-template-columns:repeat(3,minmax(0,1fr));
+  }
+}
+
+@media(max-width:800px) {
+  :is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters {
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    padding:16px;
+    gap:12px;
+  }
+  :is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters > .erp-date-range,
+  :is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype) .erp-filters > .erp-filter-actions {
+    grid-column:1 / -1;
+  }
+}

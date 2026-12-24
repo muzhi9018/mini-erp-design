@@ -265,7 +265,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     }
     function renderList() {
         const filters = state.quoteFilters;
-        return heading('报价单列表','仅显示由你创建的报价单。',button('新建报价单','new',{look:'primary',glyph:'plus'})) + work(`<section class="qt-panel"><div class="qt-filters">${search('搜索单号','quote-number',filters.number,'qt-search-compact',16)}${search('搜索报价标题','quote-title',filters.title,'qt-search-compact',256)}${search('搜索客户名称','quote-customer',filters.customer,'qt-search-compact',256)}<select aria-label="转单状态" data-bind="quote-status">${options([['','全部转单状态'],['open','未生成订单'],['generated','已生成订单']],filters.status)}</select>${window.ERPDateRange.render('报价日期',filters.start,filters.end)}${button('重置','reset-quotes',{look:'link'})}</div><div id="qt-quote-results" aria-live="polite">${quoteResults()}</div></section>`);
+        return heading('报价单列表','仅显示由你创建的报价单。',button('新建报价单','new',{look:'primary',glyph:'plus'})) + work(`<section class="qt-panel"><form class="erp-filters" data-filter="quotes"><label><span>单号</span><input type="search" name="number" value="${escape(filters.number)}" placeholder="输入报价单号" maxlength="16" autocomplete="off"></label><label><span>报价标题</span><input type="search" name="title" value="${escape(filters.title)}" placeholder="输入报价标题" maxlength="256" autocomplete="off"></label><label><span>客户名称</span><input type="search" name="customer" value="${escape(filters.customer)}" placeholder="输入客户名称" maxlength="256" autocomplete="off"></label><label><span>转单状态</span><select name="status">${options([['','全部转单状态'],['open','未生成订单'],['generated','已生成订单']],filters.status)}</select></label>${window.ERPDateRange.render('报价日期',filters.start,filters.end)}<div class="erp-filter-actions"><button type="submit" class="erp-filter-btn is-primary">查询</button><button type="button" class="erp-filter-btn" data-act="reset-quotes">重置</button></div></form><div id="qt-quote-results" aria-live="polite">${quoteResults()}</div></section>`);
     }
 
     function makeDraft() {
@@ -616,7 +616,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         const f = state.templateFilters[state.scope];
         const subtitle = state.scope === 'personal' ? '维护自己常用的报价标题、商品组合和折扣。' : '查看或维护 ERP 登录用户可套用的报价模板。';
         const tabs = Object.entries(scopeName).map(([scope,label]) => `<button type="button" role="tab" id="qt-template-tab-${scope}" aria-controls="qt-template-panel" aria-selected="${state.scope === scope}" data-act="template-scope" data-id="${scope}">${label}</button>`).join('');
-        return heading('报价模板',subtitle,button('新建模板','template-new',{look:'primary',glyph:'plus'}),{crumb:'报价模板'}) + work(`<section class="qt-panel"><div class="qt-template-tabs erp-tabs erp-tabs-inset" role="tablist" aria-label="模板范围">${tabs}</div><div id="qt-template-panel" role="tabpanel" aria-labelledby="qt-template-tab-${state.scope}"><div class="qt-filters">${search('搜索模板名称或报价标题','template-query',f.query)}</div><div id="qt-template-results" aria-live="polite">${templateResults()}</div></div></section>`);
+        return heading('报价模板',subtitle,button('新建模板','template-new',{look:'primary',glyph:'plus'}),{crumb:'报价模板'}) + work(`<section class="qt-panel"><div class="qt-template-tabs erp-tabs erp-tabs-inset" role="tablist" aria-label="模板范围">${tabs}</div><div id="qt-template-panel" role="tabpanel" aria-labelledby="qt-template-tab-${state.scope}"><form class="erp-filters" data-filter="templates"><label><span>模板名称 / 报价标题</span><input type="search" name="query" value="${escape(f.query)}" placeholder="搜索模板名称或报价标题" autocomplete="off"></label><div class="erp-filter-actions"><button type="submit" class="erp-filter-btn is-primary">查询</button><button type="button" class="erp-filter-btn" data-act="reset-templates">重置</button></div></form><div id="qt-template-results" aria-live="polite">${templateResults()}</div></div></section>`);
     }
     const templateRateError = value => value.trim() && foldValue(value) == null ? foldError : '';
     function templateFoldInput(key,value,label) {
@@ -1003,9 +1003,20 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         const el = event.target;
         if (el.dataset.bind && (el.tagName === 'SELECT' || ['checkbox','radio'].includes(el.type))) bindInput(el);
     });
-    root.addEventListener('erp:date-range',event => {
-        Object.assign(state.quoteFilters,event.detail,{page:1});
-        refreshResults('#qt-quote-results',quoteResults);
+    root.addEventListener('submit',event => {
+        const form = event.target.closest('form[data-filter]');
+        if (!form) return;
+        event.preventDefault();
+        if (form.dataset.filter === 'quotes') {
+            if (!window.ERPDateRange.validate(form,true)) return;
+            const values = Object.fromEntries(new FormData(form));
+            Object.assign(state.quoteFilters,{number:values.number || '', title:values.title || '', customer:values.customer || '', status:values.status || '', start:values.start || '', end:values.end || '', page:1});
+            refreshResults('#qt-quote-results',quoteResults);
+        } else if (form.dataset.filter === 'templates') {
+            const values = Object.fromEntries(new FormData(form));
+            Object.assign(state.templateFilters[state.scope],{query:values.query || '', page:1});
+            refreshResults('#qt-template-results',templateResults);
+        }
     });
     root.addEventListener('keydown',event => {
         if (!event.target.matches('.qt-template-tabs [role="tab"]')) return;
@@ -1041,6 +1052,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
             if (switching) root.querySelector(`#qt-template-tab-${scope}`).focus({preventScroll:true});
         },
         'reset-quotes':() => { state.quoteFilters = {number:'', title:'', customer:'', start:'', end:'', status:'', page:1, size:state.quoteFilters.size}; render(); },
+        'reset-templates':() => { const f = state.templateFilters[state.scope]; f.query = ''; f.page = 1; render(); },
         'quote-page':id => { state.quoteFilters.page += Number(id); refreshResults('#qt-quote-results',quoteResults); },
         'template-page':id => { state.templateFilters[state.scope].page += Number(id); refreshResults('#qt-template-results',templateResults); },
         'reset-picker-filters':resetPickerFilters,

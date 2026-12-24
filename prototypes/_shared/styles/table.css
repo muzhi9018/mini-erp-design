@@ -1,0 +1,183 @@
+/* 统一业务数据表格与列表行高规范（桌面基准与苹果式排版层级） */
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) {
+  width:100%;
+  border-collapse:collapse;
+  text-align:left;
+  font-size:13px;
+  line-height:20px;
+}
+
+/* 表头：固定节奏约 40px，字重 500、微正字距、首尾 22px 与面板和筛选栏垂直对齐 */
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) thead th {
+  height:40px;
+  padding:11px 16px;
+  border-top:1px solid var(--border);
+  border-bottom:1px solid var(--border);
+  background:var(--surface-muted);
+  color:var(--text-secondary);
+  font-size:12px;
+  font-weight:500;
+  line-height:18px;
+  letter-spacing:0.01em;
+  vertical-align:middle;
+  white-space:nowrap;
+}
+
+/* 数据行：统一 13px 16px 内边距，单行自然约 47–48px，双行/带图自然约 67–70px */
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td {
+  padding:13px 16px;
+  border-bottom:1px solid color-mix(in srgb,var(--border) 78%,transparent);
+  color:var(--text);
+  font-size:13px;
+  line-height:20px;
+  vertical-align:middle;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) :is(th,td):first-child {
+  padding-inline-start:22px;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) :is(th,td):last-child {
+  padding-inline-end:22px;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody tr:last-child td {
+  border-bottom-color:transparent;
+}
+
+/* 单元格内主副双行紧耦合，保持行内亲密性与行间呼吸感 */
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td small {
+  margin-top:2px;
+  font-size:12px;
+  line-height:18px;
+  color:var(--text-secondary);
+}
+
+/* 表格内收款进度条上下间距均衡收紧 */
+#erp-order-prototype .od-tablewrap > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td .od-progress {
+  margin-top:4px;
+}
+
+/* 表格内文字链接按钮不沿用实体按钮的 30–36px 最小高度，避免撑坏单行/双行节奏 */
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td :is(.od-link,.tm-text,.qt-link,.pd-action.pd-link) {
+  min-height:0;
+  padding-block:0;
+  line-height:20px;
+}
+
+/* 表格内状态胶囊统一整数 20px 高（16px 行高 + 上下 2px 内边距），vertical-align:top 避免 inline-flex 基线对齐撑出小数像素 */
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td :is(.qt-status,.od-badge,.tm-badge,.pd-badge) {
+  display:inline-flex;
+  align-items:center;
+  padding:2px 8px;
+  font-size:12px;
+  line-height:16px;
+  vertical-align:top;
+}
+
+/* 表格内行级按钮采用紧凑高度，并与同行文字链接垂直居中对齐 */
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td :is(.qt-line-actions,.od-row-actions,.tm-row-actions,.pd-record-actions) {
+  align-items:center;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td :is(.qt-btn,.pd-action):not(.qt-icon-btn):not(.pd-icon):not(.pd-link) {
+  min-height:28px;
+  padding:3px 10px;
+  line-height:20px;
+}
+
+/* 悬停即时柔和反馈 */
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody tr {
+  transition:background-color 120ms ease-out;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+  :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody tr:hover {
+  background:color-mix(in srgb,var(--text) 3.2%,var(--surface));
+}
+
+/* 弹窗内子表采用紧凑档，保证一屏可见条目数 */
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype,#erp-product-dialog)
+  dialog :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) thead th {
+  height:36px;
+  padding:9px 12px;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype,#erp-product-dialog)
+  dialog :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td {
+  padding:9px 12px;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype,#erp-product-dialog)
+  dialog :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) :is(th,td):first-child {
+  padding-inline-start:16px;
+}
+
+:is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype,#erp-product-dialog)
+  dialog :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+  > table:not(.erp-sku-table):not(.fn-po-picker-table) :is(th,td):last-child {
+  padding-inline-end:16px;
+}
+
+/* 窄屏收敛水平内边距，与筛选区 16px 左边缘对齐 */
+@media (max-width:800px) {
+  :is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+    :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+    > table:not(.erp-sku-table):not(.fn-po-picker-table) thead th {
+    padding:10px 12px;
+  }
+
+  :is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+    :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+    > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td {
+    padding:11px 12px;
+  }
+
+  :is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+    :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+    > table:not(.erp-sku-table):not(.fn-po-picker-table) :is(th,td):first-child {
+    padding-inline-start:16px;
+  }
+
+  :is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+    :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+    > table:not(.erp-sku-table):not(.fn-po-picker-table) :is(th,td):last-child {
+    padding-inline-end:16px;
+  }
+}
+
+@media (prefers-reduced-motion:reduce) {
+  :is(#erp-product-demo,#erp-quote-prototype,#erp-order-prototype,#erp-team-prototype)
+    :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
+    > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody tr {
+    transition:none;
+  }
+}
