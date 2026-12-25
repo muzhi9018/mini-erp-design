@@ -15,11 +15,128 @@
   };
   const round = (value, divisor) => (value + divisor / 2n) / divisor;
   const sum = values => values.reduce((total, value) => total + BigInt(value), 0n);
-  const line = row => {
+  const neutralDiscount = () => ({ mode: 'none', value: '' });
+  const foldValue = input => {
+    const text = String(input ?? '').trim();
+    const match = /^(\d{1,2})(?:\.(\d{1,3}))?$/.exec(text);
+    if (!match) return null;
+    const scaled = BigInt(match[1]) * 1000n + BigInt((match[2] || '').padEnd(3, '0'));
+    return scaled <= 10000n ? scaled : null;
+  };
+  const foldNumber = input => {
+    const scaled = foldValue(input);
+    if (scaled == null) return '';
+    const fraction = String(scaled % 1000n).padStart(3, '0').replace(/0+$/, '');
+    return `${scaled / 1000n}${fraction ? `.${fraction}` : ''}`;
+  };
+  const foldText = input => {
+    const num = foldNumber(input);
+    return num ? `${num} 折` : '—';
+  };
+  const normalizeDiscount = discount => {
+    const mode = discount?.mode || 'none';
+    const raw = String(discount?.value ?? '').trim();
+    if (mode === 'none' || !raw) return neutralDiscount();
+    if (mode === 'rate') {
+      const normalized = foldNumber(raw);
+      return normalized ? { mode: 'rate', value: normalized } : neutralDiscount();
+    }
+    return { mode: 'amount', value: raw };
+  };
+  const discountTotal = (amount, discount, currency = 'CNY') => {
+    if (amount == null) return { value: null, error: '' };
+    const mode = discount?.mode || 'none';
+    const raw = String(discount?.value ?? '').trim();
+    if (mode === 'none' || !raw) return { value: amount, error: '' };
+    if (mode === 'rate') {
+      const fold = foldValue(raw);
+      return fold == null
+        ? { value: null, error: '折扣须为 0～10 折，最多三位小数。' }
+        : { value: round(amount * fold, 10000n), error: '' };
+    }
+    if (mode === 'amount') {
+      const input = decimal(raw, 2);
+      if (input == null || input > amount) {
+        return { value: null, error: `金额须为 ${formatCents(0n, currency)}～${formatCents(amount, currency)}，最多两位小数。` };
+      }
+      return { value: input, error: '' };
+    }
+    return { value: amount, error: '' };
+  };
+  const discountText = (discount, currency = 'CNY') => {
+    const mode = discount?.mode || 'none';
+    const raw = String(discount?.value ?? '').trim();
+    if (mode === 'none' || !raw) return '—';
+    if (mode === 'rate') return foldText(raw);
+    const input = decimal(raw, 2);
+    return input == null ? '—' : formatCents(input, currency);
+  };
+  const lineOriginal = row => {
     const qty = decimal(row.qty, row.scale, true), price = decimal(row.price, 6);
     return qty == null || qty <= 0n || price == null ? null : round(qty * price, 10n ** BigInt(row.scale + 4));
   };
-  const sale = draft => draft.quote ? BigInt(draft.quote.total) : draft.rows.some(row => line(row) == null) ? null : sum(draft.rows.map(line));
+  const lineCalc = (row, currency = 'CNY') => {
+    const original = lineOriginal(row);
+    const result = discountTotal(original, row.discount, currency);
+    return {
+      original,
+      value: result.value,
+      saved: original != null && result.value != null ? original - result.value : null,
+      error: result.error
+    };
+  };
+  const line = (row, currency = 'CNY') => lineCalc(row, currency).value;
+  const totals = draft => {
+    const currency = draft?.currency || 'CNY';
+    if (draft?.quote) {
+      const original = BigInt(draft.quote.original ?? draft.quote.total);
+      const subtotal = BigInt(draft.quote.subtotal ?? draft.quote.total);
+      const saleAmount = BigInt(draft.quote.total);
+      const lineDiscount = original - subtotal;
+      const orderDiscount = subtotal - saleAmount;
+      const hasDiscount = lineDiscount > 0n || orderDiscount > 0n
+        || Boolean(draft.quote.discountText && draft.quote.discountText !== '—')
+        || (draft.rows || []).some(r => r.discountText && r.discountText !== '—');
+      return {
+        lines: (draft.rows || []).map(r => {
+          const orig = r.originalAmount != null ? BigInt(r.originalAmount) : lineOriginal(r);
+          const deal = r.dealAmount != null ? BigInt(r.dealAmount) : orig;
+          return { original: orig, value: deal, saved: orig != null && deal != null ? orig - deal : 0n, error: '' };
+        }),
+        original,
+        lineDiscount,
+        subtotal,
+        orderDiscount,
+        orderDiscountError: '',
+        sale: saleAmount,
+        hasDiscount
+      };
+    }
+    const lines = (draft?.rows || []).map(row => lineCalc(row, currency));
+    const original = lines.some(item => item.original == null) ? null : sum(lines.map(item => item.original));
+    const subtotal = lines.some(item => item.value == null) ? null : sum(lines.map(item => item.value));
+    const orderResult = discountTotal(subtotal, draft?.discount, currency);
+    const saleAmount = orderResult.value;
+    const lineDiscount = original != null && subtotal != null ? original - subtotal : null;
+    const orderDiscount = subtotal != null && saleAmount != null ? subtotal - saleAmount : null;
+    const hasDiscount = Boolean(
+      (lineDiscount != null && lineDiscount > 0n)
+      || (orderDiscount != null && orderDiscount > 0n)
+      || (draft?.discount?.mode && draft.discount.mode !== 'none' && String(draft.discount.value ?? '').trim())
+      || (draft?.rows || []).some(r => r.discount?.mode && r.discount.mode !== 'none' && String(r.discount.value ?? '').trim())
+    );
+    return {
+      lines,
+      original,
+      lineDiscount,
+      subtotal,
+      orderDiscount,
+      orderDiscountError: orderResult.error,
+      sale: saleAmount,
+      hasDiscount
+    };
+  };
+  const sale = draft => totals(draft).sale;
   const tax = draft => {
     const total = sale(draft);
     if (draft.invoice === 'none') return 0n;
@@ -300,6 +417,7 @@
     source:'sku', sku:product.id, name:product.name, spec:product.spec, unit:product.unit,
     scale:product.scale, version:product.productVersion, skuVersion:product.skuVersion, stock:product.stock,
     qty:previous.qty ?? '1', note:previous.note ?? '',
+    discount:previous.discount ? structuredClone(previous.discount) : neutralDiscount(),
     price:product.currency === currency && product.price != null ? product.price : '',
     reference:product.price == null ? '无参考售价' : product.currency + ' ' + product.price,
     confirmed:true, snapshot:structuredClone(product)
@@ -321,7 +439,15 @@
       if (qty == null || qty <= 0n) errors[`qty-${i}`] = `数量须大于 0，最多 ${row.scale} 位小数。`;
       if (decimal(row.price,6) == null) errors[`price-${i}`] = '单价必填、非负，最多 14 位整数和 6 位小数。';
       if (!row.confirmed) errors[`confirm-${i}`] = '成交币种已变化，请核对本行单价并确认。';
+      if (!draft.quote) {
+        const calc = lineCalc(row, draft.currency);
+        if (calc.error) errors[`discount-${i}`] = calc.error;
+      }
     });
+    if (!draft.quote) {
+      const result = totals(draft);
+      if (result.orderDiscountError) errors.orderDiscount = result.orderDiscountError;
+    }
     if (tax(draft) == null) errors.taxInput = draft.invoice === 'rate' ? '税点须为 0～100，最多两位小数。' : '税额须非负，最多两位小数。';
     return errors;
   };
@@ -331,5 +457,5 @@
     const [year,month,day] = date.split('-');
     return `SO-${currency === 'TWD' ? Number(year) - 1911 : year}${month}${day}-${String(sequence).padStart(3,'0')}`;
   }
-  host.OrderModel = {decimal, round, sum, line, sale, tax, receipts, costs, status, bookingStatus, isOrderVisible, filterOrders, filterReviews, filterAccounts, receiptSource, canEditPendingReceipt, canCancelOrder, canMaintainNotes, editPendingReceipt, auditReceipt, cancelOrder, updateOrderNotes, customerRefundSummary, recordCustomerRefund, skuLine, settlement, validateDraft, number};
+  host.OrderModel = {decimal, round, sum, neutralDiscount, foldValue, foldNumber, foldText, normalizeDiscount, discountTotal, discountText, lineOriginal, lineCalc, line, totals, sale, tax, receipts, costs, status, bookingStatus, isOrderVisible, filterOrders, filterReviews, filterAccounts, receiptSource, canEditPendingReceipt, canCancelOrder, canMaintainNotes, editPendingReceipt, auditReceipt, cancelOrder, updateOrderNotes, customerRefundSummary, recordCustomerRefund, skuLine, settlement, validateDraft, number};
 })(typeof window === 'undefined' ? module.exports : window);

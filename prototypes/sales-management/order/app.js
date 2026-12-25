@@ -205,9 +205,47 @@
     const canCreate=canCreateOrder();
     return heading('订单列表','从成交到收款、成本、完结与独立入账，跟进每一张订单。',`${btn('报价转单','quote-picker','','',!canCreate)}${btn('新建订单','new','','od-primary',!canCreate)}`)+`<div class="od-work">${roleBanner}${stats}<section class="od-panel">${filters}${result.length ? table(['订单号 / 来源','客户','销售员 / 代理',['总售价 / 税金'],'生效收款 / 含税应收','状态 / 入账','创建时间','操作'],rows,'订单列表')+pages : empty(all.length ? '没有符合条件的订单' : '暂无订单',all.length ? '调整筛选条件后重新查询。' : '从报价创建，或选择已有商品、手动填写商品信息。',btn(all.length ? '重置筛选' : canCreate ? '新建订单' : '联系管理员绑定销售档案',all.length ? 'reset' : 'new','','',!all.length&&!canCreate))}</section><p class="od-muted">订单售价与收款按订单币种展示；内部成本、结算与利润统一 CNY。不同币种不合计。</p>${demo()}</div>`;
   }
-  const summary = draft => {
-    const sale = M.sale(draft), tax = M.tax(draft);
-    return `<div class="od-summary"><div><span>总售价${draft.quote ? ' · 原报价优惠后' : ''}</span><span>${money(sale,draft.currency)}</span></div><div><span>税金${draft.invoice === 'rate' ? ` · ${safe(draft.taxInput || '—')}%` : ''}</span><span>${money(tax,draft.currency)}</span></div><div><span>订单应收</span><span>${money(sale == null || tax == null ? null : sale + tax,draft.currency)}</span></div></div>`;
+  const currencySymbol = currency => currency === 'TWD' ? 'NT$' : '¥';
+  const symbolMoney = (value, currency = 'CNY') => {
+    if (value == null) return '—';
+    const n = BigInt(value), a = n < 0n ? -n : n;
+    return `${n < 0n ? '− ' : ''}${currencySymbol(currency)} ${(a / 100n).toLocaleString('en-US')}.${String(a % 100n).padStart(2,'0')}`;
+  };
+  const formatReference = ref => {
+    if (!ref) return '';
+    return String(ref).replace(/^CNY\s+/, '¥ ').replace(/^TWD\s+/, 'NT$ ');
+  };
+  const discountModes = [['none','无优惠'],['rate','优惠折扣'],['amount','优惠后金额']];
+  const discountControl = (discount, { modeName, valueName, errorKey, currency, label, modeAttrs = '', valueAttrs = '' }) => {
+    const currentDiscount = discount || M.neutralDiscount();
+    const isFold = currentDiscount.mode === 'rate';
+    const isAmount = currentDiscount.mode === 'amount';
+    const err = state.errors[errorKey];
+    const affix = isFold ? '折' : isAmount ? currencySymbol(currency) : '';
+    const valueInput = `<div class="od-discount-input${isAmount ? ' is-money' : ''}"${currentDiscount.mode === 'none' ? ' hidden' : ''}>${isAmount ? `<span class="od-discount-affix" aria-hidden="true">${affix}</span>` : ''}<input type="text" inputmode="decimal" name="${safe(valueName)}" maxlength="${isFold ? 6 : 17}" aria-label="${safe(label)}${isFold ? '优惠折扣（折）' : `优惠后金额（${currency}）`}" value="${safe(currentDiscount.value || '')}" placeholder="${isFold ? '如 9.5' : '请输入金额'}" aria-invalid="${Boolean(err)}"${err ? ` aria-describedby="od-error-${safe(errorKey)}"` : ''} ${valueAttrs}>${isFold ? `<span class="od-discount-affix" aria-hidden="true">${affix}</span>` : ''}</div>`;
+    return `<div class="od-discount"><select aria-label="${safe(label)}优惠方式" name="${safe(modeName)}" ${modeAttrs}>${options(discountModes, currentDiscount.mode)}</select>${valueInput}</div><span class="od-error" id="od-error-${safe(errorKey)}"${err ? '' : ' hidden'}>${safe(err || '')}</span>`;
+  };
+  const summary = (draft, { card = false } = {}) => {
+    const calc = M.totals(draft), sale = calc.sale, tax = M.tax(draft);
+    const hasDiscount = calc.hasDiscount;
+    const rows = [];
+    if (hasDiscount) {
+      rows.push(`<div><span>商品原价</span><span>${symbolMoney(calc.original,draft.currency)}</span></div>`);
+      if (calc.lineDiscount != null && calc.lineDiscount > 0n) {
+        rows.push(`<div><span>商品行优惠</span><span class="od-discount-minus">− ${symbolMoney(calc.lineDiscount,draft.currency)}</span></div>`);
+      }
+      if (calc.orderDiscount != null && calc.orderDiscount > 0n) {
+        const orderTag = draft.quote ? draft.quote.discountText : M.discountText(draft.discount, draft.currency);
+        rows.push(`<div><span>整单优惠前</span><span>${symbolMoney(calc.subtotal,draft.currency)}</span></div>`);
+        rows.push(`<div><span>整单优惠${orderTag && orderTag !== '—' ? ` · ${safe(orderTag)}` : ''}</span><span class="od-discount-minus">− ${symbolMoney(calc.orderDiscount,draft.currency)}</span></div>`);
+      }
+    }
+    const saleLabel = draft.quote ? '总售价 · 原报价优惠后' : hasDiscount ? '总售价 · 优惠后' : '总售价';
+    rows.push(`<div><span>${saleLabel}</span><span>${symbolMoney(sale,draft.currency)}</span></div>`);
+    rows.push(`<div><span>税金${draft.invoice === 'rate' ? ` · ${safe(draft.taxInput || '—')}%` : ''}</span><span>${symbolMoney(tax,draft.currency)}</span></div>`);
+    rows.push(`<div class="od-summary-total"><span>订单应收</span><span>${symbolMoney(sale == null || tax == null ? null : sale + tax,draft.currency)}</span></div>`);
+    const head = card ? `<header class="od-summary-head"><strong>金额汇总</strong><span class="od-summary-ccy">${safe(draft.currency)}</span></header>` : '';
+    return `<div class="od-summary${card ? ' od-summary-card' : ''}">${head}${rows.join('')}</div>`;
   };
   function skuControl(row,index) {
     const catalog=quoteAPI().orderCatalog();
@@ -225,25 +263,34 @@
     const apply=()=>{
       d.rows[index]=M.skuLine(product,d.currency,previous);state.dirty=true;
       const errors=M.validateDraft(d);
-      ['qty','price','confirm'].forEach(key=>{const field=`${key}-${index}`;delete state.errors[field];if(errors[field])state.errors[field]=errors[field];});
+      ['qty','price','confirm','discount'].forEach(key=>{const field=`${key}-${index}`;delete state.errors[field];if(errors[field])state.errors[field]=errors[field];});
+      delete state.errors.orderDiscount;if(errors.orderDiscount)state.errors.orderDiscount=errors.orderDiscount;
       render();view.querySelector(`[data-order-sku="${index}"]`)?.focus();
-      toast(d.rows[index].price==='' ? '已切换规格，请人工填写本单成交价；不会自动换汇。' : '已切换规格并更新参考价；数量与备注已保留。');
+      toast(d.rows[index].price==='' ? '已切换规格，请人工填写本单成交价；不会自动换汇。' : '已切换规格并更新参考价；数量、行优惠与备注已保留。');
     };
     const reference=previous.snapshot?.currency===d.currency ? previous.snapshot.price : '';
-    if(previous.price!=='' && previous.price!==reference)ask('更换规格并更新成交价？','当前行有人工填写的成交价。切换将读取新 SKU 的同币种参考价；没有同币种参考价时清空待填。数量及备注保持。',apply);
+    if(previous.price!=='' && previous.price!==reference)ask('更换规格并更新成交价？','当前行有人工填写的成交价。切换将读取新 SKU 的同币种参考价；没有同币种参考价时清空待填。数量、行优惠及备注保持。',apply);
     else apply();
   }
   function orderLine(r,i) {
     const d=state.draft,system=r.source==='sku',readOnly=d.quote ? 'readonly' : '',bind=key=>`data-row="${i}" data-key="${key}"`;
     const priceName=`price-${i}`,priceError=state.errors[priceName];
-    const priceField=`<div class="od-field"><span>成交单价 · ${d.currency} *</span><div class="od-price-entry"><span class="od-price-prefix" aria-hidden="true">${d.currency==='TWD' ? 'NT$' : '¥'}</span><input aria-label="成交单价 · ${d.currency} *" name="${priceName}" value="${safe(r.price)}" ${bind('price')} inputmode="decimal" placeholder="请输入单价" ${readOnly} aria-invalid="${Boolean(priceError)}" ${priceError ? `aria-describedby="od-error-${priceName}"` : ''}>${d.quote ? '' : `<button type="button" class="od-price-clear" data-od="clear-price" data-id="${i}" aria-label="清空第 ${i+1} 行成交单价" ${r.price==='' ? 'hidden' : ''}><span aria-hidden="true">×</span></button>`}</div>${priceError ? `<span class="od-error" id="od-error-${priceName}">${safe(priceError)}</span>` : ''}</div>`;
+    const priceField=`<div class="od-field"><span>成交单价 · ${d.currency} *</span><div class="od-price-entry"><span class="od-price-prefix" aria-hidden="true">${currencySymbol(d.currency)}</span><input aria-label="成交单价 · ${d.currency} *" name="${priceName}" value="${safe(r.price)}" ${bind('price')} inputmode="decimal" placeholder="请输入单价" ${readOnly} aria-invalid="${Boolean(priceError)}" ${priceError ? `aria-describedby="od-error-${priceName}"` : ''}>${d.quote ? '' : `<button type="button" class="od-price-clear" data-od="clear-price" data-id="${i}" aria-label="清空第 ${i+1} 行成交单价" ${r.price==='' ? 'hidden' : ''}><span aria-hidden="true">×</span></button>`}</div>${priceError ? `<span class="od-error" id="od-error-${priceName}">${safe(priceError)}</span>` : ''}</div>`;
+    const calc = d.quote ? null : M.lineCalc(r, d.currency);
+    const dealValue = d.quote ? r.dealAmount : calc.value;
+    const origValue = d.quote ? (r.originalAmount ?? M.lineOriginal(r)) : calc.original;
+    const hasLineSaved = !d.quote && calc.saved != null && calc.saved > 0n;
+    const discountField = d.quote
+      ? `<div class="od-field"><span>优惠</span><div class="od-discount-readonly">${safe(r.discountText || '—')}</div></div>`
+      : `<div class="od-field"><span>优惠</span>${discountControl(r.discount, { modeName: `discount-mode-${i}`, valueName: `discount-value-${i}`, errorKey: `discount-${i}`, currency: d.currency, label: `第 ${i+1} 行`, modeAttrs: `data-discount-mode-row="${i}"`, valueAttrs: `data-discount-row="${i}"` })}</div>`;
     return `<section class="od-edit-line" aria-label="第 ${i+1} 项订单商品">
       <div class="od-line-photo">${selection.thumbnail(r.snapshot || {name:r.name})}</div>
       <div class="od-line-product"><div class="od-line-name">${field('商品名称 *',`name-${i}`,r.name,`${bind('name')} maxlength="256" ${system ? 'readonly' : 'placeholder="填写商品名称（必填）"'}`)}${badge(system ? '系统商品' : '手动录入')}</div><small>${system ? `${safe(r.sku)} · 快照 V${safe(r.version || 1)} · 精度 ${r.scale} 位` : '仅用于本订单 · 不会加入商品库'}</small>${d.quote ? '<small>原报价成交条件只读</small>' : ''}</div>
       <div class="od-line-sku">${system && !d.quote ? skuControl(r,i) : field('规格说明',`spec-${i}`,r.spec,`${bind('spec')} ${system ? 'readonly' : 'placeholder="填写规格说明"'}`)}</div>
       <div class="od-line-quantity"><div class="od-quantity-entry">${field('数量 *',`qty-${i}`,r.qty,`${bind('qty')} inputmode="decimal" ${readOnly}`)}${field('单位',`unit-${i}`,r.unit,`${bind('unit')} maxlength="64" ${system ? 'readonly' : 'placeholder="单位"'}`)}</div></div>
-      <div class="od-line-price">${priceField}${r.reference ? `<small class="od-price-reference" title="成交价可人工填写，不自动换汇。">参考 ${safe(r.reference)}</small>` : ''}${!r.confirmed ? `<label class="od-check"><input type="checkbox" name="confirm-${i}" ${bind('confirmed')}>我已核对 ${safe(d.currency)} 成交单价${state.errors[`confirm-${i}`] ? `<span class="od-error">${safe(state.errors[`confirm-${i}`])}</span>` : ''}</label>` : ''}</div>
-      <div class="od-line-subtotal"><span class="od-mobile-caption">小计</span><output data-order-line-total="${i}" aria-label="第 ${i+1} 行小计" aria-live="polite">${money(d.quote ? r.dealAmount : M.line(r),d.currency)}</output>${d.quote ? `<small>行优惠 ${safe(r.discountText)}</small>` : ''}</div>
+      <div class="od-line-price">${priceField}${r.reference ? `<small class="od-price-reference" title="成交价可人工填写，不自动换汇。">参考 ${safe(formatReference(r.reference))}</small>` : ''}${!r.confirmed ? `<label class="od-check"><input type="checkbox" name="confirm-${i}" ${bind('confirmed')}>我已核对 ${safe(d.currency)} 成交单价${state.errors[`confirm-${i}`] ? `<span class="od-error">${safe(state.errors[`confirm-${i}`])}</span>` : ''}</label>` : ''}</div>
+      <div class="od-line-discount">${discountField}</div>
+      <div class="od-line-subtotal"><span class="od-mobile-caption">小计</span><output data-order-line-total="${i}" aria-label="第 ${i+1} 行小计" aria-live="polite">${symbolMoney(dealValue,d.currency)}</output><small class="od-line-orig" data-order-line-orig="${i}"${hasLineSaved ? '' : ' hidden'}>${hasLineSaved ? `原价 ${symbolMoney(origValue,d.currency)}` : ''}</small>${d.quote && r.discountText && r.discountText !== '—' ? `<small>行优惠 ${safe(r.discountText)}</small>` : ''}</div>
       <div class="od-line-remove">${d.quote ? '<span class="od-muted">只读</span>' : btn('移除','remove-line',i,'od-link od-danger')}</div>
       <div class="od-line-note">${field('行备注',`note-${i}`,r.note,`${bind('note')} maxlength="1024" placeholder="添加行备注（选填）" ${readOnly}`)}</div>
     </section>`;
@@ -252,10 +299,16 @@
     const d = state.draft;
     const customer = `<div class="od-panel-body od-grid">${field('客户名称','customer',d.customer,'maxlength="256"')}${field('客户联系人','contact',d.contact,'maxlength="64"')}${field('客户联系电话','phone',d.phone,'maxlength="64"')}<div class="od-field"><span>快捷填写</span>${btn('收货联系信息同客户','copy-customer')}</div>${field('收货人','recipient',d.recipient,'maxlength="64"')}${field('收货电话','recipientPhone',d.recipientPhone,'maxlength="64"')}<div class="od-wide">${field('收货地址','address',d.address,'maxlength="512"','客户与收货信息均按需填写，不设强制必填。')}</div></div>`;
     const productActions = `<div class="od-product-currency">${select('整单币种','currency',[['CNY','CNY · 人民币'],['TWD','TWD · 新台币']],d.currency,d.quote ? 'disabled' : '')}</div>${d.quote ? '' : `${btn('选取商品','sku-picker')}${btn('手动添加商品','add-manual')}`}`;
-    const invoice = `<div class="od-field"><span>开票选择</span><div class="od-invoice-compact">${select('开票选择','invoice',[['none','不开票'],['rate','开票 · 按税金点'],['amount','开票 · 直接税额']],d.invoice)}${d.invoice !== 'none' ? `<div id="od-tax-field" data-unit="${d.invoice === 'rate' ? '%' : safe(d.currency)}">${field(d.invoice === 'rate' ? '税金点（%） *' : `税金（${d.currency}） *`,'taxInput',d.taxInput,`inputmode="decimal" placeholder="${d.invoice === 'rate' ? '请输入税点' : '请输入税额'}"`,d.invoice === 'rate' ? '输入 5 表示 5%，税金加入订单应收。' : '税金与订单币种一致，请核对直接税额。')}</div>` : ''}</div></div>`;
+    const invoice = `<div class="od-field"><span>开票方式</span><div class="od-invoice-compact">${select('开票方式','invoice',[['none','不开票'],['rate','开票 · 按税金点'],['amount','开票 · 直接税额']],d.invoice)}${d.invoice !== 'none' ? `<div id="od-tax-field" data-unit="${d.invoice === 'rate' ? '%' : safe(d.currency)}">${field(d.invoice === 'rate' ? '税金点（%） *' : `税金（${d.currency}） *`,'taxInput',d.taxInput,`inputmode="decimal" placeholder="${d.invoice === 'rate' ? '如 5（表示 5%）' : '请输入税额'}"`)}</div>` : ''}</div></div>`;
+    const orderDiscountField = d.quote
+      ? `<div class="od-wide">${notice(`原报价整单优惠：${safe(d.quote.discountText)}；原总价 ${symbolMoney(d.quote.original,d.currency)}，行优惠后 ${symbolMoney(d.quote.subtotal,d.currency)}，最终成交 ${symbolMoney(d.quote.total,d.currency)}。`)}</div>`
+      : `<div class="od-field"><span>整单优惠</span>${discountControl(d.discount, { modeName: 'order-discount-mode', valueName: 'order-discount-value', errorKey: 'orderDiscount', currency: d.currency, label: '整单', modeAttrs: 'data-order-discount-mode', valueAttrs: 'data-order-discount-value' })}</div>`;
     const rows = d.rows.map(orderLine).join('');
-    const goods = rows ? `<div class="od-edit-list"><div class="od-edit-head" aria-hidden="true"><span>商品信息</span><span>规格 / SKU</span><span>数量 *</span><span>成交单价（${safe(d.currency)}）*</span><span class="od-number">小计</span><span>操作</span></div>${rows}<footer class="od-goods-footer"><span>共 ${d.rows.length} 项</span><strong>${d.quote ? '商品合计 · 整单优惠后' : '订单商品合计'} <output data-order-goods-total aria-live="polite">${money(M.sale(d),d.currency)}</output></strong></footer></div>` : empty('尚未添加商品','从商品库选择，或手动填写本单的商品信息。');
-    return heading('新建订单',d.quote ? `报价 ${d.quote.number} · 保留原快照、数量、单价及两级优惠。` : '选择已有商品，或手动填写商品信息，也可以搭配使用。',`${btn('取消','back')}${btn(state.busy ? '正在创建…' : '创建订单','save-order','','od-primary',state.busy)}`)+`<div class="od-work"><form class="od-editor" data-order-form novalidate>${notice('草稿尚未编号；订单流水自然扩位。客户与收货信息按需填写；正式创建时冻结当前销售及有效代理快照。')}<div class="od-notice">${metadata([['所属销售员',orderIdentityPreview().sales],['实际创建账号',state.salesLogin],['下单时代理',orderIdentityPreview().agent],['本次提成比例预览',orderIdentityPreview().rates],['订单来源',d.quote ? d.quote.number : '直接创建']])}</div>${panel('客户与收货',customer)}${panel(`订单商品 · ${d.rows.length} 项`,`${goods}${state.errors.rows ? `<p class="od-error od-panel-body">${safe(state.errors.rows)}</p>` : ''}`,productActions,d.quote ? '币种沿用原报价，商品与成交条件只读。' : '所有商品与收款沿用整单币种，不自动换汇。')}${panel('付款与开票',`<div class="od-panel-body od-grid">${select('付款方式','payment',['订金加尾款','全款','货到付款'].map(x=>[x,x]),d.payment)}${invoice}<label class="od-field od-wide"><span>订单备注</span><textarea name="note" maxlength="1024" rows="3">${safe(d.note)}</textarea></label></div>${d.quote ? `<div class="od-panel-body">${notice(`原报价整单优惠：${safe(d.quote.discountText)}；原总价 ${money(d.quote.original,d.currency)}，行优惠后 ${money(d.quote.subtotal,d.currency)}，最终成交 ${money(d.quote.total,d.currency)}。`)}</div>` : ''}<div id="od-draft-summary">${summary(d)}</div>`)}<div class="od-actions">${btn('取消','back')}${btn(state.busy ? '正在创建…' : '创建订单','save-order','','od-primary',state.busy)}</div></form>${demo()}</div>`;
+    const calc = M.totals(d);
+    const goodsFooterLabel = d.quote ? '商品合计 · 整单优惠后' : calc.hasDiscount ? '订单商品合计 · 优惠后' : '订单商品合计';
+    const goods = rows ? `<div class="od-edit-list"><div class="od-edit-head" aria-hidden="true"><span>商品信息</span><span>规格 / SKU</span><span>数量 *</span><span>成交单价（${safe(d.currency)}）*</span><span>优惠</span><span class="od-number">小计</span><span>操作</span></div>${rows}<footer class="od-goods-footer"><span>共 ${d.rows.length} 项</span><strong><span data-order-goods-label>${goodsFooterLabel}</span> <output data-order-goods-total aria-live="polite">${symbolMoney(calc.sale,d.currency)}</output></strong></footer></div>` : empty('尚未添加商品','从商品库选择，或手动填写本单的商品信息。');
+    const settlementBody = `<div class="od-panel-body od-settlement-layout"><div class="od-settlement-fields od-grid${d.quote ? '' : ' is-three-top'}">${select('付款方式','payment',['订金加尾款','全款','货到付款'].map(x=>[x,x]),d.payment)}${invoice}${orderDiscountField}<label class="od-field od-wide"><span>订单备注</span><textarea name="note" maxlength="1024" rows="5" placeholder="补充本单交付、开票或收款说明（选填）">${safe(d.note)}</textarea></label></div><aside class="od-settlement-aside" id="od-draft-summary">${summary(d,{card:true})}</aside></div>`;
+    return heading('新建订单',d.quote ? `报价 ${d.quote.number} · 保留原快照、数量、单价及两级优惠。` : '选择已有商品，或手动填写商品信息，也可以搭配使用；支持商品行优惠与整单优惠。',`${btn('取消','back')}${btn(state.busy ? '正在创建…' : '创建订单','save-order','','od-primary',state.busy)}`)+`<div class="od-work"><form class="od-editor" data-order-form novalidate>${notice('草稿尚未编号；订单流水自然扩位。客户与收货信息按需填写；正式创建时冻结当前销售及有效代理快照。')}<div class="od-notice">${metadata([['所属销售员',orderIdentityPreview().sales],['实际创建账号',state.salesLogin],['下单时代理',orderIdentityPreview().agent],['本次提成比例预览',orderIdentityPreview().rates],['订单来源',d.quote ? d.quote.number : '直接创建']])}</div>${panel('客户与收货',customer)}${panel(`订单商品 · ${d.rows.length} 项`,`${goods}${state.errors.rows ? `<p class="od-error od-panel-body">${safe(state.errors.rows)}</p>` : ''}`,productActions,d.quote ? '币种沿用原报价，商品与两级优惠只读。' : '所有商品与收款沿用整单币种，不自动换汇；每行支持优惠折扣或优惠后金额。')}${panel('付款、优惠与开票',settlementBody)}<div class="od-actions">${btn('取消','back')}${btn(state.busy ? '正在创建…' : '创建订单','save-order','','od-primary',state.busy)}</div></form>${demo()}</div>`;
   }
   function goods(order) {
     const canNotes = M.canMaintainNotes(order, access(), currentSalesId());
@@ -263,7 +316,19 @@
     const noteHistory = panel('备注修改记录', noteLogs.length
       ? table(['修改时间','操作人 / 角色','变更内容（修改前 → 修改后）'], noteLogs.slice().reverse().map(log => `<tr><td>${safe(log.time)}</td><td>${safe(log.actor)}<small>${safe(log.role || '—')}</small></td><td class="od-wrap">${log.changes.map(c => `<div><strong>${safe(c.target)}</strong>：${safe(c.before)} → ${safe(c.after)}</div>`).join('')}</td></tr>`).join(''), '备注修改记录')
       : empty('暂无备注修改记录', '正式订单的商品、数量、单价、币种、优惠、税金及状态均已锁定；订单备注与行备注可按权限补充说明并留痕。'), canNotes ? btn('维护订单与行备注','edit-notes',order.id) : '');
-    return panel('商品明细',table(['商品图片','来源 / 商品','规格 / 快照',['单价'],'数量',['成交金额'],'备注'],order.rows.map(r=>`<tr><td class="od-goods-photo">${selection.thumbnail(r.snapshot || {name:r.name})}</td><td>${badge(r.source === 'sku' ? '系统商品' : '手动录入')}<div>${safe(r.name)}</div><small>${safe(r.sku || '仅用于本订单')}</small></td><td>${safe(r.spec || '—')}<small>${r.source === 'sku' ? `快照 V${safe(r.version || 1)} · 精度 ${r.scale}` : '手动填写'}</small></td><td class="od-number">${safe(r.price)} ${order.currency}</td><td>${safe(r.qty)} ${safe(r.unit)}</td><td class="od-number">${money(r.dealAmount ?? M.line(r),order.currency)}${r.discountText ? `<small>行优惠 ${safe(r.discountText)}</small>` : ''}</td><td class="od-wrap">${safe(r.note || '—')}</td></tr>`).join(''),'订单商品')+summary({...order,quote:order.quote,rows:order.rows,taxInput:order.taxInput})+(order.quote ? `<div class="od-panel-body">${notice(`报价整单优惠 ${safe(order.quote.discountText)}；总售价沿用原最终报价 ${money(order.total,order.currency)}。`)}</div>` : ''),canNotes ? btn('维护备注','edit-notes',order.id) : '','正式商品、SKU、快照、规格、数量、单价、币种、优惠及金额已锁定；备注维护不影响业务状态或财务结果。')+panel('客户与收货',`<div class="od-panel-body">${metadata([['客户名称',order.customer],['客户联系人',order.contact],['客户电话',order.phone],['收货人',order.recipient],['收货电话',order.recipientPhone],['收货地址',order.address],['付款方式',order.payment],['开票',order.invoice === 'none' ? '不开票' : order.invoice === 'rate' ? `需要开票 · ${order.taxInput}%` : '需要开票 · 直接税额'],['订单备注',order.note]])}</div>`)+noteHistory;
+    const orderDiscountTag = order.quote ? order.quote.discountText : (order.discountText || M.discountText(order.discount, order.currency));
+    const orderDiscountBanner = order.quote
+      ? `<div class="od-panel-body">${notice(`报价整单优惠 ${safe(order.quote.discountText)}；总售价沿用原最终报价 ${money(order.total,order.currency)}。`)}</div>`
+      : orderDiscountTag && orderDiscountTag !== '—'
+        ? `<div class="od-panel-body">${notice(`整单优惠：${safe(orderDiscountTag)}；优惠后订单总售价 ${money(order.total,order.currency)}（已锁定）。`)}</div>`
+        : '';
+    return panel('商品明细',table(['商品图片','来源 / 商品','规格 / 快照',['单价'],'数量','优惠',['成交金额'],'备注'],order.rows.map(r=>{
+      const rowOrig = r.originalAmount != null ? BigInt(r.originalAmount) : M.lineOriginal(r);
+      const rowDeal = r.dealAmount != null ? BigInt(r.dealAmount) : M.line(r, order.currency);
+      const rowDiscountLabel = r.discountText || M.discountText(r.discount, order.currency);
+      const showOrig = rowOrig != null && rowDeal != null && rowOrig > rowDeal;
+      return `<tr><td class="od-goods-photo">${selection.thumbnail(r.snapshot || {name:r.name})}</td><td>${badge(r.source === 'sku' ? '系统商品' : '手动录入')}<div>${safe(r.name)}</div><small>${safe(r.sku || '仅用于本订单')}</small></td><td>${safe(r.spec || '—')}<small>${r.source === 'sku' ? `快照 V${safe(r.version || 1)} · 精度 ${r.scale}` : '手动填写'}</small></td><td class="od-number">${safe(r.price)} ${order.currency}</td><td>${safe(r.qty)} ${safe(r.unit)}</td><td>${safe(rowDiscountLabel || '—')}</td><td class="od-number">${money(rowDeal,order.currency)}${showOrig ? `<small>原价 ${money(rowOrig,order.currency)}</small>` : ''}</td><td class="od-wrap">${safe(r.note || '—')}</td></tr>`;
+    }).join(''),'订单商品')+summary({...order,quote:order.quote,rows:order.rows,discount:order.discount,taxInput:order.taxInput})+orderDiscountBanner,canNotes ? btn('维护备注','edit-notes',order.id) : '','正式商品、SKU、快照、规格、数量、单价、币种、优惠及金额已锁定；备注维护不影响业务状态或财务结果。')+panel('客户与收货',`<div class="od-panel-body">${metadata([['客户名称',order.customer],['客户联系人',order.contact],['客户电话',order.phone],['收货人',order.recipient],['收货电话',order.recipientPhone],['收货地址',order.address],['付款方式',order.payment],['开票',order.invoice === 'none' ? '不开票' : order.invoice === 'rate' ? `需要开票 · ${order.taxInput}%` : '需要开票 · 直接税额'],['订单备注',order.note]])}</div>`)+noteHistory;
   }
   function receiptPanel(o) {
     const due = BigInt(o.total) + BigInt(o.tax), got = M.receipts(o), pending = M.receipts(o,'pending');
@@ -446,7 +511,7 @@
     if (!access().create) { toast('当前角色没有销售建单权限；兼任销售请在下方原型演示设置切换为销售角色后建单。'); return; }
     if (salesScope().state!=='ready') { toast(salesScope().reason||'当前账号未绑定启用的销售档案，不能建单。'); return; }
     if (quote?.generated) { toast('该历史报价已生成订单，当前样例未包含其关联订单。'); return; }
-    state.draft={customer:quote?.customer.name || '',contact:quote?.customer.contact || '',phone:quote?.customer.phone || '',recipient:quote?.customer.contact || '',recipientPhone:quote?.customer.phone || '',address:quote?.customer.address || '',currency:quote?.currency || 'TWD',payment:'订金加尾款',invoice:'none',taxInput:'',note:quote?.note || '',rows:quote ? structuredClone(quote.rows) : [],quote:quote ? structuredClone(quote) : null};
+    state.draft={customer:quote?.customer.name || '',contact:quote?.customer.contact || '',phone:quote?.customer.phone || '',recipient:quote?.customer.contact || '',recipientPhone:quote?.customer.phone || '',address:quote?.customer.address || '',currency:quote?.currency || 'TWD',payment:'订金加尾款',invoice:'none',taxInput:'',note:quote?.note || '',discount:M.neutralDiscount(),rows:quote ? structuredClone(quote.rows) : [],quote:quote ? structuredClone(quote) : null};
     state.dirty=!!quote; state.errors={}; section('list','new');
   }
   function openDialog(kind,title,body,footer='') {
@@ -542,7 +607,23 @@
       try { number=M.number(d.currency,new Date(),sequence); } catch(error) {toast(error.message);return;}
       const id=`o${++uid}`;
       let identity;try{identity=window.ERPModules.team.orderIdentity(state.salesLogin,time());}catch(error){toast(error.message);return;}
-      const o={...structuredClone(d),id,number,total:M.sale(d).toString(),tax:M.tax(d).toString(),...identity,creator:state.salesLogin,created:time(),noteLogs:[],receipts:[],costs:[],purchases:[],closed:null,cancelled:null,revision:0};
+      const calc = M.totals(d);
+      const savedRows = d.quote
+        ? structuredClone(d.rows)
+        : d.rows.map((row, idx) => {
+          const normalized = M.normalizeDiscount(row.discount);
+          const lineCalc = calc.lines[idx];
+          return {
+            ...structuredClone(row),
+            discount: normalized,
+            discountText: M.discountText(normalized, d.currency),
+            originalAmount: lineCalc.original.toString(),
+            dealAmount: lineCalc.value.toString()
+          };
+        });
+      const savedOrderDiscount = d.quote ? M.neutralDiscount() : M.normalizeDiscount(d.discount);
+      const savedOrderDiscountText = d.quote ? d.quote.discountText : M.discountText(savedOrderDiscount, d.currency);
+      const o={...structuredClone(d),rows:savedRows,discount:savedOrderDiscount,discountText:savedOrderDiscountText,originalTotal:calc.original.toString(),subtotal:calc.subtotal.toString(),id,number,total:calc.sale.toString(),tax:M.tax(d).toString(),...identity,creator:state.salesLogin,created:time(),noteLogs:[],receipts:[],costs:[],purchases:[],closed:null,cancelled:null,revision:0};
       if (d.quote && !quoteAPI().commitOrder(d.quote.id,d.quote.version,id)) {toast('报价转单冲突，草稿已保留；未创建订单。');return;}
       store.orders.unshift(o); state.scene='normal'; showDetail(id); toast('订单创建成功，已保留成交与归属快照。');
     });
@@ -956,7 +1037,7 @@
     prev:()=>{state.filters[state.page].page--;render();},next:()=>{state.filters[state.page].page++;render();},retry:()=>{state.scene='normal';render();},
     'quote-picker':quotePicker,'use-quote':id=>{const q=quoteAPI().forOrder().find(q=>q.id===id);closeDialog(true);if(q)startDraft(q);},
     'reset-sku-filters':resetSKUFilters,'sku-picker':skuPicker,'add-skus':addSelectedSKUs,
-    'add-manual':()=>{state.draft.rows.push({source:'manual',name:'',spec:'',unit:'',scale:6,qty:'1',price:'',confirmed:true,note:''});state.dirty=true;render();view.querySelector(`[name="name-${state.draft.rows.length-1}"]`)?.focus();},
+    'add-manual':()=>{state.draft.rows.push({source:'manual',name:'',spec:'',unit:'',scale:6,qty:'1',price:'',discount:M.neutralDiscount(),confirmed:true,note:''});state.dirty=true;render();view.querySelector(`[name="name-${state.draft.rows.length-1}"]`)?.focus();},
     'remove-line':i=>{state.draft.rows.splice(Number(i),1);state.dirty=true;render();},
     'clear-price':i=>{const input=view.querySelector(`[name="price-${i}"]`);if(!input || input.readOnly || state.busy)return;input.value='';input.dispatchEvent(new Event('input',{bubbles:true}));input.focus();},
     'copy-customer':()=>{const d=state.draft;d.recipient=d.contact;d.recipientPhone=d.phone;state.dirty=true;render();},'save-order':attemptOrder,
@@ -1012,20 +1093,65 @@
     }
     if(!el.closest('[data-order-form]') || el.tagName==='SELECT')return;
     const d=state.draft;if(!d)return;
-    if(el.dataset.row!=null) {
-      const row=d.rows[Number(el.dataset.row)];row[el.dataset.key]=el.type==='checkbox'?el.checked:el.value;
+    const syncDiscountError = (key, msg, inputEl) => {
+      if (msg) state.errors[key] = msg; else delete state.errors[key];
+      const errEl = view.querySelector(`#od-error-${key}`);
+      if (errEl) { errEl.textContent = msg || ''; errEl.hidden = !msg; }
+      if (inputEl) {
+        inputEl.setAttribute('aria-invalid', String(Boolean(msg)));
+        if (msg) inputEl.setAttribute('aria-describedby', `od-error-${key}`);
+        else inputEl.removeAttribute('aria-describedby');
+      }
+    };
+    const updateLineOutput = rowIndex => {
+      const row = d.rows[rowIndex];
+      if (!row) return;
+      const calc = d.quote ? null : M.lineCalc(row, d.currency);
+      const total = view.querySelector(`[data-order-line-total="${rowIndex}"]`);
+      if (total) total.textContent = symbolMoney(d.quote ? row.dealAmount : calc.value, d.currency);
+      const origEl = view.querySelector(`[data-order-line-orig="${rowIndex}"]`);
+      if (origEl && !d.quote) {
+        const showOrig = calc.saved != null && calc.saved > 0n;
+        origEl.textContent = showOrig ? `原价 ${symbolMoney(calc.original, d.currency)}` : '';
+        origEl.hidden = !showOrig;
+      }
+      if (!d.quote) {
+        syncDiscountError(`discount-${rowIndex}`, calc.error, view.querySelector(`[data-discount-row="${rowIndex}"]`));
+      }
+    };
+    if(el.dataset.discountRow!=null) {
+      const rowIndex = Number(el.dataset.discountRow);
+      const row = d.rows[rowIndex];
+      row.discount ??= M.neutralDiscount();
+      row.discount.value = el.value;
+      updateLineOutput(rowIndex);
+    } else if(el.hasAttribute('data-order-discount-value')) {
+      d.discount ??= M.neutralDiscount();
+      d.discount.value = el.value;
+    } else if(el.dataset.row!=null) {
+      const rowIndex = Number(el.dataset.row);
+      const row=d.rows[rowIndex];row[el.dataset.key]=el.type==='checkbox'?el.checked:el.value;
       if(el.dataset.key==='price') {const clear=el.closest('.od-price-entry')?.querySelector('.od-price-clear');if(clear)clear.hidden=!el.value;}
-      const total=view.querySelector(`[data-order-line-total="${el.dataset.row}"]`);
-      if(total)total.textContent=money(d.quote ? row.dealAmount : M.line(row),d.currency);
+      updateLineOutput(rowIndex);
     }
     else d[el.name]=el.value;
     state.dirty=true;
+    if(!d.quote) {
+      const totalsResult = M.totals(d);
+      syncDiscountError('orderDiscount', totalsResult.orderDiscountError, view.querySelector('[data-order-discount-value]'));
+      const goodsLabel = view.querySelector('[data-order-goods-label]');
+      if (goodsLabel) goodsLabel.textContent = totalsResult.hasDiscount ? '订单商品合计 · 优惠后' : '订单商品合计';
+      const goodsTotal=view.querySelector('[data-order-goods-total]');
+      if(goodsTotal)goodsTotal.textContent=symbolMoney(totalsResult.sale,d.currency);
+    } else {
+      const goodsTotal=view.querySelector('[data-order-goods-total]');
+      if(goodsTotal)goodsTotal.textContent=symbolMoney(M.sale(d),d.currency);
+    }
     if(state.errors[el.name] && !M.validateDraft(d)[el.name]) {
       delete state.errors[el.name];el.setAttribute('aria-invalid','false');el.removeAttribute('aria-describedby');
       el.closest('.od-field')?.querySelector('.od-error')?.remove();
     }
-    const summaryEl=view.querySelector('#od-draft-summary');if(summaryEl)summaryEl.innerHTML=summary(d);
-    const goodsTotal=view.querySelector('[data-order-goods-total]');if(goodsTotal)goodsTotal.textContent=money(M.sale(d),d.currency);
+    const summaryEl=view.querySelector('#od-draft-summary');if(summaryEl)summaryEl.innerHTML=summary(d,{card:true});
   });
   root.addEventListener('change',event=>{
     const el=event.target,name=el.name;
@@ -1075,9 +1201,26 @@
     if(el.closest('.od-dialog')) {if(name==='proof')upload([...el.files]);if(name==='account')updateAccount(el.value);return;}
     if(el.dataset.orderSku!=null) {const index=Number(el.dataset.orderSku),value=el.value;el.value=state.draft.rows[index].sku;changeSKU(index,value);return;}
     if(!state.draft || !el.closest('[data-order-form]') || el.tagName!=='SELECT')return;
-    const d=state.draft,old=d[name],value=el.value;el.value=old;
+    const d=state.draft;
+    if(el.dataset.discountModeRow!=null) {
+      const rowIndex=Number(el.dataset.discountModeRow), nextMode=el.value;
+      d.rows[rowIndex].discount={mode:nextMode,value:''};
+      delete state.errors[`discount-${rowIndex}`];
+      state.dirty=true;render();
+      const target=nextMode==='none' ? view.querySelector(`[data-discount-mode-row="${rowIndex}"]`) : view.querySelector(`[data-discount-row="${rowIndex}"]`);
+      target?.focus();return;
+    }
+    if(el.hasAttribute('data-order-discount-mode')) {
+      const nextMode=el.value;
+      d.discount={mode:nextMode,value:''};
+      delete state.errors.orderDiscount;
+      state.dirty=true;render();
+      const target=nextMode==='none' ? view.querySelector('[data-order-discount-mode]') : view.querySelector('[data-order-discount-value]');
+      target?.focus();return;
+    }
+    const old=d[name],value=el.value;el.value=old;
     const apply=()=>{d[name]=value;state.dirty=true;if(name==='currency')d.rows.forEach(r=>{r.confirmed=false;});if(name==='invoice')d.taxInput='';render();view.querySelector(`select[name="${name}"]`)?.focus();};
-    if(name==='currency' && d.rows.length)ask('变更整单币种？','所有行金额不会自动换汇。变更后须逐项核对成交单价并确认，才能提交。',apply);
+    if(name==='currency' && d.rows.length)ask('变更整单币种？','所有行金额及固定优惠后金额均不会自动换汇。变更后须逐项核对成交单价与优惠，才能提交。',apply);
     else if(name==='invoice' && d.invoice!=='none' && d.taxInput!=='')ask('切换开票方式？','将清除当前税点或直接税额；取消将保留原输入。',apply);
     else apply();
   });
