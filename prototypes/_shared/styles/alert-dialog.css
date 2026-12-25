@@ -1,0 +1,238 @@
+/* 统一确认与警告弹窗（Alert Dialog）公共样式 —— 对齐 DESIGN.md 3.7 节 */
+
+:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) dialog.erp-alert-dialog,
+dialog.erp-alert-dialog {
+  width: min(416px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 48px);
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-panel, 12px);
+  background: var(--surface);
+  color: var(--text);
+  box-shadow: 0 12px 36px light-dark(rgb(16 32 57 / 14%), rgb(0 0 0 / 42%));
+  overflow: hidden;
+  font-family: var(--font-sans);
+}
+
+:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) dialog.erp-alert-dialog[open],
+dialog.erp-alert-dialog[open] {
+  display: block;
+  inset: 0;
+  margin: auto;
+  animation: erp-alert-in 150ms cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+
+:is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) dialog.erp-alert-dialog::backdrop,
+dialog.erp-alert-dialog::backdrop {
+  background: light-dark(rgb(16 32 57 / 42%), rgb(4 10 20 / 60%));
+  animation: erp-alert-backdrop 150ms ease-out;
+}
+
+@keyframes erp-alert-in {
+  from {
+    opacity: 0;
+    transform: scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes erp-alert-backdrop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+.erp-alert-shell {
+  padding: 22px 24px 20px;
+}
+
+.erp-alert-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.erp-alert-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.erp-alert-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--warning);
+}
+
+dialog.erp-alert-dialog[data-tone="danger"] .erp-alert-icon {
+  color: var(--danger);
+}
+
+dialog.erp-alert-dialog[data-tone="info"] .erp-alert-icon {
+  color: var(--action);
+}
+
+.erp-alert-icon svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.85;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+dialog.erp-alert-dialog .erp-alert-title {
+  margin: 0;
+  font-size: var(--text-title-md, 16px);
+  line-height: 24px;
+  font-weight: var(--font-weight-semibold, 600);
+  letter-spacing: -0.01em;
+  color: var(--text);
+}
+
+dialog.erp-alert-dialog .erp-alert-close {
+  width: 28px;
+  height: 28px;
+  margin: -2px -6px 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: 400 18px/1 var(--font-sans);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  flex-shrink: 0;
+  transition: background-color 120ms ease-out, color 120ms ease-out;
+}
+
+dialog.erp-alert-dialog .erp-alert-close:hover {
+  background: var(--surface-muted);
+  color: var(--text);
+}
+
+dialog.erp-alert-dialog .erp-alert-body {
+  margin-top: 8px;
+  font-size: var(--text-body, 13px);
+  line-height: 20px;
+  font-weight: var(--font-weight-regular, 400);
+  color: var(--text-secondary);
+  overflow-wrap: anywhere;
+}
+
+dialog.erp-alert-dialog .erp-alert-body p {
+  margin: 0;
+}
+
+dialog.erp-alert-dialog .erp-alert-body p + p,
+dialog.erp-alert-dialog .erp-alert-body > * + * {
+  margin-top: 8px;
+}
+
+dialog.erp-alert-dialog .erp-alert-body strong {
+  font-weight: var(--font-weight-medium, 500);
+  color: var(--text);
+}
+
+dialog.erp-alert-dialog .erp-alert-body .pd-warn {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: inherit;
+  line-height: inherit;
+}
+
+dialog.erp-alert-dialog .erp-alert-actions {
+  margin-top: 20px;
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+dialog.erp-alert-dialog .erp-alert-btn {
+  min-height: 36px;
+  padding: 7px 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-control, 8px);
+  background: var(--surface);
+  color: var(--text);
+  font: var(--font-weight-medium, 500) var(--text-body, 13px)/20px var(--font-sans);
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  white-space: nowrap;
+  transition: background-color 120ms ease-out, border-color 120ms ease-out, filter 120ms ease-out, transform 80ms ease-out;
+}
+
+dialog.erp-alert-dialog .erp-alert-btn:hover {
+  background: var(--surface-muted);
+}
+
+dialog.erp-alert-dialog .erp-alert-btn:active {
+  transform: scale(0.98);
+}
+
+dialog.erp-alert-dialog .erp-alert-btn.is-primary {
+  background: var(--action);
+  border-color: var(--action);
+  color: var(--surface);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+dialog.erp-alert-dialog .erp-alert-btn.is-primary:hover {
+  background: var(--action);
+  filter: brightness(0.95);
+}
+
+dialog.erp-alert-dialog .erp-alert-btn.is-danger {
+  background: color-mix(in srgb, var(--danger) 10%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 28%, var(--border));
+  color: var(--danger);
+  font-weight: var(--font-weight-semibold, 600);
+}
+
+dialog.erp-alert-dialog .erp-alert-btn.is-danger:hover {
+  background: color-mix(in srgb, var(--danger) 16%, var(--surface));
+  border-color: color-mix(in srgb, var(--danger) 42%, var(--border));
+}
+
+dialog.erp-alert-dialog :is(.erp-alert-btn, .erp-alert-close):focus-visible {
+  outline: 2px solid var(--action);
+  outline-offset: 2px;
+}
+
+@media (max-width: 800px) {
+  .erp-alert-shell {
+    padding: 20px 18px 18px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) dialog.erp-alert-dialog[open],
+  dialog.erp-alert-dialog[open],
+  :is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype) dialog.erp-alert-dialog::backdrop,
+  dialog.erp-alert-dialog::backdrop {
+    animation: none;
+  }
+  dialog.erp-alert-dialog .erp-alert-btn:active {
+    transform: none;
+  }
+}

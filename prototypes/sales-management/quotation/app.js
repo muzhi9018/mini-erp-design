@@ -30,7 +30,6 @@
         const [whole, fraction = ''] = value.split('.');
         return withCurrency(`${grouped(BigInt(whole))}.${fraction.replace(/0+$/, '').padEnd(2, '0')}`,ccy);
     };
-    const currencyLine = ccy => ccy ? `<span class="qt-cell-sub qt-muted">${escape(ccy)}</span>` : '';
     const totalSymbol = (cents, ccy) => cents != null && symbol(ccy) ? `<small>${symbol(ccy)}</small> ` : '';
     const dated = value => value ? value.replace('T',' ').slice(0,16) : '—';
     const seedTime = (day, time) => `2026-11-${day}T${time}`;
@@ -112,12 +111,12 @@
         return {rid:++serial, id, discount};
     }
     const templates = [
-        {id:'t1', scope:'personal', name:'门店陈列 · 常用组合', title:'门店陈列设备报价', discount:'9.5', updated:seedTime('22','14:20'), version:0, rows:[templateRow('SHE-4L-WH','9'), templateRow('SHE-4L-WH','8')]},
-        {id:'t2', scope:'personal', name:'软装材料 · 标准配置', title:'装潢材料报价单', discount:'', updated:seedTime('21','10:00'), version:0, rows:[templateRow('PAP-LI-60'), templateRow('SIG-AC-A5')]},
-        {id:'t3', scope:'personal', name:'开业物料 · 待修复', title:'开业物料报价', discount:'9.2', updated:seedTime('20','10:00'), version:0, rows:[templateRow('SHE-4L-WH'), templateRow('RCK-FL-09','9'), templateRow('CAB-3D-SD'), templateRow('DEL-040')]},
-        {id:'t4', scope:'public', name:'台灣門市 · 展櫃與導軌', title:'門市展示設備報價', discount:'9.9', updated:seedTime('22','11:40'), version:0, rows:[templateRow('CAB-3D-SD'), templateRow('TRK-AL-24','9'), templateRow('LGT-WM-35')]},
-        {id:'t5', scope:'public', name:'展厅项目 · 物料篮', title:'展厅基础物料报价', discount:'', updated:seedTime('20','11:20'), version:0, rows:[templateRow('CAB-2D-GY'), templateRow('PAP-LI-60'), templateRow('SIG-AC-A5')]},
-        {id:'t6', scope:'public', name:'装潢备选 · 待维护售价', title:'饰面材料报价', discount:'', updated:seedTime('19','12:00'), version:0, rows:[templateRow('PAN-BO-80')]}
+        {id:'t1', scope:'personal', name:'门店陈列 · 常用组合', title:'门店陈列设备报价', discount:'9.5', note:'标准展陈组合，交付周期 7 个工作日。送货前请确认门店收货窗口。', updated:seedTime('22','14:20'), version:0, rows:[templateRow('SHE-4L-WH','9'), templateRow('SHE-4L-WH','8')]},
+        {id:'t2', scope:'personal', name:'软装材料 · 标准配置', title:'装潢材料报价单', discount:'', note:'', updated:seedTime('21','10:00'), version:0, rows:[templateRow('PAP-LI-60'), templateRow('SIG-AC-A5')]},
+        {id:'t3', scope:'personal', name:'开业物料 · 待修复', title:'开业物料报价', discount:'9.2', note:'开业前一周统一配送，含安装配件清单。', updated:seedTime('20','10:00'), version:0, rows:[templateRow('SHE-4L-WH'), templateRow('RCK-FL-09','9'), templateRow('CAB-3D-SD'), templateRow('DEL-040')]},
+        {id:'t4', scope:'public', name:'台灣門市 · 展櫃與導軌', title:'門市展示設備報價', discount:'9.9', note:'交付批次請由雙方共同確認，尺寸以確認圖為準。', updated:seedTime('22','11:40'), version:0, rows:[templateRow('CAB-3D-SD'), templateRow('TRK-AL-24','9'), templateRow('LGT-WM-35')]},
+        {id:'t5', scope:'public', name:'展厅项目 · 物料篮', title:'展厅基础物料报价', discount:'', note:'展厅基础配置，不含现场安装。', updated:seedTime('20','11:20'), version:0, rows:[templateRow('CAB-2D-GY'), templateRow('PAP-LI-60'), templateRow('SIG-AC-A5')]},
+        {id:'t6', scope:'public', name:'装潢备选 · 待维护售价', title:'饰面材料报价', discount:'', note:'', updated:seedTime('19','12:00'), version:0, rows:[templateRow('PAN-BO-80')]}
     ];
     const state = {
         view:'list', scope:'personal', quote:null, template:null, draft:null, templateDraft:null,
@@ -245,7 +244,11 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         root.scrollIntoView({block:'start'});
     }
     function quoteActions(quote) {
-        return `<div class="qt-line-actions">${link('详情','detail',quote.id)}${quote.generated ? '' : link('修改','edit',quote.id)}${link('生成新报价','copy',quote.id)}${button(quote.generated ? '查看关联订单' : '转为订单','to-order',{id:quote.id,disabled:quote.generated && !quote.orderId})}${quote.generated ? '' : button('删除','delete',{id:quote.id,look:'link-danger'})}</div>`;
+        const disabledAction = (label, action, look, tip) => `<span class="qt-action-tip" data-tooltip="${tip}">${button(label,action,{id:quote.id,look,disabled:true,aria:`${label}（${tip}）`})}</span>`;
+        const edit = quote.generated ? disabledAction('修改','edit','link','已生成订单，不可修改') : link('修改','edit',quote.id);
+        const order = button(quote.generated ? '查看订单' : '转为订单','to-order',{id:quote.id,look:'link'});
+        const remove = quote.generated ? disabledAction('删除','delete','link-danger','已生成订单，不可删除') : button('删除','delete',{id:quote.id,look:'link-danger'});
+        return `<div class="qt-line-actions qt-actions-start">${link('详情','detail',quote.id)}${edit}${link('生成新报价','copy',quote.id)}${order}${remove}</div>`;
     }
     function quoteResults() {
         const f = state.quoteFilters;
@@ -260,7 +263,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
             const total = calculate(quote).final;
             return `<tr><td class="qt-mono qt-nowrap">${escape(quote.number)}</td><td><button class="qt-title-button" type="button" data-act="detail" data-id="${quote.id}">${escape(quote.title)}</button></td><td>${escape(quote.customer.name) || '<span class="qt-muted">—</span>'}</td><td class="qt-number">${dated(quote.date)}</td><td>${quoteStatus(quote)}</td><td class="qt-end qt-number qt-nowrap"><strong>${money(total,ccy)}</strong></td><td>${quoteActions(quote)}</td></tr>`;
         }).join('');
-        const headers = ths(['单号','报价标题','客户名称','报价时间','转单状态',['报价总额','qt-end'],['操作','qt-end']]);
+        const headers = ths(['单号','报价标题','客户名称','报价时间','转单状态',['报价总额','qt-end'],'操作']);
         return (rows ? table(headers,rows,'qt-list') : empty('没有符合条件的报价单','试试其他关键词或报价日期。')) + pages;
     }
     function renderList() {
@@ -296,12 +299,11 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         return `<dl class="qt-totals">${row('商品原价合计',result.original)}${row('商品优惠',deducted(result.original,result.subtotal))}${row('整单优惠前',result.subtotal)}${row('整单优惠',deducted(result.subtotal,result.final))}<div class="qt-total"><dt>报价总额</dt><dd class="qt-number${final.length > 13 ? ' qt-long-money' : ''}">${totalSymbol(result.final,ccy)}${final}</dd></div></dl>`;
     }
     function quoteLineTable(rows) {
-        const columns = [['序号','qt-line-index-col'],'商品/SKU',['单价','qt-line-price-col qt-end'],['数量','qt-line-quantity-col'],['优惠','qt-line-discount-col'],['金额','qt-line-amount-col qt-end'],'备注'];
+        const columns = [['序号','qt-line-index-col'],['商品/SKU','qt-line-product-col'],['单价','qt-line-price-col qt-end'],['数量','qt-line-quantity-col'],['优惠','qt-line-discount-col'],['金额','qt-line-amount-col qt-end'],'备注'];
         return table(ths(columns),rows,'qt-quote-line-table');
     }
     function linePriceCell(product) {
-        const {price,currency} = product;
-        return `<td class="qt-end qt-number qt-line-price"><div>${priceText(price,currency)}</div>${currencyLine(price == null ? '' : currency)}</td>`;
+        return `<td class="qt-end qt-number qt-line-price">${priceText(product.price,product.currency)}</td>`;
     }
     function lineOriginalText(result, ccy) {
         return result?.original != null && result.value !== result.original ? `原价 ${money(result.original,ccy)}` : '';
@@ -465,10 +467,10 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         const customers = Object.entries(customerFields).map(([key,label]) => `<div><dt>${label}</dt><dd>${escape(quote.customer[key]) || '—'}</dd></div>`).join('');
         const rows = quote.rows.map((row,index) => `<tr class="qt-line">
             <td class="qt-muted qt-number">${String(index + 1).padStart(2,'0')}</td>
-            <td>${productLabel(row.product)}</td>
+            <td><div class="qt-detail-product">${selection.thumbnail(row.product)}${productLabel(row.product)}</div></td>
             ${linePriceCell(row.product)}
             <td class="qt-number qt-line-quantity">${escape(row.qty)} ${escape(row.product.unit)}</td>
-            <td>${discountText(row.discount,ccy,true)}</td>
+            <td>${discountText(row.discount,ccy)}</td>
             ${lineAmountCell(ccy,computed.lines[index])}
             <td>${row.note ? `<p class="qt-prose">${escape(row.note)}</p>` : '<span class="qt-muted">—</span>'}</td>
         </tr>`).join('');
@@ -481,15 +483,15 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
             : '';
         return heading(quote.title,`${quote.number} · ${dated(quote.date)}`,actions,{crumb:'报价详情',badge:quoteStatus(quote)}) + work(`${lockBanner}<div class="qt-editor">${left}${summary}</div>`);
     }
-    const discountText = (discount,ccy,showCode = false) => {
+    const discountText = (discount,ccy) => {
         if (!discount?.value.trim() || discount.mode === 'none') return '—';
         if (discount.mode === 'rate') return foldText(discount.value);
-        const amount = decimal(discount.value,2);
-        return `${money(amount,ccy)}${currencyLine(showCode && amount != null ? ccy : '')}`;
+        return money(decimal(discount.value,2),ccy);
     };
     let dialogReturnFocus;
     function dialogContent(title,body,footer,width = 520) {
         if (!dialog.open) dialogReturnFocus = document.activeElement;
+        window.ERPAlertDialog?.reset(dialog);
         delete dialog.dataset.kind;
         dialog.style.setProperty('--dialog-width',`${width}px`);
         dialog.innerHTML = `<header class="qt-row qt-between qt-dialog-head"><h2 id="qt-dialog-title">${escape(title)}</h2>${button('','close',{glyph:'x',look:'icon-btn',aria:'关闭弹窗'})}</header><div class="qt-dialog-body">${body}</div><footer class="qt-row qt-between qt-dialog-foot">${footer}</footer>`;
@@ -500,12 +502,32 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     function closeDialog() {
         const wasOpen=dialog.open;
         if (wasOpen) dialog.close();
+        window.ERPAlertDialog?.reset(dialog);
         state.modal = null;
         if (wasOpen && dialogReturnFocus?.isConnected) dialogReturnFocus.focus();
     }
-    function ask(title,text,label,handler,look = 'primary') {
+    function ask(title,text,label,handler,look = 'primary',opts = {}) {
+        if (!dialog.open) dialogReturnFocus = document.activeElement;
         state.modal = {action:handler};
-        dialogContent(title,`<p class="qt-prose">${escape(text)}</p>`,dialogButtons(button(label,'confirm',{look})));
+        delete dialog.dataset.kind;
+        const isDelete = /删除/.test(title);
+        const tone = opts.tone || (isDelete ? 'danger' : 'warning');
+        const danger = look === 'danger';
+        const cancelText = opts.cancelText || (/放弃/.test(title) ? '继续编辑' : '取消');
+        const closeBtn = opts.showClose ? '<button type="button" class="erp-alert-close" data-act="close" aria-label="关闭弹窗">×</button>' : '';
+        const confirmClass = danger ? 'erp-alert-btn is-danger' : 'erp-alert-btn is-primary';
+        window.ERPAlertDialog.prepare(dialog,{tone,bodyId:'qt-dialog-body'});
+        dialog.innerHTML = window.ERPAlertDialog.render({
+            titleId:'qt-dialog-title',
+            bodyId:'qt-dialog-body',
+            title,
+            bodyHtml:`<p>${escape(text)}</p>`,
+            tone,
+            closeButtonHtml:closeBtn,
+            actionsHtml:`<button type="button" class="erp-alert-btn" data-act="close">${escape(cancelText)}</button><button type="button" class="${confirmClass}" data-act="confirm">${escape(label)}</button>`
+        });
+        if (!dialog.open) dialog.showModal();
+        window.ERPAlertDialog.focusInitial(dialog,{safeSelector:'[data-act="close"]',confirmSelector:'[data-act="confirm"]',preferSafe:tone !== 'info' || danger});
     }
     function copyDialog(quote) {
         state.modal = {copy:quote.id,clear:false};
@@ -625,7 +647,8 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     function templateRowsView(template,editing) {
         const health = templateHealth(template);
         return health.rows.map(({row,product,reason},index) => {
-            const name = product ? productLabel(product) : `<strong>${escape(row.id)}</strong><span class="qt-cell-sub qt-muted">原明细位置 ${index + 1}</span>`;
+            const info = product ? productLabel(product) : `<div class="qt-sku"><strong>${escape(row.id)}</strong><span class="qt-cell-sub qt-muted">原明细位置 ${index + 1}</span></div>`;
+            const name = `<div class="qt-detail-product">${selection.thumbnail(product || {name:row.id})}${info}</div>`;
             const discount = editing ? templateFoldInput(`template-rate-${row.rid}`,row.discount,`第 ${index+1} 行折扣`) : foldText(row.discount);
             const actions = editing ? `<td><div class="qt-line-actions">${link('替换','template-replace',row.rid)}${button('移除','template-remove',{id:row.rid,look:'link-danger',aria:`移除第 ${index+1} 行`})}</div></td>` : '';
             return `<tr class="qt-line"><td class="qt-muted qt-number">${String(index+1).padStart(2,'0')}</td><td>${name}</td><td class="qt-number">${product?.currency || '—'}</td><td>${discount}</td><td>${reason ? `<span class="qt-inline-error">${escape(reason)}</span>` : status('可用','green')}</td>${actions}</tr>`;
@@ -637,7 +660,8 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         const actions = `${button('返回模板列表','template-scope',{id:template.scope})}${button(health.issues ? '修复模板' : '修改模板','template-edit',{id:template.id,glyph:'pencil'})}${button('套用模板','apply-template',{id:template.id,look:'primary',glyph:'layers',disabled:!!health.issues})}`;
         const facts = panel(`${sectionHeading('模板资料')}<dl class="qt-facts"><div><dt>报价标题</dt><dd>${escape(template.title)}</dd></div><div><dt>整单折扣</dt><dd>${foldText(template.discount)}</dd></div><div><dt>当前售价币种</dt><dd>${health.ccy || '—'}</dd></div></dl>`);
         const lines = `<section class="qt-panel"><div class="qt-row qt-sectionbar"><h2>商品组合</h2><span class="qt-muted">${template.rows.length} 行</span></div>${table(ths(['序号','商品 / SKU','当前售价币种','行折扣','当前可用性']),templateRowsView(template,false),'qt-list')}</section>`;
-        return heading(template.name,`${scopeName[template.scope]} · 更新于 ${dated(template.updated)}`,actions,{crumb:'模板详情',badge:templateStatus(template)}) + work(`${health.issues ? banner('模板暂不可套用。请修复商品行，并保留至少一行同币种的可用 SKU。','warning') : ''}${facts}${lines}`);
+        const note = panel(sectionHeading('整单备注') + (template.note ? `<p class="qt-prose">${escape(template.note)}</p>` : '<span class="qt-muted">—</span>'));
+        return heading(template.name,`${scopeName[template.scope]} · 更新于 ${dated(template.updated)}`,actions,{crumb:'模板详情',badge:templateStatus(template)}) + work(`${health.issues ? banner('模板暂不可套用。请修复商品行，并保留至少一行同币种的可用 SKU。','warning') : ''}${facts}${lines}${note}`);
     }
     function templateEditor() {
         const t = state.templateDraft;
@@ -668,7 +692,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     }
     function commitTemplate(template) {
         const stored = {id:template.id || `t${++serial}`, name:template.name.trim(), title:template.title.trim(), scope:template.scope,
-            discount:foldNumber(template.discount), rows:template.rows.map(row => ({...row,discount:foldNumber(row.discount)})), version:template.id ? template.version + 1 : 0, updated:today()};
+            discount:foldNumber(template.discount), note:template.note || '', rows:template.rows.map(row => ({...row,discount:foldNumber(row.discount)})), version:template.id ? template.version + 1 : 0, updated:today()};
         if (template.id) templates.splice(templates.findIndex(item => item.id === template.id),1,stored);
         else templates.unshift(stored);
         return stored;
@@ -698,12 +722,14 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
         const t = templateBy(id);
         if (templateHealth(t).issues) return;
         const fromEditor = state.view === 'editor';
+        const replacing = fromEditor && (state.draft.rows.length || state.draft.titleTouched);
         const apply = () => {
             if (templateHealth(t).issues) { inform('模板当前不可套用，请检查商品。'); return; }
             const d = fromEditor ? state.draft : {...makeDraft(), back:state.view};
             d.title = t.title;
             d.rows = t.rows.map(row => line(sku(row.id),'1',row.discount.trim() ? rate(row.discount) : neutral()));
             d.discount = t.discount.trim() ? rate(t.discount) : neutral();
+            if (!replacing) d.note = t.note || '';
             d.conflicts = [];
             d.dirty = true;
             state.draft = d;
@@ -711,8 +737,8 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
             go('editor');
             inform('已套用模板，数量按 1 初始化。');
         };
-        if (fromEditor && (state.draft.rows.length || state.draft.titleTouched)) {
-            ask('替换报价内容','套用后将替换报价标题、商品行及两级优惠。报价时间、客户资料和整单备注会保留。','确认套用',apply);
+        if (replacing) {
+            ask('替换报价内容','套用后将替换报价标题、商品行及两级优惠。报价时间、客户资料和整单备注会保留。','确认套用',apply,'primary',{showClose:true});
         } else apply();
     }
     function openSaveAs() {
@@ -724,7 +750,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     }
     function commitSaveAs() {
         const draft = state.draft;
-        const t = {name:state.modal.name, scope:state.modal.scope, title:draft.title, discount:draft.discount.mode === 'rate' ? draft.discount.value : '',
+        const t = {name:state.modal.name, scope:state.modal.scope, title:draft.title, discount:draft.discount.mode === 'rate' ? draft.discount.value : '', note:draft.note || '',
             rows:draft.rows.map(row => templateRow(row.product.id,row.discount.mode === 'rate' ? row.discount.value : ''))};
         const error = validTemplate(t);
         if (error) {
@@ -790,7 +816,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
                 <td role="cell" class="qt-doc-product"><div class="qt-doc-product-info">${thumb}<div><strong>${escape(product.name)}</strong><span class="qt-doc-sku">${escape(product.id)}</span>${paperSpecs(quote,product)}</div></div></td>
                 <td role="cell" class="qt-doc-numeric"><span class="qt-doc-cell-label" aria-hidden="true">${t('单价')}</span>${priceText(product.price,product.currency)}<span class="qt-doc-secondary">${escape(product.currency)}</span></td>
                 <td role="cell" class="qt-doc-numeric"><span class="qt-doc-cell-label" aria-hidden="true">${t('数量')}</span>${escape(row.qty)} ${escape(product.unit)}</td>
-                <td role="cell" class="qt-doc-numeric"><span class="qt-doc-cell-label" aria-hidden="true">${t('优惠')}</span>${discountText(row.discount,product.currency,false)}</td>
+                <td role="cell" class="qt-doc-numeric"><span class="qt-doc-cell-label" aria-hidden="true">${t('优惠')}</span>${discountText(row.discount,product.currency)}</td>
                 <td role="cell" class="qt-doc-numeric"><span class="qt-doc-cell-label" aria-hidden="true">${t('金额')}</span><strong>${money(lineResult?.value,product.currency)}</strong>${origLine}</td>
                 <td role="cell" class="qt-doc-line-note"><span class="qt-doc-cell-label" aria-hidden="true">${t('备注')}</span>${noteHtml}</td>
             </tr>`;
@@ -901,7 +927,7 @@ ${escape(value)}</textarea>` : `<input ${attrs} value="${escape(value)}" ${error
     }
     function makeTemplateDraft(id) {
         const template = id && templateBy(id);
-        state.templateDraft = template ? {...clone(template),dirty:false} : {scope:state.scope,name:'',title:'',discount:'',rows:[],dirty:false};
+        state.templateDraft = template ? {note:'',...clone(template),dirty:false} : {scope:state.scope,name:'',title:'',discount:'',note:'',rows:[],dirty:false};
         if (template) state.template = id;
         go('template-editor');
     }

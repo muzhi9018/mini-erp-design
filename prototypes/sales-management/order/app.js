@@ -13,7 +13,7 @@
   const rawMoney = value => `${BigInt(value) / 100n}.${String(BigInt(value) % 100n).padStart(2,'0')}`;
   const time = () => new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Taipei',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date());
   const state = {page:'list',mode:'list',id:null,tab:'goods',draft:null,dirty:false,errors:{},role:'finance',scene:'normal',outcome:'success',supplierAccess:'auto',salesLogin:'sales.lin',salesBindingAction:'keep',payrollDemoMonth:'2026-12',payrollDemoScenario:'normal',financeBalance:false,financeLedger:false,financeRates:false,currentSalesId:null,currentSalesName:'',salesScopeState:'unbound',salesScopeReason:'',busy:false,modal:null,modalDirty:false,filters:{list:{number:'',customer:'',status:'',booking:'',currency:'',sales:'',agent:'',payment:'',start:'',end:'',page:1},reviews:{number:'',customer:'',actor:'',status:'pending',page:1},accounts:{title:'',number:'',holder:'',status:'',page:1},'cost-items':{q:'',status:'',page:1}}};
-  let uid = 100, toastTimer, guardNext, trigger;
+  let uid = 100, toastTimer, guardNext, guardTrigger, trigger;
   const titles = {list:'订单列表',reviews:'收款审核',accounts:'收款账户','cost-items':'成本项配置'};
   const isFinanceRole = () => ['finance','admin'].includes(state.role);
   const currentAgentId = () => state.role === 'agent' ? 'A-001' : state.role === 'agent-ag002' ? 'AG-002' : null;
@@ -392,17 +392,41 @@
     else html=state.page==='list' ? state.mode==='new' ? newPage() : state.mode==='detail' ? detailPage() : listPage() : state.page==='reviews' ? reviewPage() : configPage();
     view.innerHTML=html;
   }
-  function ask(title,text,next) {
+  function closeGuard(restore=true) {
+    if (guard.open) guard.close();
+    guardNext=null;
+    const prev=guardTrigger;
+    guardTrigger=null;
+    if (restore && prev?.isConnected) prev.focus();
+  }
+  function ask(title,text,next,opts={}) {
     if (guard.open) return;
+    guardTrigger=document.activeElement;
     guardNext=next;
-    guard.innerHTML=`<header class="od-dialog-head"><h2 id="od-guard-title">${safe(title)}</h2></header><div class="od-dialog-body"><p>${safe(text)}</p></div><footer class="od-dialog-footer">${btn('继续填写','guard-cancel')}${btn('确认继续','guard-confirm','','od-primary')}</footer>`;
+    const isDiscard=/放弃/.test(title);
+    const isEnable=/^启用/.test(title);
+    const tone=opts.tone || (isEnable ? 'info' : 'warning');
+    const danger=opts.danger ?? isDiscard;
+    const cancelText=opts.cancelText || (isDiscard ? '继续填写' : '取消');
+    const confirmText=opts.confirmText || (isDiscard ? '放弃并离开' : '确认继续');
+    const confirmClass=danger ? 'erp-alert-btn is-danger' : 'erp-alert-btn is-primary';
+    window.ERPAlertDialog.prepare(guard,{tone,bodyId:'od-guard-body'});
+    guard.innerHTML=window.ERPAlertDialog.render({
+      titleId:'od-guard-title',
+      bodyId:'od-guard-body',
+      title,
+      bodyHtml:`<p>${safe(text)}</p>`,
+      tone,
+      actionsHtml:`<button type="button" class="erp-alert-btn" data-od="guard-cancel">${safe(cancelText)}</button><button type="button" class="${confirmClass}" data-od="guard-confirm">${safe(confirmText)}</button>`
+    });
     guard.showModal();
+    window.ERPAlertDialog.focusInitial(guard,{safeSelector:'[data-od="guard-cancel"]',confirmSelector:'[data-od="guard-confirm"]',preferSafe:tone!=='info' || danger});
   }
   function clearDraft() { state.draft=null; state.dirty=false; state.errors={}; }
   function leave(next) {
     if (state.busy || state.modal?.files?.some(f=>f.status==='uploading')) { toast('操作处理中，请稍候。'); return; }
     const proceed=()=>{ closeDialog(true); clearDraft(); state.mode='list'; next(); };
-    if (state.dirty || state.modalDirty) ask('放弃未保存的内容？','离开后将丢弃当前草稿、上传和本次修改；已保存记录保留。',proceed);
+    if (state.dirty || state.modalDirty) ask('放弃未保存的内容？','离开后将丢弃当前草稿、上传和本次修改；已保存记录保留。',proceed,{cancelText:'继续填写',confirmText:'放弃并离开',danger:true});
     else proceed();
   }
   function section(page,mode='list') {
@@ -947,8 +971,8 @@
     'edit-notes':id=>notesForm(id),'save-notes':attemptNotes,
     'add-cost':id=>costForm(id),'save-cost':attemptCost,'close-order':id=>closingForm(id),'manual-book':id=>finance.openManualBook(id),
     'config-new':()=>configForm(''),'config-edit':configForm,'save-config':attemptConfig,
-    'config-toggle':id=>{if(!access().config)return;const list=store[state.page==='accounts'?'accounts':'costItems'],item=list.find(a=>a.id===id);if(!item || item.system)return;if(!item.enabled && state.page==='cost-items' && list.some(a=>a.id!==id && a.enabled && a.name===item.name)){toast('已有同名启用成本项，请先编辑名称。');return;}ask(item.enabled ? '停用这项配置？' : '启用这项配置？','新增记录只可选择启用配置；历史资料继续保留。',()=>{item.enabled=!item.enabled;render();toast('配置状态已更新。');});},
-    'modal-close':()=>closeDialog(),'guard-cancel':()=>{guard.close();guardNext=null;},'guard-confirm':()=>{const next=guardNext;guard.close();guardNext=null;next?.();}
+    'config-toggle':id=>{if(!access().config)return;const list=store[state.page==='accounts'?'accounts':'costItems'],item=list.find(a=>a.id===id);if(!item || item.system)return;if(!item.enabled && state.page==='cost-items' && list.some(a=>a.id!==id && a.enabled && a.name===item.name)){toast('已有同名启用成本项，请先编辑名称。');return;}ask(item.enabled ? '停用这项配置？' : '启用这项配置？','新增记录只可选择启用配置；历史资料继续保留。',()=>{item.enabled=!item.enabled;render();toast('配置状态已更新。');},{tone:item.enabled?'warning':'info',confirmText:item.enabled?'确认停用':'确认启用'});},
+    'modal-close':()=>closeDialog(),'guard-cancel':()=>closeGuard(true),'guard-confirm':()=>{const next=guardNext;closeGuard(false);next?.();}
   };
   const finance=window.createFinanceWorkspace({root,view,dialog,store,state,M,safe,money,rawMoney,time,btn,field,select,notice,empty,panel,table,badge,metadata,stat,heading,openDialog,closeDialog,modalError,save,toast,render,section,leave,access,showDetail,ask,actorName,roleName,rowActionMenu:renderRowActionGroup});
   Object.assign(titles,finance.titles);
@@ -1065,7 +1089,7 @@
     else if(!event.shiftKey && (index<0 || index===controls.length-1)) {event.preventDefault();controls[0]?.focus();}
   }));
   dialog.addEventListener('cancel',event=>{event.preventDefault();closeDialog();});
-  guard.addEventListener('cancel',()=>{guardNext=null;});
+  guard.addEventListener('cancel',event=>{event.preventDefault();closeGuard(true);});
   dialog.addEventListener('keydown',event=>{if(event.key==='Escape'){event.preventDefault();closeDialog();return;}if(event.key==='Enter' && event.target.tagName==='INPUT' && event.target.type!=='file'){event.preventDefault();const action={receipt:attemptReceipt,'receipt-edit':attemptPendingReceiptEdit,'customer-refund':attemptCustomerRefund,cost:attemptCost,config:attemptConfig};action[state.modal?.kind]?.();}});
   window.ERPModules ??= {};
   const api={navigate(page){closeDialog(true);clearDraft();section(page);},leave,isDirty:()=>Boolean(state.dirty || state.modalDirty || state.busy || state.modal?.files?.some(f=>f.status==='uploading'))};

@@ -176,6 +176,52 @@
 | 表单与筛选 | 标签 `12px / 18px`；输入/下拉 `13px / 20px`；错误提示 `12px / 18px` | 标签 `500`、`+0.01em`；输入/报错 `400` | 标签与控件间距 `5px`，控件高 `36px`（`padding: 7px 11px`），筛选网格间距 `14px 16px` |
 | 页内页签（Tabs） | 文案 `13px / 20px`；徽标 `11px / 16px` | 未选 `400`，选中 `600`；徽标 `600`、`+0.01em` | 高 `40px`，桌面项间距 `24px`（窄屏 `16px`），文案与徽标间距 `6px` |
 
+### 3.7 统一确认与警告弹窗（Alert Dialog）
+
+所有业务模块的轻量确认、未保存离开拦截、数据覆盖提示与危险操作二次确认统一遵循本节规范；参考 Apple macOS 警报面板的克制、清晰与层次感，兼顾中文 ERP 高效扫读与 Ant Design v6 正式前端的落地一致性。本节优先于各模块此前直接复用大型业务弹窗（如订单 `680px` `.od-guard`）的做法。
+
+#### 组件边界与选型
+
+| 形态 | 适用场景 | 原型 / 正式前端对应 |
+| --- | --- | --- |
+| 确认与警告弹窗（本节规范） | 未保存草稿离开拦截、删除/作废/取消等不可逆操作、模板覆盖等需立即决断的模态提示 | 原型：原生 `<dialog role="alertdialog">`；正式前端：Ant Design `Modal.confirm`（通过 `App.useApp()` 调用） |
+| 页面内嵌提示（Inline Alert） | 页面或区块内的非阻断状态说明（如订单已取消横幅、页面级校验报错），不带遮罩 | 原型：页内 `[role="alert"]` 横幅；正式前端：Ant Design `Alert` |
+| 常规业务弹窗（Dialog） | 表单录入、收款审核、选品等含复杂输入或列表的弹窗 | 沿用第 4 节及各模块业务规格（`520px` / `680px` / `1200px`），不套用本节紧凑布局 |
+
+> [!NOTE]
+> **克制原则**：仅对真正不可逆、会造成数据/草稿丢失或影响财务状态的操作弹出确认框；可轻松撤销的常规操作不额外加确认步骤，避免用户形成盲点确认的习惯。
+
+#### 视觉结构、尺寸与材质
+
+- **尺寸与圆角**：桌面固定紧凑宽 `416px`（与 Ant Design `Modal.confirm` 默认宽度一致），窄屏（`≤800px`）宽 `min(416px, calc(100vw - 32px))`；圆角统一采用全站面板圆角 **`12px`**（`--radius-panel`），与业务卡片及常规弹窗保持同一套几何语言。整体内边距 `22px 24px 20px`（窄屏 `20px 18px 18px`）。
+- **克制排版结构**：不设生硬的头尾 `1px` 分隔线，也不使用高饱和的独立方块图标徽章。采用「标题行左侧 `18px` 无底色线性语义图标（与标题间距 `8px`）+ 下方正文说明」的紧凑单栏排版，正文与图标左边缘齐平（不留大块左侧空列），保持与全站蓝灰工作台一致的冷静、利落观感。
+- **同源材质与层次**：
+  - 遮罩层（Scrim）：与项目其余业务弹窗保持同源的干净半透明暗幕 `light-dark(rgb(16 32 57 / 42%), rgb(4 10 20 / 60%))`，**不对背景叠加模糊滤镜**，避免与常规业务弹窗产生材质割裂。
+  - 弹窗本体：实体 `--surface` 背景、`1px solid var(--border)` 清晰细边，配合克制的柔和投影 `0 12px 36px light-dark(rgb(16 32 57 / 14%), rgb(0 0 0 / 42%))`。
+
+#### 语义分级与色彩
+
+图标形态与低饱和语义色共同表达风险，不单靠颜色区分，也不使用刺眼的高饱和色块：
+
+| 级别 | 典型场景 | 标题左侧图标（`18px` 无底色线性图标） | 确认按钮样式 |
+| --- | --- | --- | --- |
+| 警告（Warning） | 未保存草稿离开、模板替换当前内容、停用档案 | `--warning`（警示三角/感叹图标） | 常规主按钮（`--action` 底、`--surface` 字）；丢弃未保存内容时使用柔红危险按钮 |
+| 危险（Danger） | 永久删除、取消订单、作废收款、不可逆状态变更 | `--danger`（危险警示图标） | 克制柔红危险按钮：`color-mix(in srgb, var(--danger) 10%, var(--surface))` 柔底、`--danger` 文字与 `color-mix(in srgb, var(--danger) 28%, var(--border))` 描边（hover 柔底加深至 `16%`），既清晰警示又融入蓝灰主调 |
+| 提示（Info） | 常规二次确认、启用档案、状态流转确认 | `--action`（信息图标） | 常规主按钮（`--action` 底、`--surface` 字） |
+
+#### 排版、文案与操作按钮
+
+- **标题**：`16px / 24px`（`--text-title-md`）、字重 `600`、字距 `-0.01em`、`--text`。直陈核心问题或动作，控制在 1 行内（如「放弃未保存的内容？」「确认取消该订单？」），不使用「提示」「警告」等泛化标题。
+- **正文说明**：`13px / 20px`（`--text-body`）、字重 `400`、`--text-secondary`，距标题 `8px`；简洁说明**具体后果与保留项**（建议 1–3 行），关键对象名、单号或金额可用 `font-weight: 500` + `--text` 轻度强调。
+- **操作栏**：位于文案下方 `20px`，右对齐，按钮间距 `8px`–`10px`，复用标准 `36px` 高、`8px` 圆角按钮（内边距 `7px 14px`）。**次操作 / 安全项在左，确认 / 执行项在右**；常规确认弹窗默认不重复放置右上角「×」（已有明确需求规定的除外，如模板替换弹窗保留既有口径）。
+- **动词明确**：避免笼统的「确定 / 取消」或「是 / 否」，按钮文案应直接说明点击结果，例如「继续填写 / 放弃并离开」「暂不删除 / 确认删除」「取消 / 确认替换」。
+
+#### 动效、交互与可访问性
+
+- **克制动效**：遵循无回弹的临界阻尼手感——入场采用极轻的微缩放淡入（`scale(0.98) → scale(1)` + `opacity: 0 → 1`，`150ms cubic-bezier(0.2, 0.8, 0.2, 1)`）；按钮按下即时反馈（`:active { transform: scale(0.98); transition: transform 80ms ease-out; }`）。检测到 `prefers-reduced-motion: reduce` 时移除缩放，退化为静态切换。
+- **语义与焦点保护**：容器声明 `role="alertdialog"`、`aria-modal="true"`，并分别通过 `aria-labelledby`、`aria-describedby` 关联标题与正文。**破坏性或丢弃草稿类弹窗打开时，默认焦点落在安全按钮（如「继续填写」「取消」）**，防止误触回车造成数据丢失；普通信息确认可聚焦主按钮。
+- **退出与恢复**：按 `Esc` 等价于点击安全取消按钮（不触发破坏性动作）；点击遮罩外部默认不自动关闭确认弹窗，避免误触丢失上下文。关闭后必须将焦点恢复到打开弹窗前的触发控件。
+
 ## 4. 组件
 
 | 组件 | 默认约定 |
@@ -185,12 +231,12 @@
 | 日期／时间区间 | 沿用 [Ant Design RangePicker](https://ant.design/components/date-picker/#rangepicker)：一个 `36px` 高、`8px` 圆角的边框中显示起止日期与箭头，支持输入和清空。桌面相邻双月、范围连续高亮、两端选中色；窄屏单月联动。默认 `YYYY-MM-DD`，时间精度由具体需求决定，不拆成两个独立日期框。原型复用 `_shared` 下的 `date-range.js`／`date-range.css`，支持键盘选日、Esc、焦点恢复及错误反馈。 |
 | Form | 每项有可访问名称；数量精度、币种、校验错误显示在对应字段附近 |
 | Table / Pagination | 统一遵循 [3.5 统一业务数据表格与列表行高](#35-统一业务数据表格与列表行高)（表头 `40px`，单行约 `47–48px`，双行／带图约 `67–70px`）；编码、状态、金额及操作可辨，金额与表头默认右对齐，报价编辑明细沿用第 3 节的左对齐例外，分页保留当前筛选上下文 |
-| 订单／报价商品缩略图 | 优先 SKU 自身主图，缺失或加载失败时回退同一资料／快照中的商品主图，仍无图则显示固定占位；不回查当前主档替换历史图。两处选品缩略图 `48 × 48px`、正常行高 `76px`，共用 `product-selection.css`；订单编辑图片桌面使用 `120px` 宽、跨商品信息与行备注的等高区域，原图在框内等比居中，窄屏为 `72px` 方框；报价编辑图片在商品项容器宽 `>1100px` 时宽 `96px`、高至少 `96px` 并跨两行伸展，容器宽 `≤1100px` 时宽 `64px`；订单详情商品明细为 `48px`。图片保持比例，不因有图、缺图或加载失败改变选品行高。 |
-| Dialog | 常规宽 `520px`，正文超高时内部滚动，标题、关闭与底部操作可达；具体业务弹窗按页面规格 |
+| 订单／报价商品缩略图 | 优先 SKU 自身主图，缺失或加载失败时回退同一资料／快照中的商品主图，仍无图则显示固定占位；不回查当前主档替换历史图。两处选品缩略图 `48 × 48px`、正常行高 `76px`，共用 `product-selection.css`；订单编辑图片桌面使用 `120px` 宽、跨商品信息与行备注的等高区域，原图在框内等比居中，窄屏为 `72px` 方框；报价编辑图片在商品项容器宽 `>1100px` 时宽 `96px`、高至少 `96px` 并跨两行伸展，容器宽 `≤1100px` 时宽 `64px`；订单详情、报价详情与报价模板详情商品明细均为 `48px`。图片保持比例，不因有图、缺图或加载失败改变选品行高。 |
+| Dialog / Alert Dialog | 常规业务表单弹窗默认宽 `520px`，正文超高时内部滚动，具体业务弹窗按页面规格；轻量确认、未保存离开拦截与警告提示统一遵循 [3.7 统一确认与警告弹窗（Alert Dialog）](#37-统一确认与警告弹窗alert-dialog)（紧凑宽 `416px`，正式前端对应 Ant Design `Modal.confirm`） |
 | Drawer | 适合保留列表上下文的并行查看；进入与退出方向一致，关闭后回到触发位置 |
 | Tabs / Breadcrumb | 页内页签统一采用 [3.3 统一页内页签（Tabs）](#33-统一页内页签tabs)（Ant Design `Tabs` 底线风＋轻量数字徽标）；面包屑遵循 [3.2 统一面包屑](#32-统一面包屑) |
 | Dropdown / Popover | 与触发器保持空间关联，支持键盘关闭和焦点恢复 |
-| Tag / Feedback | 状态同时使用文字与颜色，重要结果不只靠颜色或短暂提示表达 |
+| Tag / Feedback | 状态同时使用文字与颜色，重要结果不只靠颜色或短暂提示表达；页面内嵌横幅提示对应 Ant Design `Alert`，不与模态确认弹窗混用 |
 
 ## 5. 业务页面
 
@@ -227,13 +273,13 @@
 | --- | --- |
 | 入口与外壳 | [prototypes/index.html](prototypes/index.html)、[prototypes/styles.css](prototypes/styles.css)、[prototypes/app.js](prototypes/app.js)；原生 HTML、普通 CSS、JavaScript IIFE、字符串模板与 DOM 事件委托，无构建步骤。 |
 | 公共基础层 | [tokens.css](prototypes/_shared/styles/tokens.css)、[base.css](prototypes/_shared/styles/base.css)；没有独立 `components/` 组件库目录，没有 Tailwind、CSS Modules、Sass 或 React／Ant Design 运行依赖。 |
-| 公共 UI | `_shared/styles/` 下的 `page-header.css`、`breadcrumb.css`、`date-range.css`、`product-selection.css`、`tabs.css`、`filters.css`、`table.css`；`_shared/scripts/` 下的同名业务工具 `breadcrumb.js`、`date-range.js`、`product-selection.js`，分别暴露 `window.ERPBreadcrumb`、`window.ERPDateRange`、`window.ERPProductSelection`。页头、页签、筛选区与表格仅有 CSS，不存在 `page-header.js`／`tabs.js`／`filters.js`／`table.js`。 |
+| 公共 UI | `_shared/styles/` 下的 `page-header.css`、`breadcrumb.css`、`date-range.css`、`product-selection.css`、`tabs.css`、`filters.css`、`table.css`、`alert-dialog.css`；`_shared/scripts/` 下的同名业务工具 `breadcrumb.js`、`date-range.js`、`product-selection.js`、`alert-dialog.js`，分别暴露 `window.ERPBreadcrumb`、`window.ERPDateRange`、`window.ERPProductSelection`、`window.ERPAlertDialog`。页头、页签、筛选区与表格仅有 CSS，不存在 `page-header.js`／`tabs.js`／`filters.js`／`table.js`。 |
 | 新增报价单 | [quotation/app.js](prototypes/sales-management/quotation/app.js) 中的报价编辑渲染与 [quotation/styles.css](prototypes/sales-management/quotation/styles.css)；根节点 `#erp-quote-prototype`，类前缀 `qt-`，动作 `data-act`，字段绑定 `data-bind`。 |
 | 订单与财务 | [order/app.js](prototypes/sales-management/order/app.js)、[order/styles.css](prototypes/sales-management/order/styles.css)、同目录 `model.js`、`mock-data.js`；共用 `#erp-order-prototype`，类前缀 `od-`，动作 `data-od`。 |
 | 财务闭环与最小采购 | [closure/app.js](prototypes/finance-management/closure/app.js)、同目录 `model.js`、`mock-data.js`、`styles.css`，采购审批付款另用 `procurement-model.js`／`procurement.js`；复用订单根节点与 `od-` 基础样式，局部类 `fn-`，动作 `data-fn`，由订单模块注入现有工具。 |
 | 团队档案 | [people/app.js](prototypes/team-management/people/app.js)、[people/styles.css](prototypes/team-management/people/styles.css)、同目录 `model.js`、`mock-data.js`；根节点 `#erp-team-prototype`，类前缀 `tm-`，动作 `data-action`。 |
 
-- CSS 按入口现有顺序加载：`tokens.css` → `base.css` → 各模块样式 → `breadcrumb.css` → `page-header.css` → `product-selection.css` → `date-range.css` → `tabs.css` → `filters.css` → `table.css` → 外壳 `styles.css`。公共页头、面包屑、页签、列表筛选、数据表格等后置规则负责覆盖模块旧声明。脚本使用 `defer`，公共工具先于使用它的模块，`model.js`／`mock-data.js` 先于模块 `app.js`，外壳路由脚本最后加载；沿用入口现有 `?v=…` 资源版本参数。
+- CSS 按入口现有顺序加载：`tokens.css` → `base.css` → 各模块样式 → `breadcrumb.css` → `page-header.css` → `product-selection.css` → `date-range.css` → `tabs.css` → `filters.css` → `table.css` → `alert-dialog.css` → 外壳 `styles.css`。公共页头、面包屑、页签、列表筛选、数据表格、确认与警告弹窗等后置规则负责覆盖模块旧声明。脚本使用 `defer`，公共工具先于使用它的模块，`model.js`／`mock-data.js` 先于模块 `app.js`，外壳路由脚本最后加载；沿用入口现有 `?v=…` 资源版本参数。
 - 基础控件是原生 `button/input/select/textarea/table/dialog`；各模块已有 `button`／`btn`、`field`、`panel`、`table`、`empty` 模板函数，继续在对应模块内复用，不把它们描述成已安装的第三方组件库。日期区间仿 Ant Design RangePicker 交互，实际实现为公共原生组件。
 - 图标：外壳采用入口内的 SVG `symbol` 与 `<use href="#app-icon-…">`，`.app-icon` 为 `20 × 20px`、描边 `1.7`。报价采用 `i[data-lucide]`，入口从 `https://unpkg.com/lucide@1.17.0/dist/umd/lucide.js` 异步加载，`lucide.createIcons({attrs:{width:16,height:16}})`；`iconText` 保留字符回退。订单／团队主要使用文字按钮，公共选品占位图和日历使用内联 SVG，不要求给每个按钮添加图标。
 
@@ -363,6 +409,9 @@
 - **现有采样没有 Skeleton／Spinner 组件。** 订单／团队加载使用 `role="status"`、`aria-busy="true"` 和文字占位；订单提交临时禁用可操作控件、设置 `aria-busy` 并追加 `.od-notice[role="status"]`；团队保存用禁用 `fieldset` 和「保存中…」文字。报价当前模拟保存同步执行，没有相同的异步提交加载层，不把订单模式写成报价已实现的能力。
 
 #### 弹窗、浮层与反馈
+
+> [!NOTE]
+> 轻量确认与警告弹窗（如未保存离开拦截、删除/作废二次确认）的现行统一规范以正文 [3.7 统一确认与警告弹窗（Alert Dialog）](#37-统一确认与警告弹窗alert-dialog) 为准。本节保留 2026-12-04 采样时的原型现状，供后续同步原型时核对差异。
 
 | 对象 | 尺寸与操作栏 |
 | --- | --- |

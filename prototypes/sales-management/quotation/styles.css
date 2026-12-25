@@ -53,6 +53,7 @@
 #erp-quote-prototype .qt-link { padding: 2px 5px; border: 0; background: transparent; color: var(--blue); font-size: 13px; line-height: 20px; font-weight: 500; text-align: left; white-space: nowrap; }
 #erp-quote-prototype .qt-link:hover:not(:disabled) { text-decoration: underline; }
 #erp-quote-prototype .qt-link.qt-danger { color: var(--red); background: transparent; }
+#erp-quote-prototype .qt-link:disabled { color: var(--muted); opacity: .65; text-decoration: none; }
 #erp-quote-prototype .qt-icon-btn { width: 32px; min-height: 32px; padding: 0; }
 #erp-quote-prototype .qt-muted { color: var(--muted); font-size: 12px; }
 #erp-quote-prototype .qt-mono { font: 12px/18px var(--font-mono); letter-spacing: .01em; font-variant-numeric: tabular-nums; }
@@ -115,11 +116,14 @@
 #erp-quote-prototype .qt-table tbody > tr:hover { background: var(--soft); }
 #erp-quote-prototype .qt-list { min-width: 960px; }
 #erp-quote-prototype .qt-quote-line-table { min-width: 1128px; table-layout: fixed; }
-#erp-quote-prototype .qt-line-index-col { width: 52px; }
-#erp-quote-prototype .qt-line-quantity-col { width: 124px; }
-#erp-quote-prototype .qt-line-price-col { width: 112px; }
-#erp-quote-prototype .qt-line-discount-col { width: 260px; }
-#erp-quote-prototype .qt-line-amount-col { width: 224px; }
+#erp-quote-prototype .qt-line-index-col { width: 64px; }
+#erp-quote-prototype .qt-line-product-col { width: 320px; }
+#erp-quote-prototype .qt-line-price-col { width: 128px; }
+#erp-quote-prototype .qt-line-quantity-col { width: 108px; }
+#erp-quote-prototype .qt-line-discount-col { width: 124px; }
+#erp-quote-prototype .qt-line-amount-col { width: 176px; }
+#erp-quote-prototype .qt-detail-product { display: flex; align-items: flex-start; gap: 12px; min-width: 0; }
+#erp-quote-prototype .qt-detail-product .qt-sku { min-width: 0; flex: 1; }
 #erp-quote-prototype :is(.qt-line-price,.qt-line-quantity) { white-space: normal; overflow-wrap: anywhere; }
 #erp-quote-prototype .qt-line-amount strong { display: block; }
 #erp-quote-prototype .qt-line-amount .qt-cell-sub:empty { display: none; }
@@ -168,6 +172,10 @@
 #erp-quote-prototype .qt-cell-sub { margin-top: 3px; }
 #erp-quote-prototype .qt-qty { width: 86px; text-align: right; }
 #erp-quote-prototype .qt-line-actions { display: flex; justify-content: flex-end; align-items: flex-start; gap: 3px; }
+#erp-quote-prototype .qt-line-actions.qt-actions-start { justify-content: flex-start; gap: 12px; }
+#erp-quote-prototype .qt-line-actions.qt-actions-start .qt-link { padding-inline: 0; }
+#erp-quote-prototype .qt-action-tip { display: inline-flex; align-items: center; }
+#erp-quote-prototype .qt-action-tip:last-child::after { left: auto; right: 0; transform: none; }
 #erp-quote-prototype .qt-line-actions .qt-link { min-height: 33px; }
 #erp-quote-prototype .qt-pager { padding: 11px 15px; border-top: 1px solid var(--line); }
 #erp-quote-prototype .qt-pager .qt-btn { min-height: 30px; }

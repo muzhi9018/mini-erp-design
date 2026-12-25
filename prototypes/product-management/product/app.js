@@ -946,17 +946,41 @@
   function closeModal(restore=true) {
     modal=null;
     if(dialog.open) dialog.close();
+    window.ERPAlertDialog?.reset(dialog);
     const previous=focusReturn;
     focusReturn=null;
     if(restore&&previous?.isConnected) previous.focus();
   }
   function modalContents(title, body, {submit='保存', danger=false,wide=false,fill=false,footer='',cancel='取消'}={}) {
+    window.ERPAlertDialog?.reset(dialog);
     dialog.classList.toggle('pd-wide',wide);
     dialog.classList.toggle('pd-fill-dialog',fill);
     dialog.innerHTML=`<div class="pd-dialoghead pd-row pd-between"><h2 id="pd-dialog-title">${title}</h2>${action('','close',{kind:'pd-quiet pd-icon',glyph:'x',attrs:'aria-label="关闭弹窗"'})}</div>
       <div class="pd-dialogbody"><form id="pd-modal-form" novalidate>${body}<div id="pd-modal-error" class="pd-error" role="alert" ${modal.error?'':'hidden'}>${safe(modal.error)}</div></form></div>
       <div class="pd-dialogfooter pd-row">${footer}${action(cancel,'close')}${submit?`<button type="button" data-action="commit" class="pd-action ${danger?'pd-danger':'pd-primary'}">${submit}</button>`:''}</div>`;
     icons();
+  }
+  function confirmAlertModal(f) {
+    dialog.classList.remove('pd-wide','pd-fill-dialog');
+    const isDelete=/删除/.test(f.title);
+    const isDiscard=/放弃/.test(f.title);
+    const isEnable=/^启用/.test(f.title);
+    const tone=isDelete?'danger':isEnable?'info':'warning';
+    const danger=Boolean(f.danger || isDiscard);
+    const cancelText=f.submit?(isDiscard?'继续填写':'取消'):'知道了';
+    const confirmClass=danger?'erp-alert-btn is-danger':'erp-alert-btn is-primary';
+    const bodyHtml=f.body.trim().startsWith('<')?f.body:`<p>${safe(f.body)}</p>`;
+    window.ERPAlertDialog.prepare(dialog,{tone,bodyId:'pd-dialog-body'});
+    dialog.innerHTML=window.ERPAlertDialog.render({
+      titleId:'pd-dialog-title',
+      bodyId:'pd-dialog-body',
+      title:f.title,
+      bodyHtml:`<form id="pd-modal-form" novalidate>${bodyHtml}<div id="pd-modal-error" class="pd-error" role="alert" ${modal.error?'':'hidden'}>${safe(modal.error)}</div></form>`,
+      tone,
+      actionsHtml:`<button type="button" class="erp-alert-btn" data-action="close">${safe(cancelText)}</button>${f.submit?`<button type="button" class="${confirmClass}" data-action="commit">${safe(f.submit)}</button>`:''}`
+    });
+    if(!dialog.open) dialog.showModal();
+    window.ERPAlertDialog.focusInitial(dialog,{safeSelector:'[data-action="close"]',confirmSelector:'[data-action="commit"]',preferSafe:tone!=='info' || danger || !f.submit});
   }
   function ask(title,body,apply,{submit='确认',danger=false}={}) {
     openModal('confirm',{title,body,apply,submit,danger});
@@ -1110,7 +1134,7 @@
   function drawModal() {
     const f=modal;
     switch(f.type) {
-      case 'confirm': return modalContents(f.title,f.body,{submit:f.submit,danger:f.danger,cancel:f.submit?'取消':'知道了'});
+      case 'confirm': return confirmAlertModal(f);
       case 'category-new': case 'category-edit': return catModal();
       case 'unit-new': case 'unit-edit': return unitModal();
       case 'product-edit': return modalContents('编辑商品资料',productFields(f.p,true),{wide:true});

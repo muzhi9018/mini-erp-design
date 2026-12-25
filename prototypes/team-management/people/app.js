@@ -180,14 +180,35 @@
     const allocations = isSales() ? panel('所属代理与分配设置','一位销售员最多归属一位代理；两个比例的来源不同，不合并计算。',`${selector('agent','所属代理',agentText(d.agent),'仅可新关联启用代理；已有停用代理可保留。')}${state.origin?.agent && state.origin.agent !== d.agent ? `<div class="tm-change-note"><strong>${d.agent ? '更换代理' : '解除代理'} · 保存后生效</strong><p>原代理：${agentText(state.origin.agent)}${permission().rateRead ? `；原销售员提成分配 ${pct(state.origin.share)} / 公司利润分配 ${pct(state.origin.profit)}` : ''}</p><p>${d.agent ? '新代理：'+agentText(d.agent)+'。请重新填写以下两项比例。' : '解除时同时清空两项代理分配比例。'}</p></div>` : ''}${permission().rateRead || permission().rateWrite ? `<div class="tm-form-grid tm-allocation-fields">${d.agent ? field('share','销售员提成分配比例 *','代理从本销售员提成中取得的比例，0% 须显式输入 0。','inputmode="decimal" placeholder="请填写 0～100" required')+field('profit','公司利润分配比例 *','代理从本销售员对应公司利润中取得的比例，0% 须显式输入 0。','inputmode="decimal" placeholder="请填写 0～100" required') : ['销售员提成分配比例','公司利润分配比例'].map(title => `<div class="tm-field"><span>${title}</span><input aria-label="${title}" disabled placeholder="未关联代理"><small>未关联代理，不适用。</small></div>`).join('')}</div>` : '<p class="tm-inline-note">当前权限不可查看比例，也不可改绑或解除代理。</p>'}`) : '';
     return `<form id="tm-edit-form" novalidate>${state.feedback ? `<div class="tm-feedback tm-error" role="alert">${state.feedback}</div>` : ''}<fieldset ${state.busy?'disabled':''}><div class="tm-editor">${panel('基本资料','档案状态由独立启停操作维护。',`<div class="tm-form-grid">${field('name',(isSales()?'姓名':'名称')+' *','首尾空白自动移除，最多 128 个字符。','required maxlength="128" autocomplete="name"')}${field('phone','联系电话','选填，保留区号与分隔符。','type="tel" maxlength="64" autocomplete="tel"')}</div>${field('note','备注','选填，最多 1000 个字符，按纯文本保存。')}`)}${own}${allocations}${panel('账号关联','业务档案可以独立存在，不要求具有登录账号。',selector('account','关联账号',accountText(d.account),'同一账号可各绑定一份销售员和代理档案；停用档案仍占用同类绑定。'))}</div><footer class="tm-savebar"><span role="status">${state.busy ? '正在保存，请勿重复提交…' : dirty() ? '有尚未保存的修改' : '资料与关系在保存后统一生效'}</span><div class="tm-actions">${button('取消','back')}<button type="submit" class="tm-button tm-primary">${state.busy?'保存中…':'保存档案'}</button></div></footer></fieldset></form>`;
   }
-  function openModal(title, body, confirmText, action) {
+  function openModal(title, body, confirmText, action, opts = {}) {
     modalReturn = document.activeElement;
     modalAction = action;
-    dialog.innerHTML = `<div class="tm-modal-head"><h2 id="tm-dialog-title">${title}</h2>${button('×','modal-close','tm-close','aria-label="关闭对话框"')}</div><div class="tm-modal-body">${body}</div><footer class="tm-modal-footer">${button('取消','modal-close')}${confirmText ? button(confirmText,'modal-confirm','tm-primary') : ''}</footer>`;
+    if (confirmText) {
+      const isDiscard = /放弃/.test(title);
+      const isEnable = /^启用/.test(title);
+      const tone = opts.tone || (isEnable ? 'info' : 'warning');
+      const danger = opts.danger ?? isDiscard;
+      const cancelText = opts.cancelText || (isDiscard ? '继续编辑' : '取消');
+      const confirmClass = danger ? 'erp-alert-btn is-danger' : 'erp-alert-btn is-primary';
+      window.ERPAlertDialog.prepare(dialog, { tone, bodyId: 'tm-dialog-body' });
+      dialog.innerHTML = window.ERPAlertDialog.render({
+        titleId: 'tm-dialog-title',
+        bodyId: 'tm-dialog-body',
+        title,
+        bodyHtml: body,
+        tone,
+        actionsHtml: `<button type="button" class="erp-alert-btn" data-action="modal-close">${safe(cancelText)}</button><button type="button" class="${confirmClass}" data-action="modal-confirm">${safe(confirmText)}</button>`
+      });
+      dialog.showModal();
+      window.ERPAlertDialog.focusInitial(dialog, { safeSelector: '[data-action="modal-close"]', confirmSelector: '[data-action="modal-confirm"]', preferSafe: tone !== 'info' || danger });
+      return;
+    }
+    window.ERPAlertDialog?.reset(dialog);
+    dialog.innerHTML = `<div class="tm-modal-head"><h2 id="tm-dialog-title">${title}</h2>${button('×','modal-close','tm-close','aria-label="关闭对话框"')}</div><div class="tm-modal-body">${body}</div><footer class="tm-modal-footer">${button('取消','modal-close')}</footer>`;
     dialog.showModal();
     (dialog.querySelector('[autofocus]') || dialog.querySelector('[data-action="modal-close"]')).focus();
   }
-  function closeModal() { dialog.close(); picker = null; modalAction = null; if (modalReturn?.isConnected) modalReturn.focus(); else focusHeading(); }
+  function closeModal() { dialog.close(); window.ERPAlertDialog?.reset(dialog); picker = null; modalAction = null; if (modalReturn?.isConnected) modalReturn.focus(); else focusHeading(); }
   dialog.addEventListener('cancel', event => {event.preventDefault(); closeModal();});
   function leave(next) {
     if (state.busy) return;
