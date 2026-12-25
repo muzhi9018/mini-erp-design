@@ -78,6 +78,7 @@
   > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td :is(.od-link,.tm-text,.qt-link,.pd-action.pd-link) {
   min-height:0;
   padding-block:0;
+  font-weight:500;
   line-height:20px;
 }
 
@@ -89,7 +90,9 @@
   align-items:center;
   padding:2px 8px;
   font-size:12px;
+  font-weight:500;
   line-height:16px;
+  letter-spacing:0.01em;
   vertical-align:top;
 }
 
@@ -104,8 +107,10 @@
   :is(.pd-tablewrap,.qt-tablewrap,.od-tablewrap,.tm-tablewrap)
   > table:not(.erp-sku-table):not(.fn-po-picker-table) tbody td :is(.qt-btn,.pd-action):not(.qt-icon-btn):not(.pd-icon):not(.pd-link) {
   min-height:28px;
-  padding:3px 10px;
-  line-height:20px;
+  padding:4px 10px;
+  font-size:12px;
+  font-weight:500;
+  line-height:18px;
 }
 
 /* 悬停即时柔和反馈 */

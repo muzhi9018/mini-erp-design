@@ -1,6 +1,6 @@
 :is(#erp-product-demo, #erp-quote-prototype, #erp-team-prototype, #erp-order-prototype, #welcome-page, #resources-page) .erp-page-crumb {
-  min-height:20px; margin:0 0 16px; padding:0;
-  color:var(--text-secondary); font:12px/20px var(--font-sans);
+  min-height:20px; margin:0 0 12px; padding:0;
+  color:var(--text-secondary); font:400 12px/20px var(--font-sans); letter-spacing:.01em;
 }
 .erp-page-crumb ol { display:flex; align-items:center; flex-wrap:wrap; gap:4px 8px; list-style:none; margin:0; padding:0; }
 .erp-page-crumb li { display:flex; align-items:center; gap:8px; min-width:0; max-width:100%; }

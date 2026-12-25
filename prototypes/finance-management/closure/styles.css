@@ -7,8 +7,8 @@
 #erp-order-prototype .fn-rules p { max-width:1000px;margin-top:10px; }
 #erp-order-prototype .fn-result { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:28px;padding:24px;border:1px solid color-mix(in srgb,var(--action) 25%,var(--border));border-radius:12px;background:color-mix(in srgb,var(--action) 4%,var(--surface));margin-bottom:20px; }
 #erp-order-prototype .fn-result>div { display:flex;flex-direction:column;gap:8px; }
-#erp-order-prototype .fn-result span { font-size:13px;font-weight:550; }
-#erp-order-prototype .fn-result strong { font-size:30px;line-height:1.3;font-weight:600;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+#erp-order-prototype .fn-result span { font-size:13px;font-weight:500; }
+#erp-order-prototype .fn-result strong { font-size:24px;line-height:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
 #erp-order-prototype .fn-result small { color:var(--text-secondary);font-size:12px; }
 #erp-order-prototype .fn-result dl { display:grid;gap:10px;margin:0;align-content:center; }
 #erp-order-prototype .fn-result dl>div { display:flex;justify-content:space-between;gap:16px;font-size:13px; }
@@ -37,7 +37,7 @@
 #erp-order-prototype dialog:is([data-kind="finance-procurement-purchase"],[data-kind="finance-procurement-execute"]) .od-dialog-error { margin:0;padding:10px 24px;background:color-mix(in srgb,var(--danger) 8%,var(--surface));border-top:1px solid color-mix(in srgb,var(--danger) 24%,var(--border));font-weight:500; }
 #erp-order-prototype dialog:is([data-kind="finance-procurement-purchase"],[data-kind="finance-procurement-execute"]) .od-dialog-footer { padding:14px 24px;background:var(--surface);align-items:center;gap:10px; }
 #erp-order-prototype .fn-po-head-copy { min-width:0; }
-#erp-order-prototype .fn-po-head-copy h2 { margin:0;font-size:18px;line-height:1.3;letter-spacing:-.02em; }
+#erp-order-prototype .fn-po-head-copy h2 { margin:0;font-size:16px;line-height:24px;font-weight:600;letter-spacing:-.01em; }
 #erp-order-prototype .fn-po-head-sub { margin:3px 0 0;color:var(--text-secondary);font-size:12px;line-height:1.5; }
 #erp-order-prototype .fn-po-close-btn { display:grid;place-items:center;width:34px;min-height:34px;padding:0;border-color:transparent;background:transparent;color:var(--text-secondary);border-radius:8px;flex:none; }
 #erp-order-prototype .fn-po-close-btn:hover { background:var(--surface-muted);color:var(--text); }
@@ -49,16 +49,16 @@
 #erp-order-prototype .fn-po-card-head { display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding:15px 20px;border-bottom:1px solid var(--border); }
 #erp-order-prototype .fn-po-card-title { display:flex;align-items:flex-start;gap:11px;min-width:0; }
 #erp-order-prototype .fn-po-card-title > div { min-width:0; }
-#erp-order-prototype .fn-po-card-title h3 { margin:0;font-size:15px;line-height:1.35;font-weight:600; }
+#erp-order-prototype .fn-po-card-title h3 { margin:0;font-size:14px;line-height:20px;font-weight:600; }
 #erp-order-prototype .fn-po-card-title p { margin:2px 0 0;color:var(--text-secondary);font-size:12px;line-height:1.5; }
 #erp-order-prototype .fn-po-title-row { display:flex;align-items:center;gap:8px;flex-wrap:wrap; }
-#erp-order-prototype .fn-po-step { display:grid;place-items:center;flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;background:color-mix(in srgb,var(--action) 10%,var(--surface));color:var(--action);font-size:12px;font-weight:650;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-po-step { display:grid;place-items:center;flex:none;width:24px;height:24px;margin-top:1px;border-radius:50%;background:color-mix(in srgb,var(--action) 10%,var(--surface));color:var(--action);font-size:12px;font-weight:600;font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-po-step-warn { background:color-mix(in srgb,var(--warning) 14%,var(--surface));color:var(--warning); }
-#erp-order-prototype .fn-po-count-badge { display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;background:var(--surface-muted);border:1px solid var(--border);color:var(--text-secondary);font-size:12px;font-weight:550;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-po-count-badge { display:inline-flex;align-items:center;padding:1px 8px;border-radius:999px;background:var(--surface-muted);border:1px solid var(--border);color:var(--text-secondary);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-po-card-body { padding:18px 20px 20px;min-width:0; }
 #erp-order-prototype .fn-po-lines-body { padding:0; }
 #erp-order-prototype .fn-po-btn-icon { display:inline-flex;align-items:center;gap:6px; }
-#erp-order-prototype .fn-po-btn-accent { border-color:color-mix(in srgb,var(--action) 35%,var(--border));background:color-mix(in srgb,var(--action) 6%,var(--surface));color:var(--action);font-weight:550; }
+#erp-order-prototype .fn-po-btn-accent { border-color:color-mix(in srgb,var(--action) 35%,var(--border));background:color-mix(in srgb,var(--action) 6%,var(--surface));color:var(--action);font-weight:500; }
 #erp-order-prototype .fn-po-btn-accent:hover:not(:disabled) { background:color-mix(in srgb,var(--action) 12%,var(--surface));border-color:color-mix(in srgb,var(--action) 55%,var(--border)); }
 #erp-order-prototype .fn-po-base-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 16px;min-width:0; }
 #erp-order-prototype .fn-po-order-trigger { display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:36px;padding:6px 10px 6px 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font-size:13px;line-height:20px;text-align:left;transition:border-color .15s ease,background-color .15s ease; }
@@ -69,7 +69,7 @@
 #erp-order-prototype .fn-po-order-value strong { font-weight:600;font-variant-numeric:tabular-nums;flex:none; }
 #erp-order-prototype .fn-po-order-cust { color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis;min-width:0; }
 #erp-order-prototype .fn-po-order-placeholder { color:var(--text-secondary);overflow:hidden;text-overflow:ellipsis; }
-#erp-order-prototype .fn-po-order-action { display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--action);font-size:12px;font-weight:550;white-space:nowrap; }
+#erp-order-prototype .fn-po-order-action { display:inline-flex;align-items:center;gap:4px;flex:none;color:var(--action);font-size:12px;font-weight:500;white-space:nowrap; }
 #erp-order-prototype .fn-po-order-trigger:disabled .fn-po-order-action { color:var(--text-secondary);font-weight:400; }
 #erp-order-prototype dialog.fn-po-order-dialog { width:min(1040px,calc(100vw - 40px));max-height:min(760px,calc(100dvh - 48px)); }
 #erp-order-prototype dialog.fn-po-order-dialog::backdrop { background:rgb(16 32 57 / 52%); }
@@ -136,7 +136,7 @@
 #erp-order-prototype .fn-pay-recipient-head > span { font-size:13px;font-weight:600;color:var(--text); }
 #erp-order-prototype .fn-pay-recipient-head > small { margin:0;color:var(--text-secondary);font-size:12px; }
 #erp-order-prototype .fn-pay-recipient-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 24px;margin:0; }
-#erp-order-prototype .fn-pay-acct { font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:14px;font-weight:600;letter-spacing:.03em;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-pay-acct { font-family:var(--font-mono);font-size:14px;font-weight:600;letter-spacing:.03em;font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-pay-offset-list { display:grid;gap:12px; }
 #erp-order-prototype .fn-pay-offset-card { padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface-muted);display:grid;gap:12px; }
 #erp-order-prototype .fn-pay-offset-top { display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap; }
@@ -145,7 +145,7 @@
 #erp-order-prototype .fn-pay-offset-nums { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 16px; }
 #erp-order-prototype .fn-pay-offset-nums > div { display:grid;gap:3px; }
 #erp-order-prototype .fn-pay-offset-nums span { font-size:12px;color:var(--text-secondary); }
-#erp-order-prototype .fn-pay-offset-nums strong { font-size:17px;font-weight:650;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-pay-offset-nums strong { font-size:17px;font-weight:600;font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-pay-offset-card > small { margin:0;padding-top:10px;border-top:1px solid var(--border);color:var(--text-secondary);font-size:12px;line-height:1.5; }
 #erp-order-prototype .fn-pd-banner { display:flex;align-items:baseline;gap:12px;flex-wrap:wrap;margin-bottom:16px;padding:12px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface);font-size:13px;line-height:1.55; }
 #erp-order-prototype .fn-pd-banner > span { display:inline-flex;align-items:center;padding:2px 9px;border-radius:999px;font-size:12px;font-weight:600;flex:none; }
@@ -157,7 +157,7 @@
 #erp-order-prototype .fn-pd-step { min-width:0;padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface-muted);display:grid;gap:8px;align-content:start; }
 #erp-order-prototype .fn-pd-step.is-ok { border-color:color-mix(in srgb,var(--success) 26%,var(--border));background:color-mix(in srgb,var(--success) 3.5%,var(--surface)); }
 #erp-order-prototype .fn-pd-step.is-err { border-color:color-mix(in srgb,var(--danger) 32%,var(--border));background:color-mix(in srgb,var(--danger) 4%,var(--surface)); }
-#erp-order-prototype .fn-pd-step-top { display:flex;align-items:center;gap:8px;font-size:13px;font-weight:550;color:var(--text); }
+#erp-order-prototype .fn-pd-step-top { display:flex;align-items:center;gap:8px;font-size:13px;font-weight:500;color:var(--text); }
 #erp-order-prototype .fn-pd-step-icon { display:grid;place-items:center;width:24px;height:24px;border-radius:50%;flex:none;background:color-mix(in srgb,var(--warning) 13%,var(--surface));color:var(--warning); }
 #erp-order-prototype .fn-pd-step.is-ok .fn-pd-step-icon { background:color-mix(in srgb,var(--success) 14%,var(--surface));color:var(--success); }
 #erp-order-prototype .fn-pd-step.is-err .fn-pd-step-icon { background:color-mix(in srgb,var(--danger) 12%,var(--surface));color:var(--danger); }
@@ -166,7 +166,7 @@
 #erp-order-prototype .fn-pd-info-body { display:grid;gap:18px; }
 #erp-order-prototype .fn-pd-meta-base { gap:16px 24px; }
 #erp-order-prototype .fn-pd-meta-wide { grid-column:span 3; }
-#erp-order-prototype .fn-pd-mono { font-variant-numeric:tabular-nums;font-weight:550; }
+#erp-order-prototype .fn-pd-mono { font-family:var(--font-mono);font-size:12px;line-height:18px;letter-spacing:.01em;font-variant-numeric:tabular-nums;font-weight:500; }
 #erp-order-prototype .fn-pd-split-box { padding:16px 18px;border:1px solid color-mix(in srgb,var(--action) 18%,var(--border));border-radius:10px;background:color-mix(in srgb,var(--action) 2.5%,var(--surface-muted));display:grid;gap:12px;min-width:0; }
 #erp-order-prototype .fn-pd-split-head { display:flex;align-items:baseline;justify-content:space-between;gap:8px 16px;flex-wrap:wrap; }
 #erp-order-prototype .fn-pd-split-head > span { font-size:13px;font-weight:600;color:var(--text); }
@@ -174,13 +174,13 @@
 #erp-order-prototype .fn-pd-split-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px 20px; }
 #erp-order-prototype .fn-pd-split-grid > div { display:grid;gap:3px;min-width:0;align-content:start; }
 #erp-order-prototype .fn-pd-split-grid > div > span { display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary); }
-#erp-order-prototype .fn-pd-split-grid > div > strong { font-size:18px;line-height:1.25;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+#erp-order-prototype .fn-pd-split-grid > div > strong { font-size:18px;line-height:1.25;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
 #erp-order-prototype .fn-pd-split-grid > div > small { margin:0;font-size:12px;color:var(--text-secondary);line-height:1.45; }
 #erp-order-prototype .fn-pd-items-foot { display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding:14px 22px;border-top:1px solid var(--border);background:var(--surface-muted); }
 #erp-order-prototype .fn-pd-items-foot > span { font-size:12px;color:var(--text-secondary); }
 #erp-order-prototype .fn-pd-items-total { display:flex;align-items:baseline;gap:12px; }
-#erp-order-prototype .fn-pd-items-total > span { font-size:13px;color:var(--text-secondary);font-weight:550; }
-#erp-order-prototype .fn-pd-items-total > strong { font-size:19px;line-height:1.2;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-pd-items-total > span { font-size:13px;color:var(--text-secondary);font-weight:500; }
+#erp-order-prototype .fn-pd-items-total > strong { font-size:19px;line-height:1.2;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-pd-dual,
 #erp-order-prototype .fn-pd-bottom { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:stretch;margin-bottom:16px;min-width:0; }
 #erp-order-prototype .fn-pd-dual > .od-panel,
@@ -188,8 +188,8 @@
 #erp-order-prototype .fn-pd-compact-body { display:flex;flex-direction:column;gap:14px;flex:1; }
 #erp-order-prototype .fn-pd-kv { grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 20px; }
 #erp-order-prototype .fn-pd-kv-wide { grid-column:1 / -1; }
-#erp-order-prototype .fn-pd-text-ok { color:var(--success);font-weight:550; }
-#erp-order-prototype .fn-pd-text-warn { color:var(--warning);font-weight:550; }
+#erp-order-prototype .fn-pd-text-ok { color:var(--success);font-weight:500; }
+#erp-order-prototype .fn-pd-text-warn { color:var(--warning);font-weight:500; }
 #erp-order-prototype .fn-pd-foot-note { margin:auto 0 0;padding-top:12px;border-top:1px solid var(--border);color:var(--text-secondary);font-size:12px;line-height:1.55; }
 #erp-order-prototype .fn-pd-doc-list { display:grid;gap:10px; }
 #erp-order-prototype .fn-pd-doc-card { display:flex;align-items:center;justify-content:space-between;gap:12px 16px;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface-muted);min-width:0; }
@@ -197,7 +197,7 @@
 #erp-order-prototype .fn-pd-doc-main { min-width:0;display:grid;gap:3px; }
 #erp-order-prototype .fn-pd-doc-top { display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0; }
 #erp-order-prototype .fn-pd-doc-top .od-link { min-height:24px;padding:0;font-weight:600;font-variant-numeric:tabular-nums; }
-#erp-order-prototype .fn-pd-doc-kind { display:inline-flex;align-items:center;padding:1px 7px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);font-size:11px;font-weight:550;white-space:nowrap; }
+#erp-order-prototype .fn-pd-doc-kind { display:inline-flex;align-items:center;padding:1px 7px;border-radius:5px;border:1px solid var(--border);background:var(--surface);color:var(--text-secondary);font-size:11px;font-weight:500;white-space:nowrap; }
 #erp-order-prototype .fn-pd-doc-main small { margin:0;color:var(--text-secondary);font-size:12px; }
 #erp-order-prototype .fn-pd-doc-side { display:flex;align-items:center;gap:10px;flex:none; }
 #erp-order-prototype .fn-pd-doc-amt { font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap; }
@@ -209,9 +209,9 @@
 #erp-order-prototype .fn-pd-timeline > li.is-latest .fn-pd-tl-dot { background:var(--action);box-shadow:0 0 0 3px color-mix(in srgb,var(--action) 16%,var(--surface)); }
 #erp-order-prototype .fn-pd-tl-body { min-width:0;display:grid;gap:3px; }
 #erp-order-prototype .fn-pd-tl-meta { display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary);font-variant-numeric:tabular-nums; }
-#erp-order-prototype .fn-pd-tl-actor { display:inline-flex;align-items:center;padding:0 7px;border-radius:999px;background:var(--surface-muted);border:1px solid var(--border);color:var(--text);font-size:11px;font-weight:550; }
+#erp-order-prototype .fn-pd-tl-actor { display:inline-flex;align-items:center;padding:0 7px;border-radius:999px;background:var(--surface-muted);border:1px solid var(--border);color:var(--text);font-size:11px;font-weight:500; }
 #erp-order-prototype .fn-pd-tl-text { margin:0;font-size:13px;line-height:1.5;color:var(--text);overflow-wrap:anywhere; }
-#erp-order-prototype .fn-pd-tl-diff { display:inline-block;margin-left:4px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--action) 8%,var(--surface));color:var(--action);font-size:12px;font-weight:550;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-pd-tl-diff { display:inline-block;margin-left:4px;padding:0 6px;border-radius:4px;background:color-mix(in srgb,var(--action) 8%,var(--surface));color:var(--action);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-purchase-lines { min-width:0; }
 #erp-order-prototype .fn-purchase-items { min-width:0;margin:0;border:0;border-radius:0; }
 #erp-order-prototype .fn-purchase-item-scroll { max-width:100%;overflow-x:auto;overscroll-behavior-x:contain; }
@@ -226,7 +226,7 @@
 #erp-order-prototype .fn-purchase-item > * { min-width:0; }
 #erp-order-prototype .fn-purchase-item .od-field > span:first-child { position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap; }
 #erp-order-prototype .fn-purchase-item .od-quantity-entry input:focus { position:relative;z-index:1; }
-#erp-order-prototype .fn-po-row-idx { display:flex;align-items:center;justify-content:center;gap:4px;color:var(--text-secondary);font-size:12px;font-weight:550;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-po-row-idx { display:flex;align-items:center;justify-content:center;gap:4px;color:var(--text-secondary);font-size:12px;font-weight:500;font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-po-origin-dot { display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--action);vertical-align:middle; }
 #erp-order-prototype .fn-purchase-item-subtotal { padding-right:8px;text-align:right;white-space:nowrap;font-size:13px;font-weight:600;font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-purchase-item-subtotal output.is-empty { color:var(--text-secondary);font-weight:400;font-size:12px; }
@@ -235,11 +235,11 @@
 #erp-order-prototype .fn-po-remove-btn:hover { background:color-mix(in srgb,var(--danger) 10%,var(--surface));border-color:color-mix(in srgb,var(--danger) 24%,transparent);color:var(--danger); }
 #erp-order-prototype .fn-po-items-foot { display:flex;align-items:center;justify-content:space-between;gap:12px 16px;flex-wrap:wrap;padding:12px 20px;border-top:1px solid var(--border);background:var(--surface-muted);font-size:13px; }
 #erp-order-prototype .fn-po-items-foot-left { display:flex;align-items:center;gap:14px;flex-wrap:wrap; }
-#erp-order-prototype .fn-po-inline-add { display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:2px 0;font-size:13px;font-weight:550; }
+#erp-order-prototype .fn-po-inline-add { display:inline-flex;align-items:center;gap:5px;min-height:28px;padding:2px 0;font-size:13px;font-weight:500; }
 #erp-order-prototype .fn-po-foot-meta { color:var(--text-secondary);font-size:12px; }
 #erp-order-prototype .fn-po-items-foot-total { display:flex;align-items:baseline;gap:10px; }
-#erp-order-prototype .fn-po-items-foot-total > span { color:var(--text-secondary);font-size:12px;font-weight:550; }
-#erp-order-prototype .fn-po-items-foot-total output { font-size:18px;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-po-items-foot-total > span { color:var(--text-secondary);font-size:12px;font-weight:500; }
+#erp-order-prototype .fn-po-items-foot-total output { font-size:18px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-po-items-foot-total output.is-empty { color:var(--text-secondary);font-size:14px;font-weight:500; }
 #erp-order-prototype .fn-po-empty-lines { display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap;padding:28px 24px;background:var(--surface-muted); }
 #erp-order-prototype .fn-po-empty-lines p { margin:0;display:grid;gap:4px; }
@@ -247,7 +247,7 @@
 #erp-order-prototype .fn-po-empty-lines span { font-size:12px;color:var(--text-secondary); }
 #erp-order-prototype .fn-po-payment-body { display:grid;gap:16px;min-width:0; }
 #erp-order-prototype .fn-po-choice-group { margin:0;padding:0;border:0;min-width:0; }
-#erp-order-prototype .fn-po-choice-group > legend { padding:0;margin-bottom:8px;font-size:13px;font-weight:550;color:var(--text); }
+#erp-order-prototype .fn-po-choice-group > legend { padding:0;margin-bottom:8px;font-size:13px;font-weight:500;color:var(--text); }
 #erp-order-prototype .fn-po-choice-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px; }
 #erp-order-prototype .fn-po-choice { position:relative;display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface);cursor:pointer;min-width:0;transition:border-color .15s ease,background-color .15s ease,box-shadow .15s ease; }
 #erp-order-prototype .fn-po-choice:hover { border-color:color-mix(in srgb,var(--action) 42%,var(--border));background:color-mix(in srgb,var(--action) 2.5%,var(--surface)); }
@@ -271,8 +271,8 @@
 #erp-order-prototype .fn-ex-layout > .fn-pd-banner { margin-bottom:0; }
 #erp-order-prototype .fn-ex-card-head { display:flex;align-items:center;justify-content:space-between;gap:8px 12px;flex-wrap:wrap;padding:11px 18px;border-bottom:1px solid var(--border);background:var(--surface-muted); }
 #erp-order-prototype .fn-ex-doc-meta { display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0; }
-#erp-order-prototype .fn-ex-doc-id { font-size:14px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.01em; }
-#erp-order-prototype .fn-ex-type { font-size:12px;color:var(--text-secondary);font-weight:550; }
+#erp-order-prototype .fn-ex-doc-id { font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;letter-spacing:-.01em; }
+#erp-order-prototype .fn-ex-type { font-size:12px;color:var(--text-secondary);font-weight:500; }
 #erp-order-prototype .fn-ex-src-chips { display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0; }
 #erp-order-prototype .fn-ex-src-item { display:inline-flex;align-items:baseline;gap:5px;padding:2px 8px;border-radius:6px;border:1px solid var(--border);background:var(--surface);font-size:12px;line-height:1.4;white-space:nowrap; }
 #erp-order-prototype .fn-ex-src-item > span { color:var(--text-secondary); }
@@ -282,19 +282,19 @@
 #erp-order-prototype .fn-ex-amount-grid { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px; }
 #erp-order-prototype .fn-ex-metric { display:grid;gap:2px;min-width:0;padding:10px 12px;border:1px solid var(--border);border-radius:9px;background:var(--surface-muted); }
 #erp-order-prototype .fn-ex-metric > span { font-size:12px;color:var(--text-secondary); }
-#erp-order-prototype .fn-ex-metric > strong { font-size:18px;line-height:1.25;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+#erp-order-prototype .fn-ex-metric > strong { font-size:18px;line-height:1.25;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
 #erp-order-prototype .fn-ex-metric > small { margin:0;font-size:11px;color:var(--text-secondary);line-height:1.4; }
 #erp-order-prototype .fn-ex-metric.is-rem { border-color:color-mix(in srgb,var(--action) 30%,var(--border));background:color-mix(in srgb,var(--action) 5%,var(--surface)); }
 #erp-order-prototype .fn-ex-metric.is-rem > strong { color:var(--action); }
 #erp-order-prototype .fn-ex-amounts .fn-pd-meter { margin-top:0; }
 #erp-order-prototype .fn-ex-form { gap:16px 20px; }
 #erp-order-prototype .fn-ex-label-row { display:flex;align-items:baseline;justify-content:space-between;gap:8px;min-height:20px; }
-#erp-order-prototype .fn-ex-label-row > span { font-size:13px;font-weight:550;color:var(--text); }
-#erp-order-prototype .fn-ex-fill-rem { min-height:20px;padding:0;font-size:12px;font-weight:550;line-height:20px;white-space:nowrap; }
+#erp-order-prototype .fn-ex-label-row > span { font-size:13px;font-weight:500;color:var(--text); }
+#erp-order-prototype .fn-ex-fill-rem { min-height:20px;padding:0;font-size:12px;font-weight:500;line-height:20px;white-space:nowrap; }
 #erp-order-prototype .fn-ex-fill-rem[hidden] { display:none; }
 #erp-order-prototype .fn-ex-hint { display:block;margin:2px 0 0;font-size:12px;line-height:1.45;color:var(--text-secondary);font-variant-numeric:tabular-nums; }
-#erp-order-prototype .fn-ex-hint.is-ok { color:var(--success);font-weight:550; }
-#erp-order-prototype .fn-ex-hint.is-err { color:var(--danger);font-weight:550; }
+#erp-order-prototype .fn-ex-hint.is-ok { color:var(--success);font-weight:500; }
+#erp-order-prototype .fn-ex-hint.is-err { color:var(--danger);font-weight:500; }
 #erp-order-prototype .fn-po-subcard { display:grid;gap:14px;min-width:0;padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:var(--surface-muted); }
 #erp-order-prototype .fn-po-subcard[hidden] { display:none; }
 #erp-order-prototype .fn-po-subhead { display:flex;align-items:flex-start;justify-content:space-between;gap:10px 14px;flex-wrap:wrap; }
@@ -312,13 +312,13 @@
 #erp-order-prototype .fn-po-proof-copy { min-width:0; }
 #erp-order-prototype .fn-po-proof-copy strong { display:block;font-size:13px;line-height:1.35;font-weight:600; }
 #erp-order-prototype .fn-po-proof-copy p { margin:2px 0 0;font-size:13px;color:var(--text-secondary);overflow-wrap:anywhere; }
-#erp-order-prototype .fn-po-proof.is-ready .fn-po-proof-copy p { color:var(--success);font-weight:550; }
+#erp-order-prototype .fn-po-proof.is-ready .fn-po-proof-copy p { color:var(--success);font-weight:500; }
 #erp-order-prototype .fn-po-proof-copy small { margin:2px 0 0;font-size:12px;color:var(--text-secondary); }
 #erp-order-prototype .fn-po-proof-actions { display:flex;align-items:center;gap:12px;flex:none; }
 #erp-order-prototype .fn-po-company-head { align-items:center;padding-bottom:12px;border-bottom:1px solid var(--border); }
 #erp-order-prototype .fn-po-readout { display:flex;align-items:baseline;gap:10px;padding:7px 14px;border-radius:8px;border:1px solid color-mix(in srgb,var(--action) 22%,var(--border));background:color-mix(in srgb,var(--action) 5%,var(--surface));flex:none; }
 #erp-order-prototype .fn-po-readout-label { font-size:12px;color:var(--text-secondary);white-space:nowrap; }
-#erp-order-prototype .fn-po-readout-value { font-size:16px;line-height:1.25;font-weight:650;color:var(--action);font-variant-numeric:tabular-nums;white-space:nowrap; }
+#erp-order-prototype .fn-po-readout-value { font-size:16px;line-height:1.25;font-weight:600;color:var(--action);font-variant-numeric:tabular-nums;white-space:nowrap; }
 #erp-order-prototype .fn-po-readout-value.is-empty { color:var(--text-secondary);font-size:13px;font-weight:500; }
 #erp-order-prototype .fn-po-deposit-box { display:grid;grid-template-columns:minmax(200px,1.2fr) auto minmax(160px,1fr) auto minmax(150px,.9fr);gap:12px;align-items:start;padding:14px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface); }
 #erp-order-prototype .fn-po-deposit-box[hidden] { display:none; }
@@ -326,13 +326,13 @@
 #erp-order-prototype .fn-po-calc-pill { display:grid;gap:4px;margin-top:2px;padding:10px 12px;border-radius:8px;background:var(--surface-muted);border:1px solid var(--border);min-width:0; }
 #erp-order-prototype .fn-po-calc-pill.is-total { background:color-mix(in srgb,var(--action) 5%,var(--surface));border-color:color-mix(in srgb,var(--action) 20%,var(--border)); }
 #erp-order-prototype .fn-po-calc-pill > span { font-size:12px;color:var(--text-secondary); }
-#erp-order-prototype .fn-po-calc-pill > strong { font-size:15px;font-weight:650;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+#erp-order-prototype .fn-po-calc-pill > strong { font-size:15px;font-weight:600;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
 #erp-order-prototype .fn-po-check-card { display:flex;align-items:flex-start;gap:10px;padding:11px 14px;border:1px solid var(--border);border-radius:9px;background:var(--surface);cursor:pointer;transition:border-color .15s ease,background-color .15s ease; }
 #erp-order-prototype .fn-po-check-card:hover { border-color:color-mix(in srgb,var(--action) 38%,var(--border)); }
 #erp-order-prototype .fn-po-check-card:has(input:checked) { border-color:color-mix(in srgb,var(--action) 55%,var(--border));background:color-mix(in srgb,var(--action) 4%,var(--surface)); }
 #erp-order-prototype .fn-po-check-card input { margin-top:2px;flex:none; }
 #erp-order-prototype .fn-po-check-copy { display:grid;gap:2px;min-width:0; }
-#erp-order-prototype .fn-po-check-copy strong { font-size:13px;font-weight:550;line-height:1.4; }
+#erp-order-prototype .fn-po-check-copy strong { font-size:13px;font-weight:500;line-height:1.4; }
 #erp-order-prototype .fn-po-check-copy small { margin:0;font-size:12px;color:var(--text-secondary);line-height:1.45; }
 #erp-order-prototype .fn-po-split-card { padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:var(--surface-muted);display:grid;gap:12px;min-width:0; }
 #erp-order-prototype .fn-po-split-card.is-ok { background:color-mix(in srgb,var(--action) 3%,var(--surface));border-color:color-mix(in srgb,var(--action) 22%,var(--border)); }
@@ -349,7 +349,7 @@
 #erp-order-prototype .fn-po-split-metrics { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px 16px; }
 #erp-order-prototype .fn-po-metric { display:grid;gap:3px;min-width:0; }
 #erp-order-prototype .fn-po-metric > span { display:inline-flex;align-items:center;gap:6px;font-size:12px;color:var(--text-secondary); }
-#erp-order-prototype .fn-po-metric > strong { font-size:18px;line-height:1.25;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+#erp-order-prototype .fn-po-metric > strong { font-size:18px;line-height:1.25;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
 #erp-order-prototype .fn-po-metric > small { margin:0;font-size:12px;color:var(--text-secondary); }
 #erp-order-prototype .fn-po-dot { display:inline-block;width:8px;height:8px;border-radius:50%;flex:none; }
 #erp-order-prototype .fn-po-dot.is-emp { background:var(--success); }
@@ -358,9 +358,9 @@
 #erp-order-prototype .fn-po-dot.is-pay { background:var(--brand); }
 #erp-order-prototype .fn-po-inline-err { color:var(--danger);font-weight:500; }
 #erp-order-prototype .fn-po-footer-summary { margin-right:auto;display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px;color:var(--text-secondary);font-variant-numeric:tabular-nums;min-width:0; }
-#erp-order-prototype .fn-po-footer-summary strong { color:var(--text);font-size:14px;font-weight:650; }
+#erp-order-prototype .fn-po-footer-summary strong { color:var(--text);font-size:14px;font-weight:600; }
 #erp-order-prototype .fn-po-foot-sep { color:color-mix(in srgb,var(--text-secondary) 55%,transparent); }
-#erp-order-prototype .fn-po-foot-err { color:var(--danger);font-weight:550; }
+#erp-order-prototype .fn-po-foot-err { color:var(--danger);font-weight:500; }
 #erp-order-prototype .fn-invoice-row { display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1fr);gap:16px;align-items:end;padding:12px;border:1px solid var(--border);border-radius:8px; }
 #erp-order-prototype .fn-invoice-row strong { align-self:center; }
 #erp-order-prototype .od-panel-body>.fn-result { margin-top:16px; }
@@ -426,7 +426,7 @@
   #erp-order-prototype .fn-flow { gap:16px 12px;padding:16px; }
   #erp-order-prototype .fn-flow>div { align-items:flex-start;gap:8px; }
   #erp-order-prototype .fn-result { grid-template-columns:minmax(0,1fr);gap:20px;padding:18px 16px; }
-  #erp-order-prototype .fn-result strong { font-size:26px; }
+  #erp-order-prototype .fn-result strong { font-size:20px; }
   #erp-order-prototype .fn-booked-range { flex-basis:100%;width:100%; }
   #erp-order-prototype .fn-invoice-row { grid-template-columns:repeat(2,minmax(0,1fr)); }
   #erp-order-prototype .fn-invoice-row strong { grid-column:1/-1; }
@@ -470,7 +470,7 @@
 #erp-order-prototype .fn-prb-loss-box { display:grid;gap:10px;align-content:start;padding:16px 18px;border:1px solid var(--border);border-radius:10px;background:var(--surface-muted); }
 #erp-order-prototype .fn-prb-loss-box.is-cny { border-color:color-mix(in srgb,var(--action) 26%,var(--border));background:color-mix(in srgb,var(--action) 3.5%,var(--surface)); }
 #erp-order-prototype .fn-prb-loss-head { display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:13px;font-weight:600; }
-#erp-order-prototype .fn-prb-loss-box > strong { font-size:22px;line-height:1.25;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-prb-loss-box > strong { font-size:22px;line-height:1.25;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-prb-loss-box > p { margin:0;font-size:12px;color:var(--text-secondary);line-height:1.5; }
 #erp-order-prototype .fn-cm-4col { grid-template-columns:repeat(4,minmax(0,1fr)); }
 #erp-order-prototype .fn-cm-5col { grid-template-columns:repeat(5,minmax(0,1fr)); }
@@ -479,7 +479,7 @@
 #erp-order-prototype .fn-cm-order-body .od-tablewrap { margin:0; }
 #erp-order-prototype .fn-cm-order-hint { margin:0;font-size:12px;color:var(--text-secondary);line-height:1.5; }
 #erp-order-prototype .fn-cm-order-card .fn-ex-metric small .od-link { min-height:20px;padding:0;font-size:11px;font-weight:600; }
-#erp-order-prototype .fn-cm-code { font-size:12px;color:var(--text-secondary);font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-variant-numeric:tabular-nums; }
+#erp-order-prototype .fn-cm-code { font-size:12px;color:var(--text-secondary);font-family:var(--font-mono);font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-ex-metric.is-err { border-color:color-mix(in srgb,var(--danger) 32%,var(--border));background:color-mix(in srgb,var(--danger) 5%,var(--surface)); }
 #erp-order-prototype .fn-ex-metric.is-err > strong { color:var(--danger); }
 #erp-order-prototype .fn-cm-calc-body { display:grid;gap:16px;padding:16px 20px 18px; }
@@ -487,15 +487,15 @@
 #erp-order-prototype .fn-cm-step { display:flex;align-items:center;justify-content:space-between;gap:12px 20px;padding:11px 16px;border-bottom:1px solid var(--border); }
 #erp-order-prototype .fn-cm-step:last-child { border-bottom:0; }
 #erp-order-prototype .fn-cm-step > div { display:grid;gap:2px;min-width:0; }
-#erp-order-prototype .fn-cm-step strong { font-size:13px;font-weight:550;color:var(--text); }
+#erp-order-prototype .fn-cm-step strong { font-size:13px;font-weight:500;color:var(--text); }
 #erp-order-prototype .fn-cm-step small { margin:0;font-size:12px;color:var(--text-secondary);line-height:1.45; }
 #erp-order-prototype .fn-cm-step > span { flex:none;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;color:var(--text);white-space:nowrap; }
 #erp-order-prototype .fn-cm-step.is-sub strong { font-weight:500; }
-#erp-order-prototype .fn-cm-step.is-sub > span { color:var(--text-secondary);font-weight:550; }
+#erp-order-prototype .fn-cm-step.is-sub > span { color:var(--text-secondary);font-weight:500; }
 #erp-order-prototype .fn-cm-outcomes { display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px; }
 #erp-order-prototype .fn-cm-outcome { display:grid;gap:3px;min-width:0;padding:12px 14px;border:1px solid var(--border);border-radius:10px;background:var(--surface-muted); }
 #erp-order-prototype .fn-cm-outcome > span { font-size:12px;color:var(--text-secondary); }
-#erp-order-prototype .fn-cm-outcome > strong { font-size:18px;line-height:1.25;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+#erp-order-prototype .fn-cm-outcome > strong { font-size:18px;line-height:1.25;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
 #erp-order-prototype .fn-cm-outcome > small { margin:0;font-size:11px;color:var(--text-secondary);line-height:1.45; }
 #erp-order-prototype .fn-cm-outcome.is-active { border-color:color-mix(in srgb,var(--action) 34%,var(--border));background:color-mix(in srgb,var(--action) 5.5%,var(--surface)); }
 #erp-order-prototype .fn-cm-outcome.is-active > span,
@@ -565,10 +565,10 @@
 #erp-order-prototype .fn-payroll-alert-head { display:flex; align-items:center; justify-content:space-between; gap:12px 16px; flex-wrap:wrap; padding:14px 20px; border-bottom:1px solid color-mix(in srgb,var(--danger) 20%,var(--border)); background:color-mix(in srgb,var(--danger) 6%,var(--surface)); }
 #erp-order-prototype .fn-payroll-alert-title { display:flex; align-items:flex-start; gap:10px; min-width:0; }
 #erp-order-prototype .fn-payroll-alert-title > div { min-width:0; }
-#erp-order-prototype .fn-payroll-alert-title h3 { margin:0; font-size:15px; line-height:1.35; font-weight:600; color:var(--text); }
+#erp-order-prototype .fn-payroll-alert-title h3 { margin:0; font-size:14px; line-height:20px; font-weight:600; color:var(--text); }
 #erp-order-prototype .fn-payroll-alert-title small { display:block; margin-top:2px; font-size:12px; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-payroll-alert-body { padding:14px 20px 16px; display:grid; gap:12px; font-size:13px; }
-#erp-order-prototype .fn-payroll-alert-reason { margin:0; color:var(--danger); font-weight:550; line-height:1.5; }
+#erp-order-prototype .fn-payroll-alert-reason { margin:0; color:var(--danger); font-weight:500; line-height:1.5; }
 #erp-order-prototype .fn-payroll-alert-counts { display:flex; flex-wrap:wrap; gap:8px 18px; font-size:12px; color:var(--text-secondary); font-variant-numeric:tabular-nums; }
 #erp-order-prototype .fn-payroll-alert-counts strong { color:var(--text); font-weight:600; }
 #erp-order-prototype .fn-payroll-alert-block { padding:12px 14px; border:1px solid var(--border); border-radius:8px; background:var(--surface); display:grid; gap:8px; }
@@ -600,7 +600,7 @@
 #erp-order-prototype .fn-cm-corr-note { margin:10px 0 0; padding:8px 12px; border:1px solid var(--border); border-radius:8px; background:var(--surface-muted); font-size:12px; line-height:1.5; color:var(--text-secondary); }
 #erp-order-prototype dialog:is([data-kind="finance-ledger"],[data-kind="finance-refund"]) { width:min(860px,calc(100vw - 32px));max-height:min(880px,calc(100dvh - 40px)); }
 #erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-head { padding:14px 22px;background:var(--surface); }
-#erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-head h2 { margin:0;font-size:18px;line-height:1.35;letter-spacing:-.02em;font-variant-numeric:tabular-nums; }
+#erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-head h2 { margin:0;font-size:16px;line-height:24px;font-weight:600;letter-spacing:-.01em;font-variant-numeric:tabular-nums; }
 #erp-order-prototype dialog[data-kind="finance-ledger"] .fn-po-close-btn { font-size:18px;line-height:1; }
 #erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-body { padding:16px 22px 18px;background:var(--background); }
 #erp-order-prototype dialog[data-kind="finance-ledger"] .od-dialog-footer { padding:13px 22px;background:var(--surface);align-items:center;gap:10px; }
@@ -611,13 +611,13 @@
 #erp-order-prototype .fn-lg-hero-body { display:flex;align-items:center;justify-content:space-between;gap:14px 24px;flex-wrap:wrap;padding:15px 20px; }
 #erp-order-prototype .fn-lg-hero-amount { display:grid;gap:3px;min-width:0; }
 #erp-order-prototype .fn-lg-hero-amount > span { font-size:12px;color:var(--text-secondary); }
-#erp-order-prototype .fn-lg-amount-val { font-size:28px;line-height:1.18;font-weight:700;letter-spacing:-.025em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
+#erp-order-prototype .fn-lg-amount-val { font-size:24px;line-height:28px;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;overflow-wrap:anywhere; }
 #erp-order-prototype .fn-lg-amount-val.is-in { color:var(--success); }
 #erp-order-prototype .fn-lg-amount-val.is-out { color:var(--danger); }
 #erp-order-prototype .fn-lg-amount-val.is-zero { color:var(--text-secondary); }
 #erp-order-prototype .fn-lg-balance-box { display:grid;gap:2px;min-width:176px;padding:10px 16px;border:1px solid var(--border);border-radius:10px;background:var(--surface-muted);text-align:right;flex:none; }
 #erp-order-prototype .fn-lg-balance-box > span { font-size:12px;color:var(--text-secondary); }
-#erp-order-prototype .fn-lg-balance-box > strong { font-size:19px;line-height:1.25;font-weight:650;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text); }
+#erp-order-prototype .fn-lg-balance-box > strong { font-size:19px;line-height:1.25;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums;color:var(--text); }
 #erp-order-prototype .fn-lg-rel-bar { display:flex;flex-wrap:wrap;gap:8px 20px;padding:10px 20px;border-top:1px solid var(--border);background:color-mix(in srgb,var(--action) 4%,var(--surface-muted)); }
 #erp-order-prototype .fn-lg-rel-item { display:inline-flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--text-secondary); }
 #erp-order-prototype .fn-lg-rel-item .od-link { min-height:22px;padding:0;font-size:12px;font-weight:600;font-variant-numeric:tabular-nums; }
@@ -629,7 +629,7 @@
 #erp-order-prototype .fn-lg-kv-grid dd { margin:0;font-size:13px;line-height:1.5;color:var(--text);overflow-wrap:anywhere; }
 #erp-order-prototype .fn-lg-note-grid { display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;padding-top:12px;border-top:1px solid var(--border); }
 #erp-order-prototype .fn-lg-note-box { display:grid;gap:4px;align-content:start;padding:10px 14px;border:1px solid var(--border);border-radius:9px;background:var(--surface-muted);min-width:0; }
-#erp-order-prototype .fn-lg-note-label { display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:550;color:var(--text-secondary); }
+#erp-order-prototype .fn-lg-note-label { display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:500;color:var(--text-secondary); }
 #erp-order-prototype .fn-lg-note-box > p { margin:0;font-size:13px;line-height:1.55;color:var(--text);overflow-wrap:anywhere;white-space:pre-wrap; }
 #erp-order-prototype .fn-ex-metric.is-warn { border-color:color-mix(in srgb,var(--warning) 35%,var(--border));background:color-mix(in srgb,var(--warning) 6%,var(--surface)); }
 #erp-order-prototype .fn-ex-metric.is-warn > strong { color:var(--warning); }

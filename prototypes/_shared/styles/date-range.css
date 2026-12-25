@@ -1,5 +1,5 @@
 .erp-date-range { display:flex; flex-direction:column; gap:5px; flex:0 1 300px; width:300px; min-width:0; color:var(--text); font:13px/20px var(--font-sans); }
-.erp-range-caption { font-size:12px; color:var(--text-secondary); }
+.erp-range-caption { font-size:12px; line-height:18px; font-weight:500; letter-spacing:0.01em; color:var(--text-secondary); }
 .erp-range-control { display:flex; align-items:center; min-width:0; height:36px; padding:0 7px; border:1px solid var(--border); border-radius:8px; background:var(--surface); }
 .erp-range-control:focus-within { border-color:var(--action); box-shadow:0 0 0 2px color-mix(in srgb,var(--action) 14%,transparent); }
 :is(#erp-order-prototype,#erp-quote-prototype) .erp-date-range .erp-range-control input { flex:1; width:0; min-width:0; height:32px; min-height:0; padding:4px; border:0; border-radius:0; background:transparent; color:var(--text); font-size:13px; line-height:22px; outline:0; font-variant-numeric:tabular-nums; }
@@ -17,7 +17,7 @@
 .erp-range-month + .erp-range-month { border-left:1px solid var(--border); }
 .erp-range-month header { display:flex; align-items:center; justify-content:space-between; height:52px; gap:4px; border-bottom:1px solid var(--border); margin-bottom:8px; }
 .erp-range-month header > div { display:flex; width:56px; }
-.erp-range-month strong { font-size:15px; }
+.erp-range-month strong { font-size:14px; font-weight:600; }
 .erp-range-popup button { border:0; border-radius:5px; background:transparent; color:var(--text); cursor:pointer; padding:0; font:inherit; }
 .erp-range-month header button { width:28px; height:32px; color:var(--text-secondary); font-size:22px; }
 .erp-range-popup button:hover { background:var(--surface-muted); }

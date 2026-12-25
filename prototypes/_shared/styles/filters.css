@@ -18,6 +18,7 @@
   font-size:12px;
   line-height:18px;
   font-weight:500;
+  letter-spacing:0.01em;
   color:var(--text-secondary);
 }
 
@@ -25,6 +26,7 @@
   font-size:12px;
   line-height:18px;
   font-weight:500;
+  letter-spacing:0.01em;
   color:var(--text-secondary);
 }
 
@@ -65,6 +67,7 @@
   font-size:12px;
   line-height:18px;
   font-weight:500;
+  letter-spacing:0.01em;
   color:var(--text-secondary);
 }
 
@@ -88,7 +91,7 @@
   border-radius:8px;
   background:var(--surface);
   color:var(--text);
-  font:13px/20px var(--font-sans);
+  font:500 13px/20px var(--font-sans);
   white-space:nowrap;
   cursor:pointer;
   box-shadow:none;

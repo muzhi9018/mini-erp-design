@@ -4,7 +4,7 @@
 :is(#erp-order-prototype,#erp-quote-prototype) .erp-product-placeholder svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.4; }
 .erp-product-placeholder > span { font:9px/12px var(--font-sans); white-space:nowrap; }
 :is(#erp-order-prototype,#erp-quote-prototype) .erp-sku-table { width:100%; min-width:1060px; table-layout:fixed; border-collapse:collapse; text-align:left; font:13px/20px var(--font-sans); }
-:is(#erp-order-prototype,#erp-quote-prototype) .erp-sku-table th { height:40px; padding:10px 12px; border-block:1px solid var(--border); font:500 12px/18px var(--font-sans); color:var(--text-secondary); background:var(--surface-muted); white-space:nowrap; text-align:left; }
+:is(#erp-order-prototype,#erp-quote-prototype) .erp-sku-table th { height:40px; padding:10px 12px; border-block:1px solid var(--border); font:500 12px/18px var(--font-sans); letter-spacing:0.01em; color:var(--text-secondary); background:var(--surface-muted); white-space:nowrap; text-align:left; }
 :is(#erp-order-prototype,#erp-quote-prototype) .erp-sku-table td { height:76px; padding:12px; border-bottom:1px solid var(--border); vertical-align:middle; font:13px/20px var(--font-sans); color:var(--text); white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 :is(#erp-order-prototype,#erp-quote-prototype) .erp-sku-table tr:last-child td { border-bottom:0; }
 :is(#erp-order-prototype,#erp-quote-prototype) .erp-sku-table tr > :first-child { padding-left:12px; }

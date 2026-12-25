@@ -21,14 +21,14 @@
   --menu-active:light-dark(#ebedf0,#2a3648);
   --shadow: light-dark(#253e6d14,#0005);
   color:var(--ink); background:var(--page); min-height:100%;
-  font: 14px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  font: 13px/20px var(--font-sans);
 }
 #erp-product-demo *, #erp-product-dialog * { box-sizing:border-box }
 #erp-product-demo [hidden], #erp-product-dialog [hidden] { display:none !important }
 #erp-product-demo :is(h1,h2,h3,p,dl,dd), #erp-product-dialog :is(h2,h3,p,dl,dd) { margin:0 }
-#erp-product-demo h1 { font-size:29px; line-height:1.3; letter-spacing:-.025em }
-#erp-product-demo h2, #erp-product-dialog h2 { font-size:19px; line-height:1.35 }
-#erp-product-demo h3, #erp-product-dialog h3 { font-size:15px }
+#erp-product-demo h1 { font-size:var(--text-title-lg); line-height:32px; font-weight:600; letter-spacing:-.015em }
+#erp-product-demo h2, #erp-product-dialog h2 { font-size:var(--text-title-md); line-height:24px; font-weight:600; letter-spacing:-.01em }
+#erp-product-demo h3, #erp-product-dialog h3 { font-size:var(--text-title-sm); line-height:20px; font-weight:600 }
 #erp-product-demo button, #erp-product-demo :is(input,select,textarea), #erp-product-dialog :is(button,input,select,textarea) { font:inherit }
 #erp-product-demo button, #erp-product-dialog button { cursor:var(--cursor-interaction,pointer) }
 #erp-product-demo button:disabled, #erp-product-dialog button:disabled { cursor:not-allowed; opacity:.48 }
@@ -43,9 +43,9 @@
 #erp-product-demo .pd-stack, #erp-product-dialog .pd-stack { display:grid; gap:16px; min-width:0 }
 #erp-product-demo .pd-row, #erp-product-dialog .pd-row { display:flex; align-items:center; flex-wrap:wrap; gap:9px; min-width:0 }
 #erp-product-demo .pd-between, #erp-product-dialog .pd-between { justify-content:space-between }
-#erp-product-demo .pd-action, #erp-product-dialog .pd-action { border:1px solid var(--line); min-height:36px; border-radius:8px; background:var(--paper); color:var(--ink); display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:6px 11px; white-space:normal; text-align:center; line-height:1.4; font-weight:550 }
+#erp-product-demo .pd-action, #erp-product-dialog .pd-action { border:1px solid var(--line); min-height:36px; border-radius:8px; background:var(--paper); color:var(--ink); display:inline-flex; align-items:center; justify-content:center; gap:7px; padding:6px 12px; white-space:normal; text-align:center; font-size:13px; line-height:20px; font-weight:500 }
 #erp-product-demo .pd-action:hover:not(:disabled), #erp-product-dialog .pd-action:hover:not(:disabled) { background:var(--blue-soft); color:var(--blue) }
-#erp-product-demo .pd-primary, #erp-product-dialog .pd-primary { background:var(--cta); color:white; border-color:transparent; box-shadow:0 2px 4px var(--shadow); padding-inline:14px }
+#erp-product-demo .pd-primary, #erp-product-dialog .pd-primary { background:var(--cta); color:white; border-color:transparent; box-shadow:0 2px 4px var(--shadow); padding-inline:14px; font-weight:600 }
 #erp-product-demo .pd-primary:hover:not(:disabled), #erp-product-dialog .pd-primary:hover:not(:disabled) { background:var(--cta); color:white; filter:brightness(1.10) }
 #erp-product-demo .pd-danger, #erp-product-dialog .pd-danger { color:var(--red); background:var(--red-soft); border-color:transparent }
 #erp-product-demo td > .pd-action, #erp-product-dialog td > .pd-action { white-space:nowrap }
@@ -54,7 +54,7 @@
 
 #erp-product-demo .pd-action.pd-link {
   min-height:33px; padding:2px 5px; border:0; border-radius:0; background:transparent;
-  color:var(--blue); font-size:13px; font-weight:inherit; line-height:inherit; text-align:start; white-space:nowrap;
+  color:var(--blue); font-size:13px; font-weight:500; line-height:20px; text-align:start; white-space:nowrap;
 }
 #erp-product-demo .pd-action.pd-link:hover:not(:disabled) { color:var(--blue); background:transparent; text-decoration:underline }
 #erp-product-demo .pd-action.pd-link-danger, #erp-product-demo .pd-action.pd-link-danger:hover:not(:disabled) { color:var(--red) }
@@ -62,8 +62,8 @@
 #erp-product-demo .pd-record-actions { display:flex; justify-content:flex-end; align-items:flex-start; flex-wrap:wrap; gap:3px; min-width:0 }
 #erp-product-demo .pd-record-actions-start { justify-content:flex-start }
 #erp-product-demo .pd-muted, #erp-product-dialog .pd-muted { color:var(--muted); font-size:12px }
-#erp-product-demo .pd-mono, #erp-product-dialog .pd-mono { font:12px ui-monospace,SFMono-Regular,Consolas,monospace; letter-spacing:.015em; overflow-wrap:anywhere }
-#erp-product-demo .pd-badge, #erp-product-dialog .pd-badge { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:5px; background:var(--soft); color:var(--muted); font-size:12px; white-space:nowrap }
+#erp-product-demo .pd-mono, #erp-product-dialog .pd-mono { font:12px/18px var(--font-mono); letter-spacing:.01em; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+#erp-product-demo .pd-badge, #erp-product-dialog .pd-badge { display:inline-flex; align-items:center; gap:5px; padding:2px 8px; border-radius:5px; background:var(--soft); color:var(--muted); font-size:12px; font-weight:500; letter-spacing:.01em; white-space:nowrap }
 #erp-product-demo .pd-on, #erp-product-dialog .pd-on { background:var(--green-soft); color:var(--green) }
 #erp-product-demo .pd-on::before, #erp-product-demo .pd-off::before, #erp-product-dialog .pd-on::before, #erp-product-dialog .pd-off::before { content:""; width:6px; height:6px; border-radius:50%; background:currentColor }
 #erp-product-demo .pd-cover, #erp-product-dialog .pd-cover { background:var(--blue-soft); color:var(--blue) }
@@ -77,20 +77,20 @@
 #erp-product-demo input[type=checkbox], #erp-product-dialog input[type=checkbox] { accent-color:var(--cta); margin:0; width:16px; height:16px }
 #erp-product-demo :is(input,select)[disabled], #erp-product-dialog :is(input,select)[disabled] { background:var(--soft); color:var(--muted); opacity:1 }
 #erp-product-demo .pd-label, #erp-product-dialog .pd-label { display:grid; gap:5px; font-size:13px; min-width:0 }
-#erp-product-demo .pd-label > span:first-child, #erp-product-dialog .pd-label > span:first-child { font-weight:590 }
+#erp-product-demo .pd-label > span:first-child, #erp-product-dialog .pd-label > span:first-child { font-size:12px; line-height:18px; font-weight:500; letter-spacing:.01em }
 #erp-product-demo .pd-required, #erp-product-dialog .pd-required { color:var(--red); margin-left:3px }
 #erp-product-demo .pd-grid, #erp-product-dialog .pd-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:13px }
 #erp-product-demo .pd-all, #erp-product-dialog .pd-all { grid-column:1/-1 }
 #erp-product-demo textarea, #erp-product-dialog textarea { resize:vertical }
 #erp-product-demo .pd-tablewrap, #erp-product-dialog .pd-tablewrap { overflow:auto; position:relative }
 #erp-product-demo table, #erp-product-dialog table { border-collapse:collapse; text-align:left; width:100%; font-size:13px; table-layout:auto }
-#erp-product-demo th, #erp-product-dialog th { font-size:12px; color:var(--muted); font-weight:600; background:var(--soft); white-space:nowrap }
+#erp-product-demo th, #erp-product-dialog th { font-size:12px; line-height:18px; color:var(--muted); font-weight:500; letter-spacing:.01em; background:var(--soft); white-space:nowrap }
 #erp-product-demo :is(th,td), #erp-product-dialog :is(th,td) { padding:10px 12px; border-bottom:1px solid var(--line); vertical-align:middle }
 #erp-product-demo :is(th,td):first-child, #erp-product-dialog :is(th,td):first-child { padding-inline-start:16px }
 #erp-product-demo :is(th,td):last-child, #erp-product-dialog :is(th,td):last-child { padding-inline-end:16px }
 #erp-product-demo tbody tr:hover, #erp-product-dialog tbody tr:hover { background:var(--soft) }
 #erp-product-demo .pd-product { display:flex; gap:11px; align-items:center; min-width:155px }
-#erp-product-demo .pd-product-name { display:block; text-align:left; border:0; padding:0; background:none; color:var(--ink); font-weight:650; font-size:14px }
+#erp-product-demo .pd-product-name { display:block; text-align:left; border:0; padding:0; background:none; color:var(--ink); font-weight:600; font-size:14px; line-height:20px }
 #erp-product-demo .pd-product-name:hover { color:var(--blue); text-decoration:underline }
 #erp-product-demo .pd-thumb, #erp-product-dialog .pd-thumb { width:42px; height:42px; flex:none; border-radius:8px; overflow:hidden; display:grid; place-items:center; background:var(--soft); color:var(--muted); border:1px solid var(--line); object-fit:cover }
 #erp-product-demo .pd-photo, #erp-product-dialog .pd-photo { background-image:var(--pd-catalog); background-size:var(--zoom,300% 200%); background-position:var(--pos); background-repeat:no-repeat }
@@ -107,11 +107,11 @@
 #erp-product-demo .pd-archive-title h1 { margin-top:5px; overflow-wrap:anywhere }
 #erp-product-demo .pd-archive-body { display:grid; grid-template-columns:minmax(0,min(37%,410px)) minmax(0,1fr); gap:clamp(14px,2.5vw,24px); border-top:1px solid var(--line); padding-top:16px }
 #erp-product-demo .pd-archive-body > section { display:grid; align-content:start; gap:12px; min-width:0 }
-#erp-product-demo .pd-archive-body h2 { font-size:15px }
+#erp-product-demo .pd-archive-body h2 { font-size:14px; line-height:20px }
 #erp-product-demo .pd-archive-fields { padding-inline-start:clamp(14px,2.5vw,24px); border-inline-start:1px solid var(--line) }
 #erp-product-demo .pd-archive-description { color:var(--ink); overflow-wrap:anywhere; white-space:pre-wrap; max-width:72ch }
 #erp-product-demo .pd-archive .pd-archive-meta { display:grid; max-width:730px; grid-template-columns:minmax(0,1.45fr) minmax(0,1fr); gap:12px 16px }
-#erp-product-demo .pd-archive-meta dd { font-size:13px; font-weight:570 }
+#erp-product-demo .pd-archive-meta dd { font-size:13px; font-weight:500 }
 #erp-product-demo .pd-archive-meta time { white-space:normal }
 #erp-product-demo .pd-archive-media { display:flex; align-items:flex-start; gap:9px; flex-wrap:wrap }
 #erp-product-demo .pd-detail-cover { position:relative; width:min(100%,clamp(168px,13cqw,232px)); min-width:0 }
@@ -140,7 +140,7 @@
 #erp-product-demo .pd-sku-identity { display:flex; align-items:center; gap:7px; min-width:0 }
 #erp-product-demo .pd-sku-identity .pd-thumb { width:32px; height:32px; border-radius:6px }
 #erp-product-demo .pd-sku-identity button { width:auto; border-radius:6px; flex:none }
-#erp-product-demo .pd-sku-code { font-weight:650; overflow-wrap:anywhere }
+#erp-product-demo .pd-sku-code { font-weight:600; overflow-wrap:anywhere }
 #erp-product-demo .pd-sku-id { min-width:145px }
 #erp-product-demo .pd-sku-specs { display:grid; grid-template-columns:repeat(2,minmax(0,max-content)); gap:3px 12px; min-width:100px }
 #erp-product-demo .pd-sku-specs span { overflow-wrap:anywhere }
@@ -150,7 +150,7 @@
 #erp-product-demo .pd-money, #erp-product-dialog .pd-money { font-variant-numeric:tabular-nums; white-space:nowrap }
 #erp-product-demo .pd-price-fields, #erp-product-dialog .pd-price-fields { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:13px }
 #erp-product-demo .pd-price-group, #erp-product-dialog .pd-price-group { border:1px solid var(--line); border-radius:8px; margin:0; min-width:0; padding:8px 10px 11px }
-#erp-product-demo .pd-price-group > legend, #erp-product-dialog .pd-price-group > legend { padding-inline:4px; font-weight:630 }
+#erp-product-demo .pd-price-group > legend, #erp-product-dialog .pd-price-group > legend { padding-inline:4px; font-size:13px; font-weight:600 }
 #erp-product-demo .pd-price-pair, #erp-product-dialog .pd-price-pair { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:8px }
 #erp-product-demo .pd-price-pair > label, #erp-product-dialog .pd-price-pair > label { min-width:0 }
 #erp-product-demo .pd-metadata, #erp-product-dialog .pd-metadata { display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr)) }
@@ -164,13 +164,13 @@
 #erp-product-demo .pd-tree { display:grid; gap:2px; padding:9px }
 #erp-product-demo .pd-tree-line { display:flex; align-items:center; gap:2px; padding-inline-start:calc(var(--depth)*13px); border-radius:8px }
 #erp-product-demo .pd-tree-line[aria-current="true"] { background:var(--blue-soft) }
-#erp-product-demo .pd-tree-line > .pd-tree-item { color:var(--ink); font-weight:560; flex:1; text-align:left; justify-content:flex-start; min-width:0; overflow-wrap:anywhere }
+#erp-product-demo .pd-tree-line > .pd-tree-item { color:var(--ink); font-weight:500; flex:1; text-align:left; justify-content:flex-start; min-width:0; overflow-wrap:anywhere }
 #erp-product-demo .pd-tree-line[aria-current="true"] > .pd-tree-item { color:var(--blue) }
 #erp-product-demo .pd-tree-gap { width:26px; flex:none }
 #erp-product-demo .pd-steps { display:flex; flex-wrap:wrap; gap:8px; padding:13px 0 4px; list-style:none; margin:0 }
 #erp-product-demo .pd-step { display:flex; align-items:center; gap:7px; color:var(--muted); margin-inline-end:12px }
-#erp-product-demo .pd-step span:first-child { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:var(--soft); color:var(--muted); border:1px solid var(--line); font-size:12px; font-weight:650 }
-#erp-product-demo .pd-step[aria-current="step"] { color:var(--blue); font-weight:650 }
+#erp-product-demo .pd-step span:first-child { width:24px; height:24px; border-radius:50%; display:grid; place-items:center; background:var(--soft); color:var(--muted); border:1px solid var(--line); font-size:12px; font-weight:600 }
+#erp-product-demo .pd-step[aria-current="step"] { color:var(--blue); font-weight:600 }
 #erp-product-demo .pd-step[aria-current="step"] span:first-child { background:var(--cta); color:white; border-color:transparent }
 #erp-product-demo .pd-step[data-complete] span:first-child { color:var(--blue); background:var(--blue-soft); border-color:transparent }
 #erp-product-demo .pd-editor-grid { display:grid; grid-template-columns:minmax(0, 1.4fr) minmax(0, 1fr); gap:14px; align-items:start }
@@ -216,7 +216,7 @@
 #erp-product-demo .pd-stock { display:grid; gap:12px; grid-template-columns:repeat(2,minmax(0,1fr)); align-items:start }
 #erp-product-demo .pd-footer-links { margin-top:8px }
 #erp-product-demo .pd-quantity-scale, #erp-product-dialog .pd-quantity-scale { display:block }
-#erp-product-demo .pd-stockvalue { font-size:20px; color:var(--ink); font-weight:660 }
+#erp-product-demo .pd-stockvalue { font-size:20px; line-height:26px; color:var(--ink); font-weight:600; font-variant-numeric:tabular-nums }
 #erp-product-demo .pd-previewlink { margin-left:auto }
 #erp-product-demo :is(svg,i[data-lucide]), #erp-product-dialog :is(svg,i[data-lucide]) { width:16px; height:16px; flex:none }
 #erp-product-demo i[data-lucide], #erp-product-dialog i[data-lucide] { display:inline-grid; place-items:center; font-style:normal; line-height:1 }
@@ -241,7 +241,7 @@
 @container (max-width:500px) {
   #erp-product-demo .pd-archive-body { grid-template-columns:minmax(0,1fr) }
   #erp-product-demo .pd-archive-fields { border-inline-start:0; padding-inline-start:0; border-top:1px solid var(--line); padding-top:12px }
-  #erp-product-demo .pd-archive-title h1 { font-size:23px }
+  #erp-product-demo .pd-archive-title h1 { font-size:22px; line-height:30px }
   #erp-product-demo .pd-detail-cover { width:min(100%,126px) }
   #erp-product-demo .pd-product, #erp-product-demo .pd-sku-child-panel .pd-sku-identity { gap:7px }
   #erp-product-demo .pd-sku-child-panel .pd-sku-identity > button { width:32px }
@@ -327,14 +327,14 @@
 #erp-product-demo .pd-combo-count { background:var(--blue-soft); color:var(--blue); font-weight:600 }
 #erp-product-demo .pd-combo-table { border-block:1px solid var(--line); }
 #erp-product-demo :is(.pd-combo-head,.pd-combo-line) { display:grid; grid-template-columns:60px repeat(var(--pd-combo-cols),minmax(0,1fr)); gap:10px; align-items:center; padding:7px 16px; overflow-wrap:anywhere }
-#erp-product-demo .pd-combo-head { background:var(--soft); color:var(--muted); font-weight:600; min-height:34px }
+#erp-product-demo .pd-combo-head { background:var(--soft); color:var(--muted); font-size:12px; line-height:18px; font-weight:500; letter-spacing:.01em; min-height:34px }
 #erp-product-demo .pd-combo-line { min-height:42px; border-top:1px solid var(--line); cursor:var(--cursor-interaction,pointer) }
 #erp-product-demo .pd-combo-line:first-of-type { border-top:0 }
 #erp-product-demo .pd-combo-line:is(:hover,:focus-within) { background:var(--soft) }
 #erp-product-demo .pd-combo-line:has(:checked) { background:var(--blue-soft) }
 #erp-product-demo .pd-combo-line input { width:17px; height:17px; margin-inline:6px auto }
 #erp-product-demo .pd-inline-line { display:grid; grid-template-columns:27px minmax(0,2.7fr) minmax(0,1.35fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,.75fr) minmax(0,.65fr); align-items:center; gap:8px 12px; padding:9px 16px; overflow-wrap:anywhere }
-#erp-product-demo .pd-inline-head { background:var(--soft); color:var(--muted); font-weight:590; border-top:1px solid var(--line) }
+#erp-product-demo .pd-inline-head { background:var(--soft); color:var(--muted); font-size:12px; line-height:18px; font-weight:500; letter-spacing:.01em; border-top:1px solid var(--line) }
 #erp-product-demo .pd-inline-draft { border-top:1px solid var(--line) }
 #erp-product-demo .pd-inline-draft summary { list-style:none; cursor:var(--cursor-interaction,pointer); min-height:56px }
 #erp-product-demo .pd-inline-draft summary::-webkit-details-marker { display:none }
